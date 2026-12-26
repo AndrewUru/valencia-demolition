@@ -4,7 +4,7 @@ import { random } from '../config.ts'
 /** `scale` stretches the horizon and shadow area for sites larger than the city block. */
 export function daylight(scene: T.Scene, scale = 1) {
   scene.background = new T.Color(0xaccfe4)
-  scene.fog = new T.Fog(0xf1dbc3, 41 * (scale > 1 ? 5 : 1), 171 * scale)
+  scene.fog = new T.Fog(0xf1dbc3, 41 * (scale > 1 ? 5 : 1), 171 * scale * (scale > 1 ? 1.9 : 1))
   const sky = new T.Mesh(
     new T.SphereGeometry(290 * scale, 48, 28),
     new T.ShaderMaterial({

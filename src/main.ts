@@ -21,23 +21,31 @@ import { district } from './view/district.ts'
 import { Controls, el } from './ui/controls.ts'
 import { AudioFX } from './audio.ts'
 import { ARTS_OBJECTIVES } from './mission/arts.ts'
-import { hemisfericSite } from './mission/hemisferic.ts'
-import { assutModel, assutSite } from './mission/assut.ts'
+import complexSource from './geo/arts.json?raw'
+import { complexFrom } from './geo/complex.ts'
+import { missionState, PLACEMENTS } from './mission/complex.ts'
+import { complexScene } from './view/complex.ts'
+import { complexPlan } from './ui/complex-plan.ts'
 import { VARA } from './mission/site.ts'
-import { artsSite } from './view/arts-site.ts'
 
 async function start() {
   const mission = new URLSearchParams(location.search).get('mission')
   const bridge = mission === 'assut'
   const arts = mission === 'arts' || bridge
-  const site = bridge ? assutSite : arts ? hemisfericSite : VARA
-  const objectiveName = bridge ? "Puente de l'Assut de l'Or" : 'Hemisfèric'
+  let current = bridge ? 1 : 0
+  let site = arts ? PLACEMENTS[current].site : VARA
   const objectives = el('artsObjectives')
   for (const objective of ARTS_OBJECTIVES) {
     const item = document.createElement('li')
-    item.textContent = objective.name
+    const modelled = PLACEMENTS.some((p) => p.id === objective.id)
+    item.textContent = objective.name + (modelled ? '' : ' · sin modelar')
     objectives.append(item)
   }
+  const complex = complexFrom(complexSource)
+  // From Vara de Quart the plan opens the mission; inside it, it switches objective.
+  let choose = (index: number) => { location.search = index ? '?mission=assut' : '?mission=arts' }
+  const drawPlan = complexPlan(el('complexPlan'), complex, (index) => choose(index))
+  drawPlan(-1, PLACEMENTS.map(() => 0))
   const view = el('view') as HTMLCanvasElement
   const sector = sectorFrom(source)
   if (!view.getContext('webgl2', { antialias: true, alpha: false })) {
@@ -49,12 +57,15 @@ async function start() {
     return
   }
   if (arts) {
-    document.title = 'València Demolition · ' + objectiveName
-    document.querySelector<HTMLElement>('.location')!.textContent = 'CIUDAD DE LAS ARTES Y LAS CIENCIAS · PROTOTIPO'
-    el('pauseText').textContent = `Derriba el prototipo: ${objectiveName}. Es una prueba independiente, no el complejo completo. Mantén A o D al llegar al tope del giro para desplazar la grúa de lado.`
+    document.title = 'València Demolition · Ciudad de las Artes y las Ciencias'
+    document.querySelector<HTMLElement>('.location')!.textContent = 'CIUDAD DE LAS ARTES Y LAS CIENCIAS · EN DESARROLLO'
     el('returnVara').hidden = false
     el('map').hidden = true
-    document.querySelector<HTMLElement>('#progress .reading > span')!.textContent = objectiveName.toUpperCase() + ' · PROTOTIPO'
+    document.querySelector('#menu > small')!.textContent = 'CIUDAD DE LAS ARTES Y LAS CIENCIAS'
+    document.querySelector<HTMLElement>('.mission-links')!.hidden = true
+    document.querySelector<HTMLDetailsElement>('.next-mission')!.open = true
+    el('objective').hidden = el('overall').hidden = false
+    el('objectiveHelp').hidden = (el('objectiveHelp').nextElementSibling as HTMLElement).hidden = false
   }
   const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: false })
   renderer.toneMapping = T.ACESFilmicToneMapping
@@ -65,12 +76,36 @@ async function start() {
   const scene = new T.Scene()
   const orbit = new Operator(site.view)
   const followSun = daylight(scene, arts ? 4 : 1)
-  if (arts) artsSite(scene, bridge)
-  else district(scene, sector)
+  // The active objective stays at the scene origin and the complex moves around it,
+  // so physics, machines and camera always work in small local coordinates.
+  const surroundings = new T.Group()
+  if (arts) {
+    scene.add(surroundings)
+    surroundings.add(complexScene(complex))
+  } else district(scene, sector)
   await R.init()
-  const createSimulation = () => new Simulation(site)
-  let sim = createSimulation()
-  const building = new Building(scene, sim, bridge ? assutModel().ties : [])
+  const sims = arts ? PLACEMENTS.map((p) => new Simulation(p.site)) : [new Simulation(site)]
+  const buildings = arts
+    ? PLACEMENTS.map((p, i) => {
+        const frame = new T.Group()
+        frame.position.set(p.origin[0], 0, p.origin[1])
+        frame.rotation.y = p.yaw
+        surroundings.add(frame)
+        return new Building(frame, sims[i], p.ties)
+      })
+    : [new Building(scene, sims[0])]
+  let sim = sims[current]
+  let building = buildings[current]
+  function centre() {
+    if (!arts) return
+    buildings.forEach((b, i) => b.rest(i !== current))
+    const { origin, yaw } = PLACEMENTS[current]
+    surroundings.rotation.y = -yaw
+    surroundings.position.set(-origin[0], 0, -origin[1]).applyAxisAngle(new T.Vector3(0, 1, 0), -yaw)
+  }
+  centre()
+  // Debris of the objective left behind keeps falling for a while.
+  let settling = { index: -1, steps: 0 }
   const machine = new Machine(scene, site.rig)
   const digger = new ExcavatorView(scene)
   const marks = new TrackMarks(scene)
@@ -82,6 +117,7 @@ async function start() {
     stats = el('stats')
   const guide = el('guide')
   let lastProgress = -1,
+    previousProgress = 0,
     time = 0,
     frames = 0,
     fps = 0,
@@ -121,21 +157,61 @@ async function start() {
       atSwing = sim.structure.progress
     }
   }
+  function rebuild(index: number) {
+    const digging = sims[index].excavator.active
+    sims[index].dispose()
+    sims[index] = new Simulation(sims[index].site)
+    if (digging) sims[index].selectExcavator(true)
+    buildings[index].sync(sims[index], true)
+    if (index === current) sim = sims[index]
+    if (settling.index === index) settling.index = -1
+  }
   function reset() {
-    const digging = sim.excavator.active
-    sim.dispose()
-    sim = createSimulation()
-    if (digging) sim.selectExcavator(true)
+    rebuild(current)
     effects.clear()
     marks.clear()
-    building.sync(sim, true)
+    lastProgress = -1
     orbit.home()
     lag = 0
     controls.clear()
     moving = true
     checking = false
     guide.hidden = true
-    controls.notify(arts ? 'Prototipo reconstruido' : 'Edificio reconstruido', 1050)
+    controls.notify(arts ? `${PLACEMENTS[current].name} · reconstruido` : 'Edificio reconstruido', 1050)
+  }
+  function help() {
+    if (arts && !sim.excavator.active)
+      el('pauseText').textContent = `Objetivo actual: ${PLACEMENTS[current].name}. Mantén A o D al llegar al tope del giro para desplazar la grúa de lado. Pulsa N, o elige en el plano, para cambiar de objetivo.`
+  }
+  function label() {
+    if (!arts) return
+    document.querySelector<HTMLElement>('#progress .reading > span')!.textContent = PLACEMENTS[current].short
+    el('objectiveName').textContent = PLACEMENTS[(current + 1) % PLACEMENTS.length].name
+    help()
+  }
+  function select(index: number) {
+    if (!arts || index === current) return
+    const digging = sim.excavator.active
+    settling = { index: current, steps: 60 * 12 }
+    current = index
+    site = PLACEMENTS[index].site
+    sim = sims[index]
+    building = buildings[index]
+    sim.selectExcavator(digging)
+    centre()
+    orbit.look(site.view)
+    effects.clear()
+    marks.clear()
+    audio.motor(-1, 0)
+    controls.clear()
+    moving = true
+    checking = false
+    guide.hidden = true
+    lag = 0
+    lastProgress = -1
+    previousProgress = sim.structure.progress
+    label()
+    controls.notify(PLACEMENTS[index].name, 1500)
   }
   function switchMachine() {
     const on = !sim.excavator.active
@@ -144,6 +220,7 @@ async function start() {
     machine.show(!on)
     digger.sync(sim.excavator, false)
     changeTool(on, false)
+    help()
     if (!on) audio.motor(-1, 0)
     moving = true
     checking = false
@@ -165,6 +242,7 @@ async function start() {
     map: () => { if (!arts) openMap() },
     mapAvailable: !arts,
     vehicle: switchMachine,
+    objective: () => select((current + 1) % PLACEMENTS.length),
     silence: () => audio.motor(-1, 0),
     camera: () => {
       orbit.changeCamera()
@@ -192,16 +270,35 @@ async function start() {
       moving = true
     },
   })
+  if (arts) {
+    choose = (index) => {
+      controls.resume()
+      select(index)
+    }
+    el('rebuildAll').onclick = () => {
+      sims.forEach((_, i) => { if (i !== current) rebuild(i) })
+      reset()
+      controls.resume()
+      controls.notify('Misión reconstruida', 1500)
+    }
+    label()
+  }
   function readout(dt: number) {
     const p = sim.structure.progress
     if (p !== lastProgress) {
+      const state = arts ? missionState(sims.map((s) => s.structure.parts)) : undefined
+      if (state) {
+        const pending = ARTS_OBJECTIVES.length - PLACEMENTS.length
+        el('overall').textContent = `Modelado: ${state.percent} % · faltan ${pending} objetivos por modelar`
+        drawPlan(current, sims.map((s) => s.structure.progress))
+      }
       guide.hidden = true
       el('number').textContent = String(p)
       el('fill').style.width = p + '%'
       track.setAttribute('aria-valuenow', String(p))
-      if (p === 100)
+      if (p === 100 && previousProgress >= 0 && previousProgress < 100)
         controls.notify(
-          (arts ? `Prototipo demolido: ${objectiveName} · ` : 'Obra completada · ') +
+          (arts ? `${state!.percent === 100 ? 'Objetivos modelados demolidos' : PLACEMENTS[current].name + ' demolido'} · ` : 'Obra completada · ') +
             sim.crane.strikes +
             ' lanzamientos · ' +
             sim.excavator.strikes +
@@ -209,6 +306,7 @@ async function start() {
           6200,
         )
       lastProgress = p
+      previousProgress = p
     }
     const c = sim.crane,
       e = sim.excavator
@@ -271,6 +369,17 @@ async function start() {
       }
       steps++
       lag -= g.step
+      if (settling.index >= 0 && settling.steps-- > 0) {
+        sims[settling.index].step()
+        sims[settling.index].drain()
+      }
+    }
+    if (settling.index >= 0 && steps > 0) {
+      buildings[settling.index].sync(sims[settling.index])
+      if (settling.steps <= 0) {
+        buildings[settling.index].rest(true)
+        settling.index = -1
+      }
     }
     if (steps > 0 || moving) {
       if (e.active) {

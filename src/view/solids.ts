@@ -57,7 +57,7 @@ export class Ties {
   private foot: T.Matrix4[]
   private ties: Tie[]
   private shown: boolean[] = []
-  constructor(scene: T.Scene, ties: Tie[]) {
+  constructor(scene: T.Object3D, ties: Tie[]) {
     this.ties = ties
     this.mesh = new T.InstancedMesh(tube, paint, ties.length)
     this.sockets = new T.InstancedMesh(cone, paint, ties.length)

@@ -152,7 +152,8 @@ export function generateHemisferic(): Part[] {
 }
 
 export const hemisfericSite: Site = {
-  rig: HEAVY,
+  // Low enough for the first swing to meet the tip of the roof.
+  rig: { ...HEAVY, startCable: 42 },
   shock: 8,
   ground: 320,
   area: { xMin: -104, xMax: 34, zMin: -36, zMax: 36 },

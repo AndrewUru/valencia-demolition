@@ -14,11 +14,14 @@ export const ASSUT = {
   pylon: 117,
   stays: 29,
   backstays: 4,
-  /** Estimates. */
-  deck: 8,
+  /** Read off the PNOA orthophoto: anchorages directly, height and lean from shadows. */
+  deck: 11,
+  lean: 62,
+  anchor: 67,
+  anchorSpread: 3,
+  firstStay: 6.5,
+  /** Estimate. */
   depth: 2.6,
-  lean: 44,
-  anchor: 54,
 } as const
 const A = ASSUT
 const white = 0xf2f2ec
@@ -41,7 +44,7 @@ export function assutModel(): { parts: Part[]; ties: Tie[] } {
     box(-3, -0.4, 0, under, s > 0 ? 2 : -15, s > 0 ? 15 : -2), [], 0, { color: 0xdad8cf }))
   const pier = m.add('column', 'concrete', box(-A.span - 6, -A.span + 5, 0, under, -5, 5), [], 0, { color: white })
   const block = [-1, 1].map((s) => m.add('column', 'concrete',
-    sweep((t) => [-A.span - A.anchor - 1.5 * t, mix(0, A.deck + 9, t), s * 6.5], (t) => [mix(4, 2.6, t), mix(7, 4, t)], 1),
+    sweep((t) => [-A.span - A.anchor - 1.5 * t, mix(0, A.deck + 9, t), s * A.anchorSpread], (t) => [mix(3, 2.2, t), mix(6, 4, t)], 1),
     [], 0, { color: white }))
 
   const sections = 13
@@ -93,7 +96,7 @@ export function assutModel(): { parts: Part[]; ties: Tie[] } {
 
   for (let i = 0; i < A.stays; i++) {
     const t = i / (A.stays - 1)
-    const x = mix(-A.span + 17, -5, t)
+    const x = mix(-A.span + 17, -A.firstStay, t)
     const bay = Math.min(bays - 1, Math.floor((x + A.span) / step))
     const h = mix(0.24, 0.965, t)
     const top = pylonPoint(h)
@@ -103,18 +106,18 @@ export function assutModel(): { parts: Part[]; ties: Tie[] } {
   for (let i = 0; i < A.backstays; i++) {
     const s = i % 2 ? 1 : -1, d = i < 2 ? 0 : 1.6
     ties.push({ a: block[s > 0 ? 1 : 0], b: pylon[sections - 1],
-      from: [-A.span - A.anchor - 0.6 - d, A.deck + 8.8, s * 6.5], to: pylonPoint(0.985 - d * 0.006), r: 0.42, socket: false })
+      from: [-A.span - A.anchor - 0.6 - d, A.deck + 8.8, s * A.anchorSpread], to: pylonPoint(0.985 - d * 0.006), r: 0.42, socket: false })
   }
   return { parts: m.parts, ties }
 }
 export const generateAssut = (): Part[] => assutModel().parts
 
 export const assutSite: Site = {
-  rig: { ...HEAVY, travel: 18 },
+  rig: { ...HEAVY, travel: 18, startCable: 36.5 },
   shock: 8,
   ground: 420,
-  area: { xMin: -222, xMax: 34, zMin: -28, zMax: 28 },
+  area: { xMin: -238, xMax: 34, zMin: -28, zMax: 28 },
   slabs: false,
-  view: { distance: 175, height: 38, ahead: 74, under: 3.6, halfWidth: 21 },
+  view: { distance: 215, height: 50, ahead: 84, under: 3.6, halfWidth: 21, azimuth: Math.PI - 0.465 },
   generate: generateAssut,
 }

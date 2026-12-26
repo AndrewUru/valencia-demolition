@@ -32,7 +32,7 @@ export type Site = {
   /** Original building: guidance and advance follow its floor slabs. */
   slabs: boolean
   /** Undefined keeps the fixed camera of the original site. */
-  view?: { distance: number; height: number; ahead: number; roof?: number; under?: number; halfWidth: number }
+  view?: { distance: number; height: number; ahead: number; roof?: number; under?: number; halfWidth: number; azimuth?: number }
   generate: () => Part[]
 }
 

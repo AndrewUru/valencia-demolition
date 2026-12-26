@@ -19,7 +19,7 @@ export class Building {
   poses: T.Matrix4[] = []
   cracked: boolean[] = []
   private ties?: Ties
-  constructor(scene: T.Scene, sim: Simulation, ties: Tie[] = []) {
+  constructor(scene: T.Object3D, sim: Simulation, ties: Tie[] = []) {
     const b = this.batch,
       randomize = random(9)
     for (const p of sim.structure.parts) {
@@ -96,6 +96,15 @@ export class Building {
     this.chips.frustumCulled = false
     if (ties.length) this.ties = new Ties(scene, ties)
     this.sync(sim, true)
+  }
+
+  /** Bodies in motion skip culling; a building at rest away from the work can use it. */
+  rest(on: boolean) {
+    this.batch.group.traverse((o) => {
+      if (!(o instanceof T.InstancedMesh)) return
+      o.frustumCulled = on
+      o.boundingSphere = null
+    })
   }
 
   sync(sim: Simulation, force = false) {

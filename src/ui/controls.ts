@@ -28,6 +28,7 @@ export class Controls {
       map: () => void
       mapAvailable?: boolean
       vehicle: () => void
+      objective?: () => void
       camera: () => void
       silence: () => void
     },
@@ -72,6 +73,7 @@ export class Controls {
       actions.vehicle()
     }
     bind('vehicle', swap)
+    bind('objective', () => actions.objective?.())
     bind('camera', actions.camera)
     bind('align', () => {
       actions.unlock()
@@ -135,6 +137,10 @@ export class Controls {
           break
         case 'KeyV':
           swap()
+          break
+        case 'KeyN':
+          this.clear()
+          actions.objective?.()
           break
         case 'KeyC':
           actions.camera()
@@ -217,6 +223,10 @@ export class Controls {
       e.preventDefault()
       if (!this.paused) orbit.dolly(Math.sign(e.deltaY) * 91)
     }
+  }
+  /** Close the pause menu, for instance after picking an objective on its plan. */
+  resume() {
+    if (this.paused) el('resume').click()
   }
   leaveMap() {
     this.clear()

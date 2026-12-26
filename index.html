@@ -17,6 +17,7 @@
         <div class="location"><i data-icon="pin"></i> VARA DE QUART <span></span> ZONA INDUSTRIAL</div>
         <div class="fleet">
           <button id="vehicle" title="Cambiar a la excavadora (V)"><i id="vehicleIcon" data-icon="excavator"></i><span id="vehicleName">Excavadora</span><kbd>V</kbd></button>
+          <button id="objective" hidden title="Cambiar de objetivo (N)"><i data-icon="pin"></i><span id="objectiveName"></span><kbd>N</kbd></button>
           <button id="align" hidden title="Alinear la torreta y recoger el brazo (G)"><i data-icon="crosshair"></i><span>Alinear</span><kbd>G</kbd></button>
           <button id="camera" hidden title="Cámara de cabina (C)"><i data-icon="camera"></i><span id="cameraName">Cabina</span><kbd>C</kbd></button>
         </div>
@@ -39,6 +40,7 @@
       <section id="progress" aria-label="Progreso de demolición">
         <div class="reading"><span>DEMOLICIÓN</span><strong><span id="number">0</span><em>%</em></strong></div>
         <div class="track" role="progressbar" aria-label="Demolición" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+        <div id="overall" hidden></div>
       </section>
       <div class="middle">
         <div id="aim"></div>
@@ -75,13 +77,13 @@
     <h2>En pausa</h2>
     <p id="pauseText">Derriba las cuatro plantas. Prueba a bajar la bola y girar la grúa para alcanzar los dos extremos. La grúa avanza sola al despejar cada tramo.</p>
     <details class="next-mission">
-      <summary>Ciudad de las Artes y las Ciencias · prototipos</summary>
-      <p>En preparación. El objetivo será demoler el complejo y sus puentes.</p>
-      <ul id="artsObjectives" aria-label="Objetivos previstos"></ul>
-      <p>Pruebas independientes a escala de juego. El inventario de puentes está pendiente de verificar.</p>
+      <summary>Ciudad de las Artes y las Ciencias · en desarrollo</summary>
+      <p>Demuele el complejo y sus puentes. Hay dos objetivos modelados, en su posición real. El resto son volúmenes orientativos.</p>
+      <div id="complexPlan"></div>
+      <ul id="artsObjectives" aria-label="Objetivos de la misión"></ul>
       <div class="mission-links"><a class="mission-link" href="?mission=arts">Hemisfèric</a><a class="mission-link" href="?mission=assut">Puente de l'Assut de l'Or</a></div>
     </details>
-    <p id="returnVara" hidden><a class="mission-link" href="?">Volver a Vara de Quart</a></p>
+    <p id="returnVara" class="mission-links" hidden><button id="rebuildAll" class="mission-link">Reconstruir toda la misión</button><a class="mission-link" href="?">Volver a Vara de Quart</a></p>
     <dl id="craneHelp">
       <dt>Golpear</dt><dd>Clic o Espacio</dd>
       <dt>Girar la grúa</dt><dd>A / D</dd>
@@ -104,6 +106,7 @@
     <dl>
       <dt>Cambiar de máquina</dt><dd>V</dd>
       <dt>Mirar / zoom exterior</dt><dd>Arrastrar / rueda</dd>
+      <dt id="objectiveHelp" hidden>Cambiar de objetivo</dt><dd hidden>N</dd>
       <dt>Explorar sector</dt><dd>M</dd>
       <dt>Cámara lenta</dt><dd>T</dd>
       <dt>Reconstruir</dt><dd>R</dd>

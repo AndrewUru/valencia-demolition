@@ -43,10 +43,32 @@ El modelo está en metros (`src/mission/assut.ts`).
 | Anchura | de 35,5 a 39,2 m | Publicada. La variación lineal es una aproximación |
 | Pilono sobre el tablero | 117 m | Publicada (Ayuntamiento). La Casa de la Arquitectura cita 118,6 m sin indicar desde dónde se mide |
 | Tirantes | 29 en el plano central y 4 de retenida | Publicada. Los puntos de anclaje son estimados |
-| Altura del tablero sobre el terreno | 8 m | Estimada |
+| Juntas de dilatación del tablero | separadas 180 m; pilono a 20 m de la sur | Medida en ortofoto; coincide con lo publicado |
+| Altura del tablero sobre la explanada | 11 m | Estimada con la sombra del borde en la ortofoto, ±2 m |
 | Canto del tablero | 2,6 m | Estimada |
-| Curva y desplome del pilono | 44 m en coronación | Estimada a partir de una fotografía |
-| Contrapesos de las retenidas | a 54 m de la base del pilono | Estimada a partir de fotografías |
+| Desplome del pilono en coronación | 62 m | Estimada. La sombra solo es compatible con una altura solar posible a partir de unos 58 m |
+| Curva del pilono | — | Estimada: sale a unos 45° y se endereza, según fotografía |
+| Anclajes de las retenidas | a 67 m de la base del pilono, separados 6 m | Medida en ortofoto, ±2 m |
+| Primer tirante | a 6,5 m de la junta norte | Medida en ortofoto |
 | Secciones, estribos, barandillas y carriles | — | Estimadas |
 
 Falta el viaducto de acceso situado tras el pilono.
+
+## Posición relativa de los elementos
+
+- **[OpenStreetMap](https://www.openstreetmap.org/copyright)** (ODbL 1.0): contornos de edificios, puentes, estanques y jardines. `node scripts/import-arts.ts` descarga el recinto con la API oficial y escribe `src/geo/arts.json`, que conserva la atribución y la licencia. Con `--input` usa un extracto ya descargado.
+- **[PNOA de máxima actualidad](https://www.ign.es/web/ign/portal/ide-area-nodo-ide-ign)**, servicio WMS `https://www.ign.es/wms-inspire/pnoa-ma` del Instituto Geográfico Nacional (CC BY 4.0, scne.es): ortofoto usada para medir. No se distribuye con el juego. Los elementos altos aparecen desplazados por la perspectiva de la toma, así que solo se han medido directamente puntos a nivel del suelo o del tablero.
+
+Sistema de coordenadas del complejo: metros, origen en el centro del Hemisfèric (39,45668 N, 0,35388 O), X hacia el sureste siguiendo el eje principal, girado 41° respecto al este, y Z hacia el suroeste.
+
+| Elemento | Centro aproximado (X, Z) | Extensión |
+| --- | --- | --- |
+| Palau de les Arts | −231, 1 | 177 × 88 m |
+| Pont de Montolivet | −147, −94 | 346 m de largo, con accesos |
+| Hemisfèric | 0, 0 | 100,7 × 47,5 m en OSM; la ortofoto da unos 100 × 56 m |
+| Museu de les Ciències | 210, −56 | 203 × 85 m |
+| Umbracle | 106, 107 | 270 × 36 m |
+| Pont de l'Assut de l'Or | 411, −65 (tablero atirantado) | 180 m; 346 m con accesos |
+| Àgora | 470, −3 | 66 × 104 m |
+
+OSM confirma además las esquinas de los puntales del Hemisfèric: a unos 36 m del centro y 13,7 m del eje, frente a los 36,5 y 12,3 m del modelo. Hay dos pasarelas peatonales junto al museo que todavía no se han inventariado como objetivos.

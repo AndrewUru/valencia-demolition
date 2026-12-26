@@ -41,6 +41,12 @@ export class Operator {
     this.exterior.updateProjectionMatrix()
     this.snap = true
   }
+  /** Move to another objective of the same mission. */
+  look(site: Site['view']) {
+    this.site = site
+    this.crane.look(site)
+    this.home()
+  }
   select(on: boolean) {
     this.digging = on
     this.inside = false

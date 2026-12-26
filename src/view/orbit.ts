@@ -14,8 +14,15 @@ export class Orbit {
   private goal = new T.Vector3()
   private placed = false
   constructor(view?: Site['view']) {
-    this.view = view
     if (view) this.camera = new T.PerspectiveCamera(38, 1, 0.6, 1800)
+    this.look(view)
+  }
+  /** Adopt the framing of another objective without easing across the complex. */
+  look(view: Site['view']) {
+    this.view = view
+    this.home()
+    this.yaw = this.azimuth
+    this.placed = false
   }
   /** On large sites the camera travels with the crane instead of watching a fixed block. */
   follow(crane: { x: number; z: number }) {
@@ -33,7 +40,7 @@ export class Orbit {
     this.camera.updateProjectionMatrix()
   }
   home() {
-    this.azimuth = 0.465
+    this.azimuth = this.view?.azimuth ?? 0.465
     this.elevation = 0.158
     this.zoom = 1
   }
