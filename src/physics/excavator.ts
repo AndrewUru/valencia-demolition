@@ -1,6 +1,7 @@
 import R from '@dimforge/rapier3d-compat'
 import { DIGGER as d, GAME, clamp, type Point } from '../config.ts'
 import { attached, type Part } from './structure.ts'
+import { VARA, type Site } from '../mission/site.ts'
 
 export type DigDrive = {
   throttle: number
@@ -92,7 +93,9 @@ export class Excavator {
     return localPoint(this.x, this.z, this.yaw, this.pose.reach, this.pose.tipY, d.offset)
   }
 
-  constructor(world: R.World) {
+  private area: Site['area']
+  constructor(world: R.World, area = VARA.area) {
+    this.area = area
     const mount = () => world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased())
     this.chassis = mount()
     this.bucket = mount()
@@ -143,7 +146,8 @@ export class Excavator {
   }
   // Reject a chassis move into an intact ground-level bay. Detached pieces are pushed by Rapier.
   private canDrive(x: number, z: number, heading: number, parts: Part[]) {
-    if (x < d.xMin || x > d.xMax || z < d.zMin || z > d.zMax) return false
+    const a = this.area
+    if (x < a.xMin || x > a.xMax || z < a.zMin || z > a.zMax) return false
     if (x > 3.1) return true
     for (const p of parts) {
       if (p.level !== 0 || !attached(p) || p.pos.y - p.size.y / 2 > 1.82) continue

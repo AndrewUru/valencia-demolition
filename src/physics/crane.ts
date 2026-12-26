@@ -1,5 +1,6 @@
 import R from '@dimforge/rapier3d-compat'
-import { GAME as g, clamp } from '../config.ts'
+import { GAME, clamp } from '../config.ts'
+import { VARA, type Rig } from '../mission/site.ts'
 
 const zero = { x: 0, y: 0, z: 0 }
 export type Drive = { turn: number; lift: number; pull: boolean }
@@ -8,28 +9,43 @@ export class Crane {
   hook: R.RigidBody
   ball: R.RigidBody
   cable: R.ImpulseJoint
-  length: number = g.startCable
-  x: number = g.machineX
+  readonly rig: Rig
+  length: number
+  x: number
+  z = 0
   angle = 0
   timer = 0
   strikes = 0
   private queued = false
   private assist = false
-  private target?: { angle: number; length: number }
+  private target?: { angle: number; length: number; z: number }
   get aiming() {
     return !!this.target
   }
-  aimAt(y: number, z: number) {
+  /** `ahead` is the gap from the tip to the target; the arc of the swing gains height across it. */
+  aimAt(y: number, z: number, ahead = 0) {
+    const g = this.rig
+    // A crane that can crawl sideways lines up first and only slews for the remainder.
+    const lane = clamp(z, -g.travel, g.travel)
     this.target = {
-      angle: clamp(Math.asin(clamp(z / g.reach, -1, 1)), -g.maxYaw, g.maxYaw),
-      length: clamp(g.top - y + 0.58, g.minCable, g.maxCable),
+      z: lane,
+      angle: clamp(Math.asin(clamp((z - lane) / g.reach, -1, 1)), -GAME.maxYaw, GAME.maxYaw),
+      length: clamp(Math.hypot(g.top - y, ahead) + 0.58, g.minCable, g.maxCable),
     }
   }
   get tip() {
-    return { x: this.x - g.reach * Math.cos(this.angle), y: g.top, z: g.reach * Math.sin(this.angle) }
+    const g = this.rig
+    return {
+      x: this.x - g.reach * Math.cos(this.angle),
+      y: g.top,
+      z: this.z + g.reach * Math.sin(this.angle),
+    }
   }
-  constructor(world: R.World) {
+  constructor(world: R.World, g: Rig = VARA.rig) {
     this.world = world
+    this.rig = g
+    this.length = g.startCable
+    this.x = g.machineX
     const { x, y, z } = this.tip
     this.hook = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y, z))
     this.ball = world.createRigidBody(
@@ -66,7 +82,7 @@ export class Crane {
     this.hook.setEnabled(on)
     this.ball.setEnabled(on)
     if (on) {
-      this.x = g.machineX + edge
+      this.x = this.rig.machineX + edge
       const p = this.tip
       this.hook.setTranslation(p, true)
       this.hook.setNextKinematicTranslation(p)
@@ -77,23 +93,33 @@ export class Crane {
   }
   swing() {
     if (this.ball.isEnabled() && this.timer <= 0 && !this.aiming) {
-      this.timer = g.cooldown
+      this.timer = this.rig.cooldown
       this.queued = true
       this.assist = true
       return true
     }
     return false
   }
-  step(input: Drive, edge: number) {
-    const dt = g.step
+  /** `edge` is the front of the standing structure across the lanes between two z values. */
+  step(input: Drive, edge: (from: number, to: number) => number) {
+    const g = this.rig
+    const dt = GAME.step
     if (input.turn || input.lift || input.pull) this.target = undefined
     const goal = this.timer === 0 ? this.target : undefined
-    const turnStep = dt * g.rotationSpeed,
+    const turnStep = dt * GAME.rotationSpeed,
       liftStep = dt * g.hoistSpeed
     const turn = goal ? clamp(goal.angle - this.angle, -turnStep, turnStep) : input.turn * turnStep
     const lift = goal ? clamp(this.length - goal.length, -liftStep, liftStep) : input.lift * liftStep
-    this.angle = clamp(this.angle + turn, -g.maxYaw, g.maxYaw)
-    this.x += clamp(g.machineX + edge - this.x, -dt * 3.1, dt * 3.1)
+    this.angle = clamp(this.angle + turn, -GAME.maxYaw, GAME.maxYaw)
+    const pace = dt * g.crawlSpeed
+    let lane = this.z
+    if (goal) lane = goal.z
+    else if (input.turn && Math.abs(this.angle) >= GAME.maxYaw)
+      lane = clamp(this.z + Math.sign(input.turn) * 6, -g.travel, g.travel)
+    // Reverse out of the way before crawling in front of a taller standing section.
+    const front = g.machineX + edge(this.z, lane)
+    this.x += clamp(front - this.x, -pace, pace)
+    if (this.x >= front - 6) this.z += clamp(lane - this.z, -pace * 0.6, pace * 0.6)
     if (lift !== 0) {
       const len = clamp(this.length - lift, g.minCable, g.maxCable)
       if (len !== this.length) {
@@ -125,19 +151,20 @@ export class Crane {
       )
     } else if (goal || this.queued || (input.pull && this.timer <= 0) || (this.assist && this.timer < 0.52)) {
       const back = this.queued || input.pull
-      const dx = back ? 2.45 : 0
+      const dx = back ? g.back : 0
       const dy = Math.sqrt(this.length ** 2 - dx ** 2)
       const rate = back ? 6 : 4.7
+      const swift = g.launchSpeed / GAME.launchSpeed
       b.setLinvel(
         {
-          x: clamp((tip.x + dx - p.x) * rate, -10, 17),
-          y: clamp((tip.y - dy - p.y) * rate, -8, 12),
-          z: clamp((tip.z - p.z) * rate, -7, 7),
+          x: clamp((tip.x + dx - p.x) * rate, -10 * swift, 17 * swift),
+          y: clamp((tip.y - dy - p.y) * rate, -8 * swift, 12 * swift),
+          z: clamp((tip.z - p.z) * rate, -7 * swift, 7 * swift),
         },
         true,
       )
       if (this.timer === 0) this.assist = false
-      if (goal && Math.abs(goal.angle - this.angle) < 0.001 && Math.abs(goal.length - this.length) < 0.001)
+      if (goal && Math.abs(goal.z - this.z) < 0.001 && Math.abs(goal.angle - this.angle) < 0.001 && Math.abs(goal.length - this.length) < 0.001)
         this.target = undefined
     }
     this.timer = Math.max(0, this.timer - dt)

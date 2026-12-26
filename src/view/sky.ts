@@ -1,11 +1,12 @@
 import * as T from 'three'
 import { random } from '../config.ts'
 
-export function daylight(scene: T.Scene) {
+/** `scale` stretches the horizon and shadow area for sites larger than the city block. */
+export function daylight(scene: T.Scene, scale = 1) {
   scene.background = new T.Color(0xaccfe4)
-  scene.fog = new T.Fog(0xf1dbc3, 41, 171)
+  scene.fog = new T.Fog(0xf1dbc3, 41 * (scale > 1 ? 5 : 1), 171 * scale)
   const sky = new T.Mesh(
-    new T.SphereGeometry(290, 48, 28),
+    new T.SphereGeometry(290 * scale, 48, 28),
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
@@ -46,8 +47,8 @@ export function daylight(scene: T.Scene) {
     const points: number[] = []
     for (let i = 0; i <= 220; i++) {
       const a = (i / 220) * Math.PI * 2
-      const x = Math.sin(a) * (180 - k * 40),
-        z = Math.cos(a) * (180 - k * 40)
+      const x = Math.sin(a) * (180 - k * 40) * scale,
+        z = Math.cos(a) * (180 - k * 40) * scale
       const y = 14 + 4 * Math.sin(a * 6 + k) + Math.sin(a * 22) * 2 + rnd() * 2 - k * 3
       points.push(x, -1, z, x, y, z)
     }
@@ -67,14 +68,30 @@ export function daylight(scene: T.Scene) {
   const sun = new T.DirectionalLight(0xffdcab, 3.55)
   sun.position.set(-23, 32, 31)
   sun.castShadow = true
-  sun.shadow.mapSize.set(2048, 2048)
-  Object.assign(sun.shadow.camera, { left: -28, right: 28, bottom: -23, top: 25, near: 1, far: 106 })
+  const wide = scale > 1 ? 3.4 : 1
+  sun.position.multiplyScalar(wide)
+  sun.shadow.mapSize.setScalar(scale > 1 ? 4096 : 2048)
+  Object.assign(sun.shadow.camera, {
+    left: -28 * wide, right: 28 * wide, bottom: -23 * wide, top: 25 * wide, near: 1, far: 106 * wide,
+  })
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.bias = -0.00022
-  sun.shadow.normalBias = 0.027
+  sun.shadow.bias = scale > 1 ? -0.0009 : -0.00022
+  sun.shadow.normalBias = 0.027 * wide
   sun.shadow.radius = 2
   scene.add(sun)
   const rim = new T.DirectionalLight(0xffdfae, 0.86)
   rim.position.set(6, 5, -12)
   scene.add(rim)
+  const offset = sun.position.clone()
+  let at = NaN
+  /** Move the shadowed area with the work front. Coarse steps stop the edges from crawling. */
+  return (x: number) => {
+    const next = Math.round(x / 12) * 12
+    if (next === at) return false
+    at = next
+    sun.target.position.set(at, 0, 0)
+    sun.position.copy(offset).add(sun.target.position)
+    sun.target.updateMatrixWorld()
+    return true
+  }
 }

@@ -39,3 +39,11 @@ La vista de sector detiene el bucle de simulación y usa un render bajo demanda.
 `src/view/excavator.ts` consume esa misma pose. Los cuatro conjuntos hidráulicos ajustan la distancia entre sus apoyos. Los patines recorren dos bucles animados en una malla de instancias. `src/view/track-marks.ts` reutiliza 184 marcas en un búfer circular. La cámara de cabina sigue la torreta y la de seguimiento interpola la posición con el tiempo entre cuadros. Cada elemento de audio continuo se crea una sola vez tras un gesto.
 
 El modelo es una simplificación para el juego. La pluma y los cilindros son visuales. No se simulan presión real, suspensión, vuelco ni deformación del suelo. La protección de cámara exterior es aproximada y puede producir oclusión al girar cerca de una fachada.
+
+## Escenarios y piezas con malla
+
+`src/mission/site.ts` define cada escenario: grúa, radio de daño, límites de conducción, cámara y generador de piezas. `VARA` conserva los valores originales de `src/config.ts`; el Hemisfèric y el puente usan la grúa `HEAVY`. `Simulation` recibe un escenario y calcula el avance de la grúa según lo que queda en pie en su franja de trabajo.
+
+`src/mission/solid.ts` genera placas curvas y barras barridas. La malla resultante se dibuja en `src/view/solids.ts` y su envolvente convexa es el colisionador de Rapier, de modo que ambas comparten vértices. Las piezas muy curvas deben dividirse, porque la envolvente convexa rellena su concavidad. El daño sigue usando la caja que contiene cada pieza.
+
+La ayuda para apuntar compensa la altura que gana la bola a lo largo de su arco. La cámara, la niebla y la zona con sombras siguen a la máquina en estos escenarios.

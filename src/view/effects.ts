@@ -40,7 +40,9 @@ export class Effects {
   private uniforms = { map: { value: plume }, pixelHeight: { value: 800 } }
   active = 0
   shake = 0
-  constructor(scene: T.Scene) {
+  private scale: number
+  constructor(scene: T.Scene, scale = 1) {
+    this.scale = scale
     this.dust.setAttribute('position', this.coords)
     this.dust.setAttribute('color', this.colors)
     this.dust.setAttribute('size', this.sizes)
@@ -88,13 +90,14 @@ export class Effects {
       const r = Math.random
       p.solid = glass || r() < 0.32
       p.pos.copy(e.at)
-      p.pos.x += r() - 0.5
-      p.pos.y += r() - 0.5
-      p.pos.z += r() - 0.5
-      const speed = (p.solid ? 9 : 2.9) * (0.55 + e.power)
+      p.pos.x += (r() - 0.5) * this.scale
+      p.pos.y += (r() - 0.5) * this.scale
+      p.pos.z += (r() - 0.5) * this.scale
+      const speed = (p.solid ? 9 : 2.9) * (0.55 + e.power) * Math.sqrt(this.scale)
       p.velocity.set((r() - 0.38) * speed, r() * speed * 0.72, (r() - 0.5) * speed)
       p.life = p.ttl = 0.48 + r() * (p.solid ? 0.95 : 1.75)
       p.size = p.solid ? 0.05 + r() * 0.19 : 0.62 + r() * 1.8
+      p.size *= this.scale
       p.color.setHex(p.solid && !glass ? materials[e.material].color : materials[e.material].dust)
       p.color.multiplyScalar(0.72 + r() * 0.47)
     }

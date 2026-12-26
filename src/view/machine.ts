@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { GAME as g } from '../config.ts'
+import { VARA, type Rig } from '../mission/site.ts'
 import type { Crane } from '../physics/crane.ts'
 import { Batch, cube, glass, lineBetween, paint, sphere, tube, type V3 } from './batch.ts'
 import { hazard, label, shadow } from './surfaces.ts'
@@ -9,7 +9,6 @@ const sun = 0xffb400,
   black = 0x171b1e,
   steel = 0x454a4a,
   shine = 0xffcc34
-const span = g.reach
 const badge = label('VD · 07', '#ffba10', '#20262b')
 
 function tracks() {
@@ -55,7 +54,7 @@ function tracks() {
   return b.build()
 }
 
-function craneBody() {
+function craneBody(span: number, top: number, panels: number) {
   const b = new Batch()
   b.box(sun, 0, 1.94, 0, 6.35, 0.58, 4.07, paint)
   b.box(black, 0.11, 1.76, 0, 6.4, 0.18, 4.12)
@@ -71,7 +70,7 @@ function craneBody() {
     for (const y of [4.1, 4.5]) b.box(dark, 1.5, y, s * 1.8, 2.96, 0.053, 0.05)
     b.beam(dark, [2.6, 3.7, s * 1.19], [0.6, 6, s * 0.86], 0.215)
     b.beam(steel, [-0.58, 3.42, s * 0.92], [0.6, 6, s * 0.86], 0.198)
-    b.beam(dark, [0.58, 5.97, s * 0.86], [-span + 0.1, g.top, s * 0.43], 0.043, paint, true)
+    b.beam(dark, [0.58, 5.97, s * 0.86], [-span + 0.1, top, s * 0.43], 0.043, paint, true)
     b.beam(black, [2.83, 3.73, s * 1.09], [0.65, 5.85, s * 0.86], 0.045, paint, true)
   }
   b.box(steel, 0.6, 5.93, 0, 0.39, 0.39, 2)
@@ -95,15 +94,15 @@ function craneBody() {
   // Four-chord lattice boom with alternating diagonals and cross braces.
   const point = (t: number, u: number, v: number): V3 => [
     -2.3 - (span - 2.3) * t + u * (0.68 - 0.24 * t),
-    2.46 + (g.top - 2.46) * t + u * (0.28 - 0.18 * t),
+    2.46 + (top - 2.46) * t + u * (0.28 - 0.18 * t),
     -0.21 * (1 - t) + v * (0.75 - 0.32 * t),
   ]
   for (const u of [-1, 1])
     for (const v of [-1, 1]) {
       b.beam(sun, point(0, u, v), point(1, u, v), 0.205, paint)
-      for (let i = 0; i < 10; i++) {
-        const a = i / 10,
-          c = (i + 1) / 10
+      for (let i = 0; i < panels; i++) {
+        const a = i / panels,
+          c = (i + 1) / panels
         const k = i % 2 ? 1 : -1
         if (u === 1) b.beam(shine, point(a, k, v), point(c, -k, v), 0.114, paint)
         if (v === 1) b.beam(sun, point(a, u, -k), point(c, u, k), 0.099, paint)
@@ -114,15 +113,15 @@ function craneBody() {
       }
     }
   for (const z of [-0.49, 0.49]) {
-    b.beam(sun, [-span, g.top, z - 0.115], [-span, g.top, z + 0.115], 0.55, paint, true)
-    b.beam(dark, [-span, g.top, z - 0.142], [-span, g.top, z + 0.142], 0.28, paint, true)
+    b.beam(sun, [-span, top, z - 0.115], [-span, top, z + 0.115], 0.55, paint, true)
+    b.beam(dark, [-span, top, z - 0.142], [-span, top, z + 0.142], 0.28, paint, true)
   }
-  b.box(dark, -span, g.top, 0, 0.71, 0.59, 0.87)
+  b.box(dark, -span, top, 0, 0.71, 0.59, 0.87)
   return b.build()
 }
-function weight() {
+function weight(radius: number) {
   const b = new Batch(),
-    r = g.radius
+    r = radius
   b.shape(
     sphere,
     0x30363c,
@@ -146,10 +145,15 @@ function weight() {
 }
 export class Machine {
   base = tracks()
-  cab = craneBody()
-  weight = weight()
+  cab: T.Group
+  weight: T.Group
   cable = new T.Mesh(tube, new T.MeshStandardMaterial({ color: 0x171c23 }))
-  constructor(scene: T.Scene) {
+  constructor(scene: T.Scene, rig: Rig = VARA.rig) {
+    const k = rig.chassis
+    this.cab = craneBody(rig.reach / k, rig.top / k, 2 * Math.round(Math.hypot(rig.reach, rig.top) / k / 3.9))
+    this.weight = weight(rig.radius)
+    this.base.scale.setScalar(k)
+    this.cab.scale.setScalar(k)
     const pad = new T.PlaneGeometry(10.3, 3.8)
     for (const z of [-1.72, 1.72]) {
       const shade = new T.Mesh(pad, shadow)
@@ -164,6 +168,7 @@ export class Machine {
   }
   sync(crane: Crane) {
     this.base.position.x = this.cab.position.x = crane.x
+    this.base.position.z = this.cab.position.z = crane.z
     this.cab.rotation.y = crane.angle
     const a = crane.tip,
       b = crane.ball.translation()

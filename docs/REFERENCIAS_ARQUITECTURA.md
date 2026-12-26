@@ -7,11 +7,46 @@
 - [La Ciutat: descripción del Hemisfèric](https://cac.es/en/hemisferic/): identifica la cubierta ovoide, la sala esférica y el lago ornamental.
 - [Vista lateral en Wikimedia Commons](https://commons.wikimedia.org/wiki/File:L%27Hemisf%C3%A8ric_(Valencia)_01.jpg): referencia fotográfica de Blanca García Gil. Consultar la licencia de la ficha antes de reutilizar la imagen; no se distribuye con el juego.
 
-La cubierta actual de juego usa una envolvente continua, una esfera central y nervaduras. Conserva una escala reducida para funcionar con las máquinas y la cámara del prototipo: no representa todavía medidas en metros reales. La cubierta, los apoyos, la posición de las cancelas y sus colisionadores siguen siendo aproximaciones. Para una réplica dimensional hay que sustituirlos por geometría comprobada y adaptar el recorrido y alcance de la maquinaria.
+- [Via Arquitectura, ficha 07-054](https://via-arquitectura.net/07/07-054.htm): da 32 m de diámetro para la cáscara de hormigón de la cúpula, describe la orientación este-oeste y los estanques al norte y al sur.
+
+### Medidas del modelo
+
+El modelo está en metros (`src/mission/hemisferic.ts`). «Publicada» indica una cifra de una fuente; «medida sobre plano», una cota obtenida escalando los dibujos reproducidos en el estudio de Laval, con un margen aproximado de ±1 m; «estimada», una decisión sin fuente.
+
+| Elemento | Valor | Origen |
+| --- | --- | --- |
+| Envolvente | 100 × 55 m | Publicada (OHLA). La planta de la figura 26 tiene una proporción de 0,54: encaja con 100 × 55 (0,55) y no con 110 × 55,5 (0,50) |
+| Cúpula exterior | 32 m | Publicada (Via Arquitectura) y coherente con la sección de la figura 37. Los 30 m de OHLA podrían ser el diámetro interior; está sin confirmar |
+| Altura de la cubierta cerrada | 25 m | Medida sobre plano (figura 26) |
+| Borde de la cubierta opaca en el centro | a 13,6 m del eje y 20 m de altura | Medida sobre plano |
+| Arco inferior, entre parasoles y cancelas | a 22,3 m del eje y 11,7 m de altura | Medida sobre plano |
+| Tramo acristalado | 73 m de los 100 | Medida sobre plano |
+| Perfil longitudinal parabólico | — | Aproximación contrastada en dos puntos del alzado |
+| Espesores, sección de arcos y puntales, número de paños | — | Estimados |
+
+No se han modelado los parasoles abiertos, las marquesinas de acceso, los niveles bajo rasante ni la abertura inferior de la cúpula. El informe de OHLA no pudo volver a consultarse en esta revisión porque el certificado de su servidor había caducado; sus cifras proceden de la recopilación anterior.
 
 ## Pont de l'Assut de l'Or
 
 - [La Casa de la Arquitectura: ficha y galería](https://lacasadelaarquitectura.es/recurso/pont-lassut-de-lor/75c95220-1b06-4590-bae0-af124eea2029): identifica un tablero de 180 m, anchura variable de 35,5 a 39,2 m y un pilón curvo inclinado. Las fotografías se usan como referencia, no se incorporan al juego.
 - [Ayuntamiento de València: datos del puente](https://www.valencia.es/es/-/jgl-adjudica-reparaci%C3%B3n-puente-assut-de-l-or-val%C3%A8ncia): documenta 29 tirantes en un plano central y 117 m de pilono sobre el tablero. El alcance del tablero, la altura respecto al terreno y la longitud total de la infraestructura no son la misma medida.
 
-El puente jugable actual es un esquema reducido: no tiene aún las dimensiones, el perfil curvo ni los 29 tirantes reales. La información anterior debe guiar su sustitución, junto con fotografías desde ambos extremos y una planta de referencia.
+- Viñuela Rueda y Martínez Salcedo, «Pont de l'Assut de l'Or (Puente de Serrería), Valencia», *Hormigón y Acero* 60 (254), 2009, pp. 7-27 ([ficha en Structurae](https://structurae.net/en/literature/journal-article/pont-de-l-assut-de-l-or-puente-de-serreria-valencia)). Referencia técnica principal. Solo se han consultado extractos mediante un buscador: luz de 160 m, 20 m más de tablero tras el pilono, ancho máximo junto a él y 4 tirantes de retenida. **Pendiente de leer completa**, porque debería resolver las estimaciones de la tabla.
+
+### Medidas del modelo
+
+El modelo está en metros (`src/mission/assut.ts`).
+
+| Elemento | Valor | Origen |
+| --- | --- | --- |
+| Tablero | 180 m (160 + 20) | Publicada |
+| Anchura | de 35,5 a 39,2 m | Publicada. La variación lineal es una aproximación |
+| Pilono sobre el tablero | 117 m | Publicada (Ayuntamiento). La Casa de la Arquitectura cita 118,6 m sin indicar desde dónde se mide |
+| Tirantes | 29 en el plano central y 4 de retenida | Publicada. Los puntos de anclaje son estimados |
+| Altura del tablero sobre el terreno | 8 m | Estimada |
+| Canto del tablero | 2,6 m | Estimada |
+| Curva y desplome del pilono | 44 m en coronación | Estimada a partir de una fotografía |
+| Contrapesos de las retenidas | a 54 m de la base del pilono | Estimada a partir de fotografías |
+| Secciones, estribos, barandillas y carriles | — | Estimadas |
+
+Falta el viaducto de acceso situado tras el pilono.

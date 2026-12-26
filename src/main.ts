@@ -21,14 +21,16 @@ import { district } from './view/district.ts'
 import { Controls, el } from './ui/controls.ts'
 import { AudioFX } from './audio.ts'
 import { ARTS_OBJECTIVES } from './mission/arts.ts'
-import { generateHemisferic } from './mission/hemisferic.ts'
-import { generateAssut } from './mission/assut.ts'
+import { hemisfericSite } from './mission/hemisferic.ts'
+import { assutModel, assutSite } from './mission/assut.ts'
+import { VARA } from './mission/site.ts'
 import { artsSite } from './view/arts-site.ts'
 
 async function start() {
   const mission = new URLSearchParams(location.search).get('mission')
   const bridge = mission === 'assut'
   const arts = mission === 'arts' || bridge
+  const site = bridge ? assutSite : arts ? hemisfericSite : VARA
   const objectiveName = bridge ? "Puente de l'Assut de l'Or" : 'Hemisfèric'
   const objectives = el('artsObjectives')
   for (const objective of ARTS_OBJECTIVES) {
@@ -49,7 +51,7 @@ async function start() {
   if (arts) {
     document.title = 'València Demolition · ' + objectiveName
     document.querySelector<HTMLElement>('.location')!.textContent = 'CIUDAD DE LAS ARTES Y LAS CIENCIAS · PROTOTIPO'
-    el('pauseText').textContent = `Derriba el prototipo: ${objectiveName}. Es una prueba independiente, no el complejo completo.`
+    el('pauseText').textContent = `Derriba el prototipo: ${objectiveName}. Es una prueba independiente, no el complejo completo. Mantén A o D al llegar al tope del giro para desplazar la grúa de lado.`
     el('returnVara').hidden = false
     el('map').hidden = true
     document.querySelector<HTMLElement>('#progress .reading > span')!.textContent = objectiveName.toUpperCase() + ' · PROTOTIPO'
@@ -61,18 +63,18 @@ async function start() {
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene()
-  const orbit = new Operator()
-  daylight(scene)
+  const orbit = new Operator(site.view)
+  const followSun = daylight(scene, arts ? 4 : 1)
   if (arts) artsSite(scene, bridge)
   else district(scene, sector)
   await R.init()
-  const createSimulation = () => new Simulation(bridge ? generateAssut() : arts ? generateHemisferic() : undefined)
+  const createSimulation = () => new Simulation(site)
   let sim = createSimulation()
-  const building = new Building(scene, sim, bridge ? 'bridge' : arts ? 'hemisferic' : 'building')
-  const machine = new Machine(scene)
+  const building = new Building(scene, sim, bridge ? assutModel().ties : [])
+  const machine = new Machine(scene, site.rig)
   const digger = new ExcavatorView(scene)
   const marks = new TrackMarks(scene)
-  const effects = new Effects(scene)
+  const effects = new Effects(scene, arts ? 2.6 : 1)
   const audio = new AudioFX()
   const track = document.querySelector<HTMLElement>('.track')!
   const hit = el('hit'),
@@ -211,7 +213,7 @@ async function start() {
     const c = sim.crane,
       e = sim.excavator
     const timer = e.active ? e.timer : c.timer
-    const duration = e.active ? DIGGER.stroke : g.cooldown
+    const duration = e.active ? DIGGER.stroke : site.rig.cooldown
     if (e.active) instruments(e)
     if (checking && timer < 0.12) {
       checking = false
@@ -317,7 +319,9 @@ async function start() {
             Math.round((sim.crane.angle * 180) / Math.PI) +
             '°'
           : ''
-    orbit.update(dt, effects.shake, e, sim.standingEdge)
+    if (arts && followSun(e.active ? e.x - 10 : sim.crane.x - site.rig.machineX - 20))
+      renderer.shadowMap.needsUpdate = true
+    orbit.update(dt, effects.shake, e, sim.standingEdge, sim.crane)
     renderer.render(scene, orbit.camera)
     readout(real)
   }

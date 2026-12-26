@@ -1,6 +1,11 @@
 import { GAME as g, type Point } from '../config.ts'
 import { materials, type Substance } from './materials.ts'
 
+/** Mesh relative to the part centre. The renderer draws it and Rapier uses its hull. */
+export type Solid = { vertices: number[]; indices: number[] }
+type V3 = [number, number, number]
+/** Cable drawn while both ends are attached. It has no collider. */
+export type Tie = { a: number; b: number; from: V3; to: V3; r: number; socket: boolean }
 export type Part = {
   id: number
   kind: 'floor' | 'column' | 'sill' | 'pier' | 'window' | 'balcony' | 'parapet' | 'roof'
@@ -14,6 +19,14 @@ export type Part = {
   hp: number
   state: 'intact' | 'cracked' | 'loose' | 'falling' | 'rubble'
   delay: number
+  solid?: Solid
+  look?: {
+    color: number
+    glass?: boolean
+    lines?: { a: V3; b: V3; r: number }[]
+    lineColor?: number
+    road?: { x0: number; x1: number; y: number; z0: number; z1: number }
+  }
 }
 export function generateBuilding() {
   const parts: Part[] = []
@@ -135,8 +148,10 @@ export function generateBuilding() {
 export const attached = (p: Part) => p.state === 'intact' || p.state === 'cracked'
 export class Structure {
   readonly parts: Part[]
-  constructor(parts: Part[] = generateBuilding()) {
+  readonly shock: number
+  constructor(parts: Part[] = generateBuilding(), shock: number = g.shock) {
     this.parts = parts
+    this.shock = shock
   }
   detached = 0
   get progress() {
@@ -159,7 +174,7 @@ export class Structure {
       }
     }
   }
-  impact(id: number, point: Point, energy: number) {
+  impact(id: number, point: Point, energy: number, shock = this.shock) {
     if (!attached(this.parts[id])) return
     for (const p of this.parts) {
       if (!attached(p)) continue
@@ -167,7 +182,7 @@ export class Structure {
       const dy = Math.max(0, Math.abs(p.pos.y - point.y) - p.size.y * 0.5)
       const dz = Math.max(0, Math.abs(p.pos.z - point.z) - p.size.z * 0.5)
       const r = Math.hypot(dx, dy, dz)
-      const damage = p.id === id ? energy * 1.8 : energy * Math.max(0, 1 - r / g.shock) ** 1.35
+      const damage = p.id === id ? energy * 1.8 : energy * Math.max(0, 1 - r / shock) ** 1.35
       if (damage < 0.045) continue
       p.hp -= damage
       if (p.hp <= 0) this.loosen(p, r * 0.05)

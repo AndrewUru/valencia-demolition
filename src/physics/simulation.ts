@@ -2,6 +2,7 @@ import R from '@dimforge/rapier3d-compat'
 import { Excavator, neutral, type DigDrive } from './excavator.ts'
 import { DIGGER, GAME as g, clamp, random, type Point } from '../config.ts'
 import { Crane, type Drive } from './crane.ts'
+import { VARA, type Site } from '../mission/site.ts'
 import { Structure, attached, type Part } from './structure.ts'
 import { materials, type Substance } from './materials.ts'
 
@@ -25,25 +26,29 @@ export class Simulation {
   contacts = 0
   private edge = 0
   get standingEdge() {
+    if (!this.site.slabs) return this.edge
     return this.structure.progress === 100 ? -g.bays * g.pitch : this.edge
   }
 
-  constructor(parts?: Part[]) {
-    this.structure = new Structure(parts)
+  readonly site: Site
+  constructor(site: Site = VARA) {
+    this.site = site
+    this.structure = new Structure(site.generate(), site.shock)
     const w = this.world
     w.timestep = g.step
     w.numSolverIterations = 5
     this.floor = w.createCollider(
-      R.ColliderDesc.cuboid(200, 0.5, 200).setTranslation(0, -0.5, 0).setFriction(0.84),
+      R.ColliderDesc.cuboid(site.ground, 0.5, site.ground).setTranslation(0, -0.5, 0).setFriction(0.84),
     ).handle
-    this.crane = new Crane(w)
-    this.excavator = new Excavator(w)
+    this.crane = new Crane(w, site.rig)
+    this.excavator = new Excavator(w, site.area)
     for (const p of this.structure.parts) {
       const { x, y, z } = p.pos,
         s = p.size
       const b = w.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(x, y, z))
       const c = w.createCollider(
-        R.ColliderDesc.cuboid(s.x * 0.497, s.y * 0.497, s.z * 0.497)
+        (p.solid && R.ColliderDesc.convexHull(new Float32Array(p.solid.vertices)) ||
+          R.ColliderDesc.cuboid(s.x * 0.497, s.y * 0.497, s.z * 0.497))
           .setMass(materials[p.material].mass)
           .setFriction(0.69)
           .setRestitution(0.035)
@@ -57,9 +62,23 @@ export class Simulation {
 
   selectExcavator(on: boolean) {
     if (this.excavator.active === on) return
-    this.crane.enable(!on, this.edge)
+    this.crane.enable(!on, this.laneEdge(this.crane.z, this.crane.z))
     this.excavator.enable(on)
     this.hitDelay = 0
+  }
+
+  /** Front of the standing structure in the strip the crane needs to work in. */
+  private laneEdge = (from: number, to: number) => {
+    if (this.site.slabs) return this.edge
+    const lo = Math.min(from, to) - 7, hi = Math.max(from, to) + 7
+    let front = -Infinity, all = -Infinity
+    for (const p of this.structure.parts) {
+      if (!attached(p)) continue
+      const x = p.pos.x + p.size.x / 2
+      all = Math.max(all, x)
+      if (p.pos.z + p.size.z / 2 > lo && p.pos.z - p.size.z / 2 < hi) front = Math.max(front, x)
+    }
+    return front > -Infinity ? front : all > -Infinity ? all : this.edge
   }
 
   private fragment(p: Part) {
@@ -107,7 +126,9 @@ export class Simulation {
     b.setBodyType(R.RigidBodyType.Dynamic, true)
     // Let pieces collide with one another, but keep the assisted return path free.
     b.collider(0).setCollisionGroups(0xfffefffe)
-    b.setAngularDamping(0.38)
+    b.setAngularDamping(p.solid ? 1 : 0.38)
+    // Large hulls otherwise rock forever and never go to sleep.
+    if (p.solid) b.setLinearDamping(0.35)
     const rnd = this.rand
     const foot = p.kind === 'column' && p.level === 0
     b.setLinvel(
@@ -138,6 +159,7 @@ export class Simulation {
       p.id,
       this.lastHit,
       tool ? clamp(0.67 + speed * 0.097, 0.73, 1.52) : clamp(speed / 7.6, 0.48, 2.38),
+      tool ? g.shock : undefined,
     )
     this.bursts.push({ at: this.lastHit, material: p.material, power: 1, hit: true })
     // Break the nearest panel free immediately so the ball can carry on through.
@@ -149,6 +171,11 @@ export class Simulation {
         true,
       )
     const parts = this.structure.parts
+    if (!this.site.slabs) {
+      const left = parts.filter(attached)
+      if (left.length) this.edge = Math.max(...left.map((p) => p.pos.x + p.size.x / 2))
+      return
+    }
     for (const col of parts) {
       if (col.kind !== 'column' || !attached(col)) continue
       if (
@@ -164,6 +191,22 @@ export class Simulation {
   }
 
   aim() {
+    if (!this.site.slabs) {
+      const { radius, travel, machineX, reach } = this.crane.rig
+      const face = (p: Part) => p.pos.x + p.size.x / 2
+      // Work through the front of the structure, starting with the lane already in use.
+      const left = this.structure.parts.filter(attached)
+      const front = Math.max(...left.map(face))
+      const target = left
+        .filter((p) => face(p) > front - 6)
+        .sort((a, b) => Math.abs(a.pos.z - this.crane.z) - Math.abs(b.pos.z - this.crane.z) || a.pos.y - b.pos.y)[0]
+      if (target) {
+        const lane = clamp(target.pos.z, -travel, travel)
+        const ahead = this.laneEdge(lane, lane) + machineX - reach - radius - face(target)
+        this.crane.aimAt(Math.max(target.pos.y, radius + 0.5), target.pos.z, ahead)
+      }
+      return
+    }
     const z = this.crane.tip.z
     const panel = this.structure.parts
       .filter((p) => p.kind === 'floor' && attached(p))
@@ -203,7 +246,7 @@ export class Simulation {
     this.hitDelay -= g.step
     const digging = this.excavator.active
     if (digging) this.excavator.step(digInput, this.structure.parts)
-    else this.crane.step(input, this.edge)
+    else this.crane.step(input, this.laneEdge)
     const ball = this.crane.ball,
       handle = ball.collider(0).handle
     const v = ball.linvel(),
@@ -239,7 +282,7 @@ export class Simulation {
     this.structure.tick(g.step, (p) => this.release(p))
     // Lift the ball out of the pile at completion, without teleporting it.
     if (!digging && before < this.structure.parts.length && this.structure.progress === 100)
-      this.crane.aimAt(9.2, 0)
+      this.crane.aimAt(this.crane.rig.top - 8.5, this.crane.z)
   }
   drain() {
     return this.bursts.splice(0)

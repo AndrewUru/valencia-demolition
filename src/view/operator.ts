@@ -2,9 +2,20 @@ import * as T from 'three'
 import { clamp } from '../config.ts'
 import { localPoint, type Excavator } from '../physics/excavator.ts'
 import { Orbit } from './orbit.ts'
+import type { Site } from '../mission/site.ts'
 
 export class Operator {
-  private crane = new Orbit()
+  private crane: Orbit
+  private site?: Site['view']
+  constructor(site?: Site['view']) {
+    this.site = site
+    this.crane = new Orbit(site)
+    if (site)
+      for (const camera of [this.exterior, this.cabin]) {
+        camera.near = 0.12
+        camera.far = 1800
+      }
+  }
   private exterior = new T.PerspectiveCamera(49, 1, 0.1, 375)
   private cabin = new T.PerspectiveCamera(71, 1, 0.045, 375)
   private pivot = new T.Vector3()
@@ -68,7 +79,8 @@ export class Operator {
     if (!this.digging) this.crane.dolly(delta)
     else if (!this.inside) this.zoom = clamp(this.zoom * Math.exp(delta * 0.001), 0.64, 1.64)
   }
-  update(dt: number, shake: number, e: Excavator, edge = 0) {
+  update(dt: number, shake: number, e: Excavator, edge = 0, crane?: { x: number; z: number }) {
+    if (crane) this.crane.follow(crane)
     if (!this.digging) return this.crane.update(dt, shake)
     const eye = this.camera
     if (this.inside) {
@@ -89,8 +101,15 @@ export class Operator {
         z = focus.z + side * Math.sin(az)
       let y = focus.y + d * Math.sin(this.height)
       // Lift over warehouses and the standing part of the central block.
-      if (z < -16 || x < -23) y = Math.max(y, 10.8)
-      if (edge > -12.8) {
+      if (this.site) {
+        const { roof, under, halfWidth } = this.site
+        if (x < edge + 1 && Math.abs(z) < halfWidth) {
+          // Above a building, or low enough to see beneath a bridge deck.
+          if (roof) y = Math.max(y, roof)
+          else if (under) y = Math.min(y, under)
+        }
+      } else if (z < -16 || x < -23) y = Math.max(y, 10.8)
+      if (!this.site && edge > -12.8) {
         for (let i = 2; i <= 10; i++) {
           const px = focus.x + ((x - focus.x) * i) / 10,
             pz = focus.z + ((z - focus.z) * i) / 10

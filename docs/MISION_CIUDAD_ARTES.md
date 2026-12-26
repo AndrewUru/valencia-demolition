@@ -17,8 +17,15 @@ La siguiente misión tras el edificio de Vara de Quart consiste en demoler una c
 4. Dividir cada estructura en piezas destructibles y conexiones, incluyendo apoyos y tableros de puentes; adaptar los presupuestos físicos y gráficos al conjunto.
 5. Verificar los objetivos, su accesibilidad con ambas máquinas, el progreso, la reconstrucción, el rendimiento y la correspondencia visual y dimensional con las fuentes.
 
-## Primer prototipo jugable
+## Pruebas jugables a escala real
 
-Desde la ficha de la misión en el menú de pausa se pueden abrir pruebas independientes del Hemisfèric y del puente de l'Assut de l'Or. El primero tiene una plataforma con estanques decorativos y cuatro tramos destructibles con soportes. El segundo tiene cuatro secciones de tablero, pilares y un mástil con tirantes; el mástil depende del tablero para mantenerse en pie. Son interpretaciones a escala de juego: sus formas, dimensiones y entorno no son todavía una reproducción exacta. Los estanques son visuales y no simulan agua física. El porcentaje de cada prueba corresponde únicamente a ese prototipo, no al complejo. El mapa de Vara de Quart no está disponible en estas escenas.
+Desde la ficha de la misión en el menú de pausa se abren dos escenarios independientes, modelados en metros:
 
-El resto del complejo, los demás puentes, la conexión entre objetivos, el mapa propio y el seguimiento de la misión completa aún están pendientes. El juego sigue comenzando en Vara de Quart.
+- **Hemisfèric**: 141 piezas. Cubierta opaca, arcos de borde, puntales, parasoles, cancelas y cúpula interior.
+- **Puente de l'Assut de l'Or**: 52 piezas, 29 tirantes y 4 retenidas. El tablero cuelga del pilono: si se corta un tramo cae todo lo que queda hacia el extremo libre, y si cae el pilono cae el vano principal.
+
+Las medidas publicadas, las medidas sobre plano y las estimadas se distinguen en [Referencias arquitectónicas](REFERENCIAS_ARQUITECTURA.md). Ninguno es una réplica exacta. El reparto de apoyos está pensado para el juego y no es un cálculo estructural. Los tirantes son visuales y no colisionan.
+
+La maquinaria de estos escenarios es ficticia: una grúa de 46 m de altura y 26 m de alcance que se desplaza de lado al mantener el giro en su tope. La excavadora conserva su tamaño y puede recorrer todo el solar. Los estanques, el terreno y los accesos son ilustrativos. El porcentaje de cada prueba corresponde solo a esa estructura. El mapa de Vara de Quart no está disponible en estas escenas.
+
+Siguen pendientes el resto del complejo, los demás puentes, la planta común con posiciones relativas, el mapa propio y el seguimiento de la misión completa. El juego sigue comenzando en Vara de Quart.
