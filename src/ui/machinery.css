@@ -1,0 +1,298 @@
+.fleet {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+}
+.fleet button {
+  height: 39px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 710;
+  gap: 8px;
+  background: #12191dec;
+}
+.fleet svg {
+  color: var(--yellow);
+  width: 22px;
+}
+#vehicle {
+  border-color: #ffca4177;
+}
+.fleet kbd {
+  font-size: 11px;
+}
+#telemetry {
+  position: absolute;
+  right: var(--pad);
+  top: calc(clamp(20px, 3.8vh, 44px) + 56px);
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  background: #131b20ed;
+  border: 1px solid #ffffff27;
+  padding: 10px 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+#telemetry > div {
+  display: grid;
+  gap: 4px;
+  padding: 0 15px;
+  min-width: 84px;
+}
+#telemetry > div + div {
+  border-left: 1px solid #ffffff24;
+}
+#telemetry small {
+  color: #b4c3c6;
+  font-size: 9px;
+  font-weight: 720;
+  letter-spacing: 0.11em;
+}
+#telemetry strong {
+  font-size: 16px;
+  line-height: 18px;
+}
+#gear {
+  color: #ffc341;
+  margin-right: 3px;
+}
+#hydraulics,
+.digging #touch,
+.digging footer {
+  display: none;
+}
+.digging #bottom {
+  bottom: 102px;
+}
+.digging #hydraulics {
+  display: flex;
+  position: absolute;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #12191df0;
+  border: 1px solid #ffffff2e;
+  padding: 10px;
+  gap: 16px;
+  border-radius: 11px;
+}
+#hydraulics div {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+#hydraulics div span {
+  grid-column: 1/-1;
+  text-align: center;
+  font-size: 10px;
+  color: #e4e6df;
+  font-weight: 680;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+#hydraulics div:nth-child(n + 4) span {
+  color: #ffcb54;
+}
+#hydraulics button {
+  touch-action: none;
+  width: 47px;
+  height: 32px;
+  gap: 5px;
+  font-size: 13px;
+  background: #2b3437;
+  border: 1px solid #ffffff30;
+  border-bottom-width: 3px;
+  border-radius: 5px;
+}
+#hydraulics i {
+  font-size: 15px;
+  color: #c1cdca;
+}
+#hydraulics button:active,
+#hydraulics button.pressed,
+#touch button.pressed {
+  background: var(--yellow);
+  color: #152025;
+}
+#hydraulics button.pressed i {
+  color: inherit;
+}
+#menu dl {
+  margin: 14px 0;
+}
+#menu dl + dl {
+  border-top: 1px solid #ffffff21;
+  padding-top: 12px;
+}
+#hud.digging #message {
+  top: 22%;
+}
+#hud.digging #aim {
+  font-size: 12px;
+  bottom: calc(100% + 10px);
+}
+#stats {
+  top: 27%;
+}
+@media (max-width: 970px), (pointer: coarse) {
+  #hydraulics button {
+    height: 39px;
+    width: 39px;
+  }
+  #hydraulics b,
+  .fleet kbd {
+    display: none;
+  }
+  #hydraulics i {
+    font-size: 20px;
+  }
+  .digging #hydraulics {
+    gap: 9px;
+    bottom: 9px;
+    padding: 8px;
+  }
+  .digging #bottom {
+    bottom: 95px;
+  }
+}
+@media (max-width: 690px), (max-height: 540px) {
+  .fleet {
+    margin-top: 8px;
+    gap: 4px;
+    width: max-content;
+  }
+  .fleet button {
+    height: 33px;
+    padding: 0 8px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .fleet svg {
+    width: 17px;
+  }
+  .fleet kbd {
+    display: none;
+  }
+  #telemetry {
+    top: 61px;
+    padding: 6px 0;
+    font-size: 9px;
+  }
+  #telemetry > div {
+    min-width: auto;
+    padding: 0 8px;
+    gap: 2px;
+  }
+  #telemetry strong {
+    font-size: 12px;
+    line-height: 14px;
+  }
+  #telemetry small {
+    font-size: 7px;
+  }
+  #hydraulics div span {
+    font-size: 8px;
+  }
+  #hydraulics button {
+    height: 36px;
+    width: 36px;
+  }
+  #hud.digging #aim {
+    font-size: 10px;
+  }
+  #hud.digging #message {
+    top: 24%;
+  }
+  #stats {
+    font-size: 10px;
+  }
+}
+@media (max-width: 555px) {
+  .digging #hydraulics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px 13px;
+    width: min(94vw, 390px);
+  }
+  .digging #bottom {
+    bottom: 153px;
+  }
+  #hydraulics button {
+    width: 100%;
+    height: 39px;
+  }
+  #telemetry {
+    top: 104px;
+    left: var(--pad);
+    right: auto;
+  }
+  #telemetry > div {
+    padding-inline: 10px;
+  }
+  .digging #hit {
+    padding: 0 8px;
+  }
+  #hud.digging #message {
+    top: 148px;
+  }
+  #stats {
+    top: 34%;
+  }
+}
+@media (max-height: 540px) and (min-width: 556px) {
+  .digging #hydraulics {
+    bottom: 6px;
+    gap: 9px;
+    padding: 5px 9px;
+  }
+  .digging #bottom {
+    bottom: 70px;
+    align-items: center;
+  }
+  .digging #tools,
+  .digging #progress {
+    margin-bottom: 0;
+  }
+  .digging #hit {
+    height: 40px;
+  }
+  .digging #tools button {
+    height: 36px;
+  }
+  .digging #progress {
+    padding: 6px 9px 9px;
+  }
+  #hydraulics button {
+    height: 33px;
+    width: 38px;
+  }
+  #telemetry {
+    top: 54px;
+  }
+  #hud.digging #message {
+    top: 12px;
+  }
+  #hud.digging #aim {
+    bottom: calc(100% + 4px);
+    padding: 3px 6px;
+  }
+}
+
+@media (max-width: 385px) {
+  .fleet button {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  .fleet svg {
+    width: 15px;
+  }
+}
+@media (min-width: 971px) and (max-width: 1180px) {
+  #hydraulics button {
+    width: 42px;
+  }
+  .digging #hydraulics {
+    gap: 12px;
+  }
+}

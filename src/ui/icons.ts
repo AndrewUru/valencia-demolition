@@ -1,0 +1,40 @@
+const icons = {
+  excavator:
+    '<rect x="2" y="16" width="13" height="4" rx="2"/><path d="M3 16v-6h4V6h5v10M7 10v3h5m0-4 5-6 4 9-3 3-3-3 3-1M5 18h6"/>',
+  crane:
+    '<rect x="2" y="17" width="11" height="4" rx="2"/><path d="M3 17v-6h7v6m-2-6 9-9 2 3-8 9M6 11l11-9m2 3v8"/><circle cx="19" cy="16" r="3"/>',
+  camera: '<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/>',
+  bucket:
+    '<path d="m15 2-1 6c4 1 7 4 7 8v3l-11 2-6-3-2-4 6 1 3-7-2-6M5 17l-1 2m4 0-1 2m4-1-1 2"/><circle cx="13" cy="8" r="1.5"/>',
+
+  map: '<path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17m6-14v17"/>',
+  cube: '<path d="M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10"/>',
+  back: '<path d="M21 12H3m8-8-8 8 8 8"/>',
+  crosshair:
+    '<circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/>',
+  pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/>',
+  signal: '<path stroke-width="3" d="M3 19v-3m6 3v-7m6 7V8m6 11V4"/>',
+  volume: '<path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
+  mute: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/>',
+  full: '<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>',
+  shrink: '<path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/>',
+  pause: '<path fill="currentColor" stroke="none" d="M5 4h5v16H5zm9 0h5v16h-5z"/>',
+  play: '<path fill="currentColor" d="M7 4v16l12-8z"/>',
+  slow: '<path d="M12 2a10 10 0 0 1 0 20M8 3l-1 .5m-3 3L3.4 8M2 12v1m1.6 4 .8 1M8 21l.8.2"/><path d="M10 8v8l6-4z" fill="currentColor"/>',
+  reset: '<path d="M3 11a9 9 0 1 1 2.4 7M3 4v7h7"/>',
+  ball: '<path d="M14 2l5 8M10 5l2 3M5 9l2 2M2 13l2 1m-2 4h4"/><circle cx="15" cy="16" r="6.8" fill="currentColor"/><path d="M11 16a4 4 0 0 1 3-4" stroke="#ffbf13" stroke-width="1.25"/>',
+  mouse: '<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 2v8H5m7 0h7"/>',
+  wheel: '<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 7v4" stroke-width="2.8"/>',
+}
+export function icon(name: keyof typeof icons) {
+  return (
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    icons[name] +
+    '</svg>'
+  )
+}
+export function renderIcons() {
+  document
+    .querySelectorAll<HTMLElement>('[data-icon]')
+    .forEach((node) => (node.innerHTML = icon(node.dataset.icon as keyof typeof icons)))
+}

@@ -1,0 +1,41 @@
+# Arquitectura
+
+El bucle de `src/main.ts` acumula tiempo y entrega pasos fijos de 1/60 s a la simulación. La pausa detiene el avance. La cámara lenta reduce el tiempo acumulado sin alterar la gravedad ni la duración de cada paso. Se limitan a cinco los pasos de recuperación por cuadro.
+
+## Destrucción
+
+El generador produce 403 piezas en cuatro plantas. Las columnas, forjados y elementos de fachada forman un grafo dirigido. Cada pieza recibe identificadores de soporte anteriores al suyo para propagar una pérdida de apoyo en orden. Los ajustes generales están en `src/config.ts` y los materiales en `src/physics/materials.ts`.
+
+Cada pieza comienza con un cuerpo fijo de Rapier. Una colisión de la bola con una pieza unida genera daño local. Las piezas que pierden soporte entran en una cola con retardo. Las de vidrio pasan a partículas, parte de la fábrica se divide en fragmentos y el resto pasa a cuerpos dinámicos. Los escombros interactúan entre sí y con el suelo. La bola atraviesa los restos sueltos para que el retorno permanezca libre.
+
+## Grúa
+
+Una unión de cuerda conecta la masa dinámica y la punta cinemática. Al cambiar la longitud se reemplaza la unión. El cable se dibuja entre sus extremos y no colisiona por separado. La ayuda para apuntar usa los mismos límites de giro y recogida que el mando manual.
+
+## Representación
+
+Three.js dibuja instancias agrupadas por geometría y material. Balcones, persianas y cornisas guardan transformaciones locales respecto a las piezas. Las texturas se generan con Canvas. El sonido usa Web Audio y se activa con el primer gesto.
+
+La reconstrucción libera la cola de eventos y el mundo de Rapier, crea una simulación nueva y vuelve a utilizar la escena, mallas, luces, materiales y partículas. El DOM y los manejadores de entrada se crean una sola vez.
+
+## Distribución
+
+Vite genera los archivos web. Después, `scripts/offline.mjs` integra JavaScript, CSS, Inter y licencias en un HTML autónomo. Rapier incorpora WebAssembly. El empaquetador comprueba que no queden rutas a los recursos de Vite y falla si cambia la estructura de salida.
+
+## Sector y vistas
+
+El importador de `scripts/import-osm.ts` funciona fuera del juego. Vite incorpora el GeoJSON como texto. La proyección, el generador determinista de decoración y la representación del suelo están en `src/geo`. El cargador transforma cada posición de longitud y latitud en un desplazamiento al este y al sur. Se aplica una única rotación al grupo urbano para orientar el solar según los ejes existentes de la simulación.
+
+Las fachadas y cubiertas irregulares comparten una geometría con colores por vértice. Cada grupo de detalle reutiliza instancias de piezas repetidas. El grupo exterior de detalles se activa al renderizar la cámara aérea. Las sombras del entorno distante forman parte de la textura de suelo.
+
+La vista de sector detiene el bucle de simulación y usa un render bajo demanda. La cámara ortográfica usa la misma escala y centro que el plano 2D. La proyección de las etiquetas tiene en cuenta el acortamiento del eje norte-sur por la inclinación de cámara. Al regresar se libera el lienzo de pantalla completa, se conserva la textura de plano para posteriores aperturas y se restablece el reloj del bucle.
+
+## Maquinaria y cambio de herramienta
+
+`Simulation.selectExcavator` habilita los cuerpos de la máquina activa y deshabilita los de la otra. Se conservan el mundo, las piezas, los escombros y la posición alcanzada por la excavadora. Al recuperar la grúa, su extremo se vuelve a situar sobre el frente de trabajo y la bola queda en reposo. Se cancelan las órdenes pendientes para evitar lanzamientos invisibles.
+
+`src/physics/excavator.ts` usa un chasis y un cazo cinemáticos. La tracción diferencial y la torreta mantienen rumbos independientes. La pluma, el balancín y el cazo comparten pivotes y límites de `src/config.ts`. Un ajuste de elevación mantiene los bordes del cazo sobre el suelo. El perfil del cazo se representa con cinco placas en Rapier. El contacto con los restos se resuelve en el motor. Para causar daño a elementos fijos se comprueba la intersección de las placas, la velocidad y el intervalo entre impactos.
+
+`src/view/excavator.ts` consume esa misma pose. Los cuatro conjuntos hidráulicos ajustan la distancia entre sus apoyos. Los patines recorren dos bucles animados en una malla de instancias. `src/view/track-marks.ts` reutiliza 184 marcas en un búfer circular. La cámara de cabina sigue la torreta y la de seguimiento interpola la posición con el tiempo entre cuadros. Cada elemento de audio continuo se crea una sola vez tras un gesto.
+
+El modelo es una simplificación para el juego. La pluma y los cilindros son visuales. No se simulan presión real, suspensión, vuelco ni deformación del suelo. La protección de cámara exterior es aproximada y puede producir oclusión al girar cerca de una fachada.

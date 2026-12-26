@@ -1,0 +1,29 @@
+# Rendimiento y validación
+
+El juego usa instancias, un máximo de 68 fragmentos físicos adicionales, 440 partículas visuales y una densidad de renderizado máxima de 1,5. Se simulan las piezas del edificio central, la máquina activa y el suelo. El entorno de fondo es decorativo.
+
+## Pruebas del prototipo
+
+- Node 24.15.0 en Windows. Las once pruebas de `npm test` pasaron con Rapier 0.21 y Three.js 0.188. Incluyen dos partidas completas, una manual y otra con ayuda para apuntar.
+- `npm run test:memory` crea el escenario, golpea, avanza cien pasos y libera la simulación sesenta veces. La muestra tras el ciclo 20 registró 16 994 032 bytes de heap y 16 408 806 bytes de memoria externa. En el ciclo 60 fueron 17 148 184 y 16 408 846 bytes. Los ArrayBuffer se mantuvieron en 31 871 bytes. El ensayo no detectó crecimiento sostenido de varios MiB.
+- La proyección de las piezas y la grúa se comprobó en 1366 × 768, 1024 × 768, 844 × 390, 390 × 844, 360 × 780 y 720 × 900. Se inspeccionaron vistas por CPU de la geometría antes y después del derrumbe. Las luces, los materiales y las partículas en WebGL pueden diferir de esas vistas.
+- El paquete principal supera el umbral de aviso de Vite por el módulo WebAssembly integrado. El archivo autónomo ocupa aproximadamente 5 MB.
+- El navegador de pruebas agotó el tiempo de conexión al servidor local y bloqueó la apertura directa de archivos. Quedan por medir los FPS y la memoria de GPU. Los objetivos de 60 FPS en gama media y 30 FPS en equipos modestos requieren pruebas en hardware representativo.
+
+## Revisión en navegador
+
+Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, texturas, cuerpos y partículas. Golpea, espera la caída y pulsa R. Repite al menos diez veces. Compara los recuentos en el mismo estado tras el calentamiento de la GPU. Los contadores del motor orientan la revisión, pero una prueba corta no descarta fugas a largo plazo.
+
+## Segundo hito · 0.2.0
+
+- Node 24.24.0, Linux. Se superaron las 20 pruebas. Incluyen 12 ciclos de entrada y salida de la vista del sector con controles simulados, comprobación de la alineación con la cámara ortográfica y prueba del plano sin WebGL.
+- En la prueba de 60 ciclos de reconstrucción, el heap pasó de 17 721 376 bytes en el ciclo 20 a 17 881 336 en el 60. La memoria externa pasó de 17 192 848 a 17 192 888 bytes. Los ArrayBuffer se mantuvieron en 146 883 bytes. La prueba cubre el mundo de Rapier y sus estructuras, sin medir la memoria de vídeo.
+- Se revisaron las posiciones de las mallas y el encuadre mediante proyección por CPU. El primer golpe alcanzó el 5 % después de cien pasos. Falta medir el rendimiento en GPU y validar las sombras, la interacción táctil y el contraste del HUD en el navegador de juego.
+- El mapa usa una textura de suelo de 2048 × 2048 píxeles. La vista plana genera un lienzo del mismo tamaño bajo demanda. El paquete JavaScript ocupa 1,82 MB comprimido con gzip e incluye Rapier. Vite mantiene el aviso de tamaño de paquete.
+
+## Tercer hito · 0.3.0
+
+- Validación local con Node 24.24.0 en Linux. Se superaron las 30 pruebas. Una partida empezó con la excavadora y finalizó al 100 % con la grúa. Se comprobaron los movimientos de las orugas, las restricciones de la parcela, 25 cambios de ida y vuelta, un bloque suelto aislado, la alineación entre geometría y colisionadores y las cámaras en cuatro resoluciones.
+- Se ejecutaron 60 ciclos de creación, impacto, cambio de máquina y liberación de Rapier. Entre los ciclos 20 y 60, el heap pasó de 18 044 792 a 18 239 896 bytes, la memoria externa de 17 192 848 a 17 192 888 bytes y los ArrayBuffer se mantuvieron en 146 883 bytes. El ensayo no mide memoria gráfica.
+- Se inspeccionaron proyecciones por CPU de la cabina, el exterior y el primer ciclo. La prueba del bucle utilizó eventos y renderizador de prueba. Quedan pendientes el contraste en GPU, el audio real y los gestos en un móvil físico.
+- Vite informa del tamaño del paquete. El archivo principal pesa aproximadamente 1,84 MB con gzip, incluyendo Rapier. El HTML autónomo ocupa 5,17 MB.

@@ -1,1 +1,89 @@
-# valencia-demolition
+# València Demolition
+
+Versión 0.3.0 · Maquinaria. Alterna entre una excavadora de orugas y una grúa de demolición en una obra ficticia de Vara de Quart, rodeada por un sector de 500 × 500 m basado en OpenStreetMap. El objetivo es desprender las 403 piezas de un edificio de cuatro plantas.
+
+## Probar la excavadora
+
+Pulsa **V** o **Excavadora**. La máquina empieza orientada hacia la fachada. Pulsa **Espacio** para hacer un ciclo completo. El cazo se extiende, baja, arrastra y se recoge. Si ya hay un hueco delante, gira con **Q / E** o avanza con **W**. Usa **C** para ver el cazo desde la cabina. Puedes volver a la grúa con **V** y completar el derribo sin perder las piezas que ya cayeron.
+
+| Control | Excavadora |
+| --- | --- |
+| W / S | Avanzar / retroceder |
+| A / D | Girar el tren de orugas a izquierda / derecha |
+| Q / E | Girar la torreta independientemente de las orugas |
+| I / K | Subir / bajar la pluma |
+| J / L | Recoger / extender el brazo |
+| U / O | Cerrar / abrir el cazo |
+| Espacio, clic o Excavar | Lanzar un ciclo de excavación |
+| G o Alinear | Centrar la torreta y recoger el brazo |
+| C | Alternar entre la cabina y la cámara de seguimiento |
+| Arrastrar | Mirar desde la cabina u orbitar en el exterior |
+| V | Alternar entre excavadora y grúa |
+| R | Reconstruir la obra y reposicionar ambas máquinas |
+| P o Esc | Pausa y ayuda específica de la máquina |
+
+Los mandos inferiores se pueden mantener pulsados y combinar. Mover la pluma, el brazo o el cazo manualmente interrumpe el ciclo. El panel muestra la velocidad, el ángulo de la torreta respecto a las orugas y la distancia al suelo del borde más bajo del cazo. Los vehículos se alternan en la misma obra. Cambiar de máquina interrumpe la maniobra en curso.
+
+## Explorar el sector
+
+Pulsa **M** o el botón **Sector** del encabezado. La simulación se detiene mientras miras el barrio. Alterna **Vista 3D** y **Plano**, arrastra para desplazarte y usa la rueda, los botones de zoom o la pinza con dos dedos. Pulsa **Obra** para acercarte a la grúa, la mira para encuadrar todo el sector y **Aa** para ocultar o mostrar las calles. **M**, **Esc** y **Volver a la obra** reanudan la partida desde el mismo punto.
+
+Sin WebGL 2 queda disponible el plano interactivo, con descarga de los datos. La demolición y la vista aérea 3D sí necesitan WebGL 2.
+
+## Jugar sin instalar nada
+
+Si has clonado el repositorio de GitHub, sigue primero los pasos de [desarrollo](#desarrollo) y ejecuta `npm run build`. El juego sin conexión se genera en `dist/Valencia-Demolition.html`.
+
+Abre **Valencia-Demolition.html** con doble clic en un navegador de escritorio con WebGL 2 y WebAssembly. Si recibiste el ZIP, descomprímelo antes. El archivo incluye el motor, la tipografía, los materiales y el código del juego. Para jugar sin conexión no hace falta Node. El `index.html` de la raíz es la entrada de desarrollo y depende de Vite.
+
+### Controles de la grúa
+
+1. Pulsa **Espacio** o **Golpear** y espera a que vuelva la bola.
+2. Mantén **S** para alargar el cable. Si la bola pasa por un hueco, cambia la altura.
+3. Usa **A** y **D** para barrer la fachada. Cuando el porcentaje deje de subir, puedes pulsar **G** o **Apuntar a otro tramo**. La ayuda coloca la grúa y tú decides cuándo golpear.
+4. Al llegar al 100 %, la grúa recoge la bola. Pulsa **R** para reconstruir.
+
+| Control | Acción |
+| --- | --- |
+| Espacio, clic o Golpear | Lanzar la bola. Mantener Espacio repite el golpe |
+| A / D o ← / → | Girar la pluma |
+| W / S o ↑ / ↓ | Recoger o soltar cable |
+| G | Orientar la grúa hacia un tramo en pie |
+| Botón derecho | Tensar y soltar para balancear |
+| Arrastrar y rueda | Orbitar y acercar |
+| M | Explorar el sector o volver a la obra |
+| C | Centrar la vista |
+| T | Cámara lenta |
+| R / F5 | Reconstruir al instante / con confirmación |
+| P o Esc | Pausa y ayuda |
+| H / F3 | Interfaz / estadísticas |
+
+En pantallas táctiles hay flechas, toque para golpear, arrastre para orbitar y gesto de pinza para cambiar el zoom. Se recomienda la orientación horizontal. El audio se activa tras el primer gesto.
+
+## Desarrollo
+
+Usa Node 22.18 o superior y npm. En una copia nueva, desde la raíz del proyecto, ejecuta estos comandos.
+
+```sh
+npm ci
+npm run dev
+```
+
+Abre la URL que imprime Vite. Con las dependencias instaladas basta con el segundo comando.
+
+| Comando | Resultado |
+| --- | --- |
+| `npm test` | 30 pruebas de física, estructura, cámaras, maquinaria, cartografía y controles |
+| `npm run test:memory` | Sesenta reconstrucciones con impactos y cambios de máquina |
+| `npm run build` | Valida TypeScript y genera la versión web y el HTML autónomo en `dist` |
+| `npm run preview` | Sirve la compilación local |
+
+## Documentación
+
+- [Diseño de juego](docs/GAME_DESIGN.md)
+- [Sector, importación y licencia](docs/SECTOR.md)
+- [Arquitectura](docs/ARCHITECTURE.md)
+- [Plan de desarrollo](docs/ROADMAP.md)
+- [Rendimiento y validación](docs/PERFORMANCE.md)
+
+La versión autónoma incluye las licencias de Three.js, Rapier e Inter. Datos del sector de [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). El juego funciona sin consultas a servicios de mapas.

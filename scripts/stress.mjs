@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict'
+import R from '@dimforge/rapier3d-compat'
+import { Simulation } from '../src/physics/simulation.ts'
+
+await R.init()
+if (!global.gc) throw new Error('Use npm run test:memory')
+const samples = []
+const cycles = 60
+for (let round = 1; round <= cycles; round++) {
+  const sim = new Simulation()
+  assert.equal(sim.world.bodies.len(), sim.structure.parts.length + 4)
+  // Floor, ball, two tracks and the five plates of the excavator bucket.
+  assert.equal(sim.world.colliders.len(), sim.structure.parts.length + 9)
+  assert.equal(sim.world.impulseJoints.len(), 1)
+  if (round % 2) {
+    sim.selectExcavator(true)
+    sim.excavator.scoop()
+  } else sim.crane.swing()
+  for (let i = 0; i < 100; i++) {
+    sim.step()
+    sim.drain()
+  }
+  assert.ok(sim.structure.progress > 0)
+  sim.selectExcavator(!sim.excavator.active)
+  sim.step()
+  sim.dispose()
+  if (round % 10 === 0) {
+    await new Promise((resolve) => setImmediate(resolve))
+    global.gc()
+    const { heapUsed, external, arrayBuffers } = process.memoryUsage()
+    samples.push({ round, heapUsed, external, arrayBuffers })
+  }
+}
+console.table(samples)
+const start = samples[1],
+  end = samples.at(-1)
+// Catch steady multi-MB growth without mistaking JIT warm-up for leaked worlds.
+assert.ok(end.heapUsed - start.heapUsed < 4 * 1024 ** 2, 'JS heap grew by over 4 MiB')
+assert.ok(end.external - start.external < 4 * 1024 ** 2, 'External memory grew by over 4 MiB')
