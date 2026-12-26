@@ -19,6 +19,6 @@ La siguiente misión tras el edificio de Vara de Quart consiste en demoler una c
 
 ## Primer prototipo jugable
 
-Desde la ficha de la próxima misión en el menú de pausa se puede abrir un primer prototipo del Hemisfèric. Tiene una plataforma con estanques decorativos y cuatro tramos destructibles con soportes, para probar la grúa, la excavadora y la reconstrucción. Es una interpretación a escala de juego: sus formas, dimensiones y entorno no son todavía una reproducción exacta. El porcentaje de esta prueba corresponde únicamente al prototipo, no al complejo. El mapa de Vara de Quart no está disponible en esta escena.
+Desde la ficha de la misión en el menú de pausa se pueden abrir pruebas independientes del Hemisfèric y del puente de l'Assut de l'Or. El primero tiene una plataforma con estanques decorativos y cuatro tramos destructibles con soportes. El segundo tiene cuatro secciones de tablero, pilares y un mástil con tirantes; el mástil depende del tablero para mantenerse en pie. Son interpretaciones a escala de juego: sus formas, dimensiones y entorno no son todavía una reproducción exacta. Los estanques son visuales y no simulan agua física. El porcentaje de cada prueba corresponde únicamente a ese prototipo, no al complejo. El mapa de Vara de Quart no está disponible en estas escenas.
 
-El resto del complejo, los puentes, el mapa propio y el seguimiento de la misión completa aún están pendientes. El juego sigue comenzando en Vara de Quart.
+El resto del complejo, los demás puentes, la conexión entre objetivos, el mapa propio y el seguimiento de la misión completa aún están pendientes. El juego sigue comenzando en Vara de Quart.

@@ -22,10 +22,14 @@ import { Controls, el } from './ui/controls.ts'
 import { AudioFX } from './audio.ts'
 import { ARTS_OBJECTIVES } from './mission/arts.ts'
 import { generateHemisferic } from './mission/hemisferic.ts'
+import { generateAssut } from './mission/assut.ts'
 import { artsSite } from './view/arts-site.ts'
 
 async function start() {
-  const arts = new URLSearchParams(location.search).get('mission') === 'arts'
+  const mission = new URLSearchParams(location.search).get('mission')
+  const bridge = mission === 'assut'
+  const arts = mission === 'arts' || bridge
+  const objectiveName = bridge ? "Puente de l'Assut de l'Or" : 'Hemisfèric'
   const objectives = el('artsObjectives')
   for (const objective of ARTS_OBJECTIVES) {
     const item = document.createElement('li')
@@ -43,13 +47,12 @@ async function start() {
     return
   }
   if (arts) {
-    document.title = 'València Demolition · Hemisfèric'
+    document.title = 'València Demolition · ' + objectiveName
     document.querySelector<HTMLElement>('.location')!.textContent = 'CIUDAD DE LAS ARTES Y LAS CIENCIAS · PROTOTIPO'
-    el('pauseText').textContent = 'Derriba el prototipo del Hemisfèric. Este primer objetivo no representa todavía todo el complejo.'
+    el('pauseText').textContent = `Derriba el prototipo: ${objectiveName}. Es una prueba independiente, no el complejo completo.`
     el('returnVara').hidden = false
     el('map').hidden = true
-    document.querySelector<HTMLElement>('.next-mission')!.hidden = true
-    document.querySelector<HTMLElement>('#progress .reading > span')!.textContent = 'HEMISFÈRIC · PROTOTIPO'
+    document.querySelector<HTMLElement>('#progress .reading > span')!.textContent = objectiveName.toUpperCase() + ' · PROTOTIPO'
   }
   const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: false })
   renderer.toneMapping = T.ACESFilmicToneMapping
@@ -60,12 +63,12 @@ async function start() {
   const scene = new T.Scene()
   const orbit = new Operator()
   daylight(scene)
-  if (arts) artsSite(scene)
+  if (arts) artsSite(scene, bridge)
   else district(scene, sector)
   await R.init()
-  const createSimulation = () => new Simulation(arts ? generateHemisferic() : undefined)
+  const createSimulation = () => new Simulation(bridge ? generateAssut() : arts ? generateHemisferic() : undefined)
   let sim = createSimulation()
-  const building = new Building(scene, sim, arts)
+  const building = new Building(scene, sim, bridge ? 'bridge' : arts ? 'hemisferic' : 'building')
   const machine = new Machine(scene)
   const digger = new ExcavatorView(scene)
   const marks = new TrackMarks(scene)
@@ -196,7 +199,7 @@ async function start() {
       track.setAttribute('aria-valuenow', String(p))
       if (p === 100)
         controls.notify(
-          (arts ? 'Prototipo del Hemisfèric demolido · ' : 'Obra completada · ') +
+          (arts ? `Prototipo demolido: ${objectiveName} · ` : 'Obra completada · ') +
             sim.crane.strikes +
             ' lanzamientos · ' +
             sim.excavator.strikes +

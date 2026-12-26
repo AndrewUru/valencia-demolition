@@ -11,12 +11,38 @@ const pos = new T.Vector3(),
   q = new T.Quaternion(),
   scale = new T.Vector3(1, 1, 1)
 
+// Continuous, scaled-down architectural study. Actual construction geometry is
+// not known precisely enough here to treat this mesh as a surveyed replica.
+const hemisGlass = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.2, transparent: true, opacity: 0.42, depthWrite: false, side: T.DoubleSide })
+function hemisPoint(x: number, angle: number): [number, number, number] {
+  const u = Math.max(-1, Math.min(1, (x + 6.4) / 6.4))
+  const envelope = Math.sqrt(Math.max(0, 1 - u * u))
+  return [x, 2.44 + 3.1 * envelope * Math.sin(angle), 3.52 * envelope * Math.cos(angle)]
+}
+function hemisShell(center: number, y: number) {
+  const vertices: number[] = [], indices: number[] = []
+  const nx = 10, na = 20
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= na; j++) {
+    const [x, h, z] = hemisPoint(center - 1.6 + i * 3.2 / nx, j * Math.PI / na)
+    vertices.push(x - center, h - y, z)
+    if (i < nx && j < na) {
+      const a = i * (na + 1) + j, b = a + na + 1
+      indices.push(a, b, a + 1, b, b + 1, a + 1)
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  return geo
+}
+
 export class Building {
   batch = new Batch()
   chips = new T.InstancedMesh(cube, new T.MeshStandardMaterial(), GAME.maxChips)
   poses: T.Matrix4[] = []
   cracked: boolean[] = []
-  constructor(scene: T.Scene, sim: Simulation, hemisferic = false) {
+  constructor(scene: T.Scene, sim: Simulation, style: 'building' | 'hemisferic' | 'bridge' = 'building') {
     const b = this.batch,
       randomize = random(9)
     for (const p of sim.structure.parts) {
@@ -25,15 +51,47 @@ export class Building {
       const { x, y, z } = p.size
       const side = Math.abs(p.face) === 2
       b.origin(0, 0, 0, side ? (Math.sign(p.face) * Math.PI) / 2 : p.face < 0 ? Math.PI : 0)
-      if (hemisferic) {
+      if (style === 'bridge') {
         if (p.kind === 'roof') {
-          b.shape(sphere, 0x416e7b, [0, -y * 0.3, 0], [x * 0.55, y * 0.63, z * 0.5], glass)
-          for (const dx of [-x * 0.4, 0, x * 0.4])
-            for (let k = 0; k < 10; k++) {
-              const a = (k / 10) * Math.PI, c = ((k + 1) / 10) * Math.PI
-              b.beam(0xf4f4ec, [dx, -y * 0.35 + Math.sin(a) * y * 0.7, Math.cos(a) * z * 0.5],
-                [dx, -y * 0.35 + Math.sin(c) * y * 0.7, Math.cos(c) * z * 0.5], 0.12)
+          b.beam(0xf1f1ec, [0, -y / 2, 0], [1.4, y / 2, 0], 0.48)
+          for (let i = 0; i < 6; i++) {
+            const t = (i + 1) / 7
+            const top: [number, number, number] = [1.4 * t, -y / 2 + y * t, 0]
+            for (const side of [-1, 1])
+              b.beam(0xcfd4d2, top, [-4.6 + i * 1.8, -y / 2, side * 2.35], 0.04)
+          }
+        } else {
+          b.box(p.kind === 'floor' ? 0xbec5c2 : 0xe7e9e3, 0, 0, 0, x, y, z)
+          if (p.kind === 'floor') {
+            b.box(0x606a6c, 0, y / 2 + 0.025, 0, x, 0.05, z - 0.7)
+            for (const side of [-1, 1]) {
+              b.box(0xf4f3e9, 0, y / 2 + 0.45, side * (z / 2 - 0.12), x, 0.08, 0.08)
+              for (const dx of [-x * 0.4, 0, x * 0.4])
+                b.box(0xf4f3e9, dx, y / 2 + 0.24, side * (z / 2 - 0.12), 0.07, 0.48, 0.07)
             }
+          }
+        }
+        continue
+      }
+      if (style === 'hemisferic') {
+        if (p.kind === 'roof') {
+          b.shape(hemisShell(p.pos.x, p.pos.y), 0x88afbd, [0, 0, 0], [1, 1, 1], hemisGlass)
+          for (let n = 0; n < 6; n++) {
+            const gx = p.pos.x - 1.6 + (n + 0.5) * 3.2 / 6
+            for (let k = 0; k < 16; k++) {
+              const a = hemisPoint(gx, k * Math.PI / 16), c = hemisPoint(gx, (k + 1) * Math.PI / 16)
+              b.beam(0xf1f1e9, [a[0] - p.pos.x, a[1] - p.pos.y, a[2]],
+                [c[0] - p.pos.x, c[1] - p.pos.y, c[2]], 0.065)
+            }
+          }
+          for (let n = 0; n < 10; n++) {
+            const a = hemisPoint(p.pos.x - 1.6 + n * 3.2 / 10, Math.PI / 2)
+            const c = hemisPoint(p.pos.x - 1.6 + (n + 1) * 3.2 / 10, Math.PI / 2)
+            b.beam(0xf5f4ec, [a[0] - p.pos.x, a[1] - p.pos.y, a[2]],
+              [c[0] - p.pos.x, c[1] - p.pos.y, c[2]], 0.28)
+          }
+          if (Math.abs(p.pos.x + 8) < 0.1)
+            b.shape(sphere, 0xe9ebe5, [1.6, -0.75, 0], [1.92, 1.92, 1.92])
         } else b.box(p.kind === 'floor' ? 0xe7e6dd : 0xf3f2e9, 0, 0, 0, x, y, z)
         continue
       }
