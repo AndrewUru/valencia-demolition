@@ -509,6 +509,28 @@ dialog small {
   color: var(--yellow);
   font-weight: 700;
 }
+.next-mission {
+  border: 1px solid #ffffff29;
+  border-radius: 7px;
+  padding: 12px;
+  font-size: 13px;
+}
+.next-mission summary {
+  color: var(--yellow);
+  cursor: pointer;
+  font-weight: 700;
+}
+.next-mission ul {
+  padding-left: 20px;
+  line-height: 1.7;
+  color: #e7e7e2;
+}
+.mission-link {
+  display: inline-block;
+  color: #ffca45;
+  font-weight: 700;
+  padding: 6px 0;
+}
 h2 {
   font-size: 36px;
   margin: 6px 0 10px;

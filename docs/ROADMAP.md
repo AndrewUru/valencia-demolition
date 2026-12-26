@@ -1,5 +1,7 @@
 # Plan de desarrollo
 
+La siguiente prioridad es la misión de la Ciudad de las Artes y las Ciencias, incluidos los puentes. Su alcance y dependencias están en [Misión: Ciudad de las Artes y las Ciencias](MISION_CIUDAD_ARTES.md). Los hitos existentes siguen reflejando el estado del prototipo de Vara de Quart.
+
 | Hito | Alcance | Estado |
 | --- | --- | --- |
 | 1 | Edificio de cuatro plantas, bola, física y HUD | Publicado en Vercel y probado por el jugador |
@@ -42,4 +44,4 @@
 
 ## Siguiente hito
 
-El cuarto hito se centra en iluminación, materiales, partículas y repeticiones. La primera tarea será separar el registro de poses del estado de simulación para poder reproducir un derribo sin modificar la partida.
+El siguiente trabajo es delimitar y documentar el complejo, reunir geometría y medidas verificables y adaptar el juego a una misión con múltiples estructuras y puentes. La iluminación avanzada y las repeticiones quedan para después de esta misión.

@@ -18,7 +18,7 @@ export class Simulation {
   private lastHit: Point = { x: 0, y: 0, z: 0 }
   crane: Crane
   excavator: Excavator
-  structure = new Structure()
+  structure: Structure
   bodies: (R.RigidBody | null)[] = []
   chips: Chip[] = []
   bursts: Burst[] = []
@@ -28,7 +28,8 @@ export class Simulation {
     return this.structure.progress === 100 ? -g.bays * g.pitch : this.edge
   }
 
-  constructor() {
+  constructor(parts?: Part[]) {
+    this.structure = new Structure(parts)
     const w = this.world
     w.timestep = g.step
     w.numSolverIterations = 5

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { GAME, random } from '../config.ts'
 import type { Simulation } from '../physics/simulation.ts'
 import { materials } from '../physics/materials.ts'
-import { Batch, cube, glass, nullPose, tube } from './batch.ts'
+import { Batch, cube, glass, nullPose, sphere, tube } from './batch.ts'
 import { bricks } from './surfaces.ts'
 
 const frame = 0xefe3c9,
@@ -16,7 +16,7 @@ export class Building {
   chips = new T.InstancedMesh(cube, new T.MeshStandardMaterial(), GAME.maxChips)
   poses: T.Matrix4[] = []
   cracked: boolean[] = []
-  constructor(scene: T.Scene, sim: Simulation) {
+  constructor(scene: T.Scene, sim: Simulation, hemisferic = false) {
     const b = this.batch,
       randomize = random(9)
     for (const p of sim.structure.parts) {
@@ -25,6 +25,18 @@ export class Building {
       const { x, y, z } = p.size
       const side = Math.abs(p.face) === 2
       b.origin(0, 0, 0, side ? (Math.sign(p.face) * Math.PI) / 2 : p.face < 0 ? Math.PI : 0)
+      if (hemisferic) {
+        if (p.kind === 'roof') {
+          b.shape(sphere, 0x416e7b, [0, -y * 0.3, 0], [x * 0.55, y * 0.63, z * 0.5], glass)
+          for (const dx of [-x * 0.4, 0, x * 0.4])
+            for (let k = 0; k < 10; k++) {
+              const a = (k / 10) * Math.PI, c = ((k + 1) / 10) * Math.PI
+              b.beam(0xf4f4ec, [dx, -y * 0.35 + Math.sin(a) * y * 0.7, Math.cos(a) * z * 0.5],
+                [dx, -y * 0.35 + Math.sin(c) * y * 0.7, Math.cos(c) * z * 0.5], 0.12)
+            }
+        } else b.box(p.kind === 'floor' ? 0xe7e6dd : 0xf3f2e9, 0, 0, 0, x, y, z)
+        continue
+      }
       const w = side ? z : x,
         d = side ? x : z
       if (p.material === 'brick') {

@@ -134,7 +134,10 @@ export function generateBuilding() {
 }
 export const attached = (p: Part) => p.state === 'intact' || p.state === 'cracked'
 export class Structure {
-  readonly parts = generateBuilding()
+  readonly parts: Part[]
+  constructor(parts: Part[] = generateBuilding()) {
+    this.parts = parts
+  }
   detached = 0
   get progress() {
     return Math.floor((this.detached * 100) / this.parts.length)

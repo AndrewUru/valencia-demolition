@@ -26,6 +26,7 @@ export class Controls {
       audio: () => boolean
       guide: () => void
       map: () => void
+      mapAvailable?: boolean
       vehicle: () => void
       camera: () => void
       silence: () => void
@@ -56,7 +57,7 @@ export class Controls {
       this.notify(this.slow ? 'Cámara lenta · ×0,26' : 'Velocidad normal', 1200)
     }
     const showMap = () => {
-      if (this.paused || this.exploring) return
+      if (actions.mapAvailable === false || this.paused || this.exploring) return
       this.clear()
       this.exploring = true
       actions.silence()
