@@ -26,15 +26,15 @@ class Mesh implements Solid {
 }
 
 /** Curved plate. The sheet is its outer face: d/du × d/dv must point outwards. */
-export function plate(sheet: Sheet, thickness: number, nu = 3, nv = 3): Solid {
+export function plate(sheet: Sheet, thickness: number | ((u: number, v: number) => number), nu = 3, nv = 3): Solid {
   const mesh = new Mesh()
   const e = 1e-3
   const normal = (u: number, v: number) =>
     unit(cross(sub(sheet(u + e, v), sheet(u - e, v)), sub(sheet(u, v + e), sheet(u, v - e))))
   const inner = (u: number, v: number): P3 => {
-    const p = sheet(u, v), n = normal(u, v)
+    const p = sheet(u, v), n = normal(u, v), k = typeof thickness === 'number' ? thickness : thickness(u, v)
     // Clamp the inner face so that plates never sink into the ground.
-    return [p[0] - n[0] * thickness, Math.max(0.02, p[1] - n[1] * thickness), p[2] - n[2] * thickness]
+    return [p[0] - n[0] * k, Math.max(0.02, p[1] - n[1] * k), p[2] - n[2] * k]
   }
   for (let i = 0; i < nu; i++)
     for (let j = 0; j < nv; j++) {
@@ -84,6 +84,7 @@ export function sweep(curve: Curve, size: (t: number) => [number, number], n = 3
 export class Model {
   parts: Part[] = []
   add(kind: Part['kind'], material: Substance, solid: Solid, supports: number[], needed: number, look: Look) {
+    if (!solid.vertices.every(Number.isFinite)) throw new Error('Broken geometry in part ' + this.parts.length)
     const id = this.parts.length
     if (supports.some((s) => s >= id)) throw new Error('Supports must precede part ' + id)
     const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]
@@ -101,6 +102,9 @@ export class Model {
       solid: { vertices: solid.vertices.map((v, i) => v - c[i % 3]), indices: solid.indices },
       look: {
         ...look,
+        skins: look.skins?.map(({ color, solid }) => ({
+          color, solid: { vertices: solid.vertices.map((v, i) => v - c[i % 3]), indices: solid.indices },
+        })),
         lines: look.lines?.map(({ a, b, r }) => ({
           a: [a[0] - c[0], a[1] - c[1], a[2] - c[2]], b: [b[0] - c[0], b[1] - c[1], b[2] - c[2]], r,
         })),

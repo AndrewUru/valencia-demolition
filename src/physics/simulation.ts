@@ -190,6 +190,25 @@ export class Simulation {
     if (standing.length) this.edge = Math.max(...standing.map((s) => s.pos.x + g.pitch / 2))
   }
 
+  /**
+   * Foremost point of a part that a ball coming from +x can really touch. Slanted
+   * parts fill little of their box, so its centre may well be empty.
+   */
+  private exposed(p: Part, from: number, floor: number): Point | undefined {
+    let best: Point | undefined
+    for (const v of [0, -0.25, 0.25, -0.45, 0.45])
+      for (const w of [0, -0.3, 0.3, -0.45, 0.45]) {
+        const y = Math.max(floor, p.pos.y + w * p.size.y), z = p.pos.z + v * p.size.z
+        const hit = this.world.castRay(new R.Ray({ x: from, y, z }, { x: -1, y: 0, z: 0 }), from - p.pos.x + p.size.x,
+          true, R.QueryFilterFlags.ONLY_FIXED)
+        if (!hit || this.ids.get(hit.collider.handle) !== p.id) continue
+        const x = from - hit.timeOfImpact
+        // Prefer the middle of the part unless another point is clearly nearer.
+        if (!best || x > best.x + 1.5) best = { x, y, z }
+      }
+    return best
+  }
+
   aim() {
     if (!this.site.slabs) {
       const { radius, travel, machineX, reach } = this.crane.rig
@@ -201,9 +220,10 @@ export class Simulation {
         .filter((p) => face(p) > front - 6)
         .sort((a, b) => Math.abs(a.pos.z - this.crane.z) - Math.abs(b.pos.z - this.crane.z) || a.pos.y - b.pos.y)[0]
       if (target) {
-        const lane = clamp(target.pos.z, -travel, travel)
-        const ahead = this.laneEdge(lane, lane) + machineX - reach - radius - face(target)
-        this.crane.aimAt(Math.max(target.pos.y, radius + 0.5), target.pos.z, ahead)
+        const spot = this.exposed(target, front + 20, radius + 0.5) ?? { ...target.pos, x: face(target) }
+        const lane = clamp(spot.z, -travel, travel)
+        const ahead = this.laneEdge(lane, lane) + machineX - reach - radius - spot.x
+        this.crane.aimAt(Math.max(spot.y, radius + 0.5), spot.z, ahead)
       }
       return
     }

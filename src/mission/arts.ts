@@ -7,6 +7,7 @@ export const ARTS_OBJECTIVES = [
   { id: 'agora', name: 'Àgora', kind: 'building' },
   { id: 'oceanografic', name: 'Oceanogràfic', kind: 'building' },
   { id: 'assut', name: "Pont de l'Assut de l'Or", kind: 'bridge' },
+  { id: 'montolivet', name: 'Pont de Montolivet', kind: 'bridge' },
   { id: 'other-bridges', name: 'Otros puentes del complejo', kind: 'bridge' },
 ] as const
 

@@ -9,6 +9,24 @@ const pane = new T.MeshStandardMaterial({
   roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.42, depthWrite: false, side: T.DoubleSide,
 })
 
+const painted = new T.MeshStandardMaterial({ roughness: 0.72, side: T.DoubleSide, vertexColors: true })
+
+/** One mesh for a part and its paving, so that each one costs a single draw call. */
+function paved(body: Solid, color: number, skins: { color: number; solid: Solid }[]) {
+  const vertices: number[] = [], indices: number[] = [], colors: number[] = []
+  const tint = new T.Color()
+  for (const layer of [{ color, solid: body }, ...skins]) {
+    const start = vertices.length / 3
+    for (const v of layer.solid.vertices) vertices.push(v)
+    for (const i of layer.solid.indices) indices.push(start + i)
+    tint.setHex(layer.color)
+    for (let i = start; i < vertices.length / 3; i++) colors.push(tint.r, tint.g, tint.b)
+  }
+  const geo = geometry({ vertices, indices })
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  return geo
+}
+
 function geometry({ vertices, indices }: Solid) {
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
@@ -36,7 +54,8 @@ function geometry({ vertices, indices }: Solid) {
 /** Draw one part with the same mesh that defines its collision hull. */
 export function drawSolid(b: Batch, p: Part) {
   const look = p.look!
-  b.shape(geometry(p.solid!), look.color, [0, 0, 0], [1, 1, 1],
+  if (look.skins) b.shape(paved(p.solid!, look.color, look.skins), 0xffffff, [0, 0, 0], [1, 1, 1], painted)
+  else b.shape(geometry(p.solid!), look.color, [0, 0, 0], [1, 1, 1],
     look.glass ? pane : p.material === 'steel' ? cladding : concrete)
   for (const { a, b: end, r } of look.lines ?? []) b.beam(look.lineColor ?? 0xf2f2ec, a, end, r, paint)
   if (look.road) {

@@ -54,6 +54,19 @@ El modelo está en metros (`src/mission/assut.ts`).
 
 Falta el viaducto de acceso situado tras el pilono.
 
+## Pont de Montolivet
+
+- [Montolivet Bridge en Wikipedia](https://en.wikipedia.org/wiki/Montolivet_Bridge): dos puentes unidos en un estribo con escaleras. El norte, recto, de Fernández Ordóñez, tiene vigas acarteladas sobre columnas rectangulares dobles. El sur, curvo, de Calatrava, tiene dos puntos de apoyo por calzada. Cita unos 41 m de anchura total.
+- [Manchester History: El pont de Montolivet](https://manchesterhistory.net/architecture/1980/pontdemontolivet.html): fotografías de los apoyos en V, el estribo y las barandillas. Solo como referencia.
+
+| Elemento | Valor | Origen |
+| --- | --- | --- |
+| Trazado y anchura de las cuatro calzadas | — | Contornos de OSM (ODbL); 41 m de ancho total, como la cifra publicada |
+| Dos apoyos en V por calzada al sur, a los lados del paseo | — | Publicado y visible en fotografías. Su distancia al eje, 13 m, es estimada |
+| Altura del tablero | 7 m | Estimada con la sombra en la ortofoto, ±2 m |
+| Seis vanos al norte | — | Estimado |
+| Cantos, secciones y forma de las patas | — | Estimados según fotografías |
+
 ## Posición relativa de los elementos
 
 - **[OpenStreetMap](https://www.openstreetmap.org/copyright)** (ODbL 1.0): contornos de edificios, puentes, estanques y jardines. `node scripts/import-arts.ts` descarga el recinto con la API oficial y escribe `src/geo/arts.json`, que conserva la atribución y la licencia. Con `--input` usa un extracto ya descargado.
@@ -64,7 +77,7 @@ Sistema de coordenadas del complejo: metros, origen en el centro del Hemisfèric
 | Elemento | Centro aproximado (X, Z) | Extensión |
 | --- | --- | --- |
 | Palau de les Arts | −231, 1 | 177 × 88 m |
-| Pont de Montolivet | −147, −94 | 346 m de largo, con accesos |
+| Pont de Montolivet | −147, −94 | 338 m entre extremos |
 | Hemisfèric | 0, 0 | 100,7 × 47,5 m en OSM; la ortofoto da unos 100 × 56 m |
 | Museu de les Ciències | 210, −56 | 203 × 85 m |
 | Umbracle | 106, 107 | 270 × 36 m |
@@ -72,3 +85,9 @@ Sistema de coordenadas del complejo: metros, origen en el centro del Hemisfèric
 | Àgora | 470, −3 | 66 × 104 m |
 
 OSM confirma además las esquinas de los puntales del Hemisfèric: a unos 36 m del centro y 13,7 m del eje, frente a los 36,5 y 12,3 m del modelo. Hay dos pasarelas peatonales junto al museo que todavía no se han inventariado como objetivos.
+
+## Datos reunidos para el siguiente modelo: Museu de les Ciències
+
+- [Via Arquitectura, ficha 07-050](https://via-arquitectura.net/07/07-050.htm): sección transversal repetida a lo largo del edificio, fachada norte acristalada, fachada sur opaca, testeros con contrafuertes y cinco grandes árboles de hormigón.
+- [Wikipedia](https://en.wikipedia.org/wiki/Museu_de_les_Ci%C3%A8ncies_Pr%C3%ADncipe_Felipe): 55 m de altura y más de 40 000 m².
+- Ortofoto PNOA: módulo de 10 m, cubierta entre X 105 y 319 y Z −58 y −10, fachada norte acristalada entre Z −96 y −62, y terraza sur entre Z 0 y 8.

@@ -12,7 +12,7 @@ const box = ({ ring }: ComplexShape) => {
 /**
  * Surroundings of the mission in the frame of the complex. Outlines come from
  * OpenStreetMap. The volumes of objectives that are not modelled yet only show
- * position and footprint: their heights are estimates and they cannot be damaged.
+ * position and footprint: most heights are estimates and they cannot be damaged.
  */
 export function complexScene(map: ComplexMap) {
   const root = new T.Group()
@@ -53,9 +53,8 @@ export function complexScene(map: ComplexMap) {
   }
   for (const s of map.shapes) {
     const { x0, x1, z0, z1 } = box(s)
-    if (s.kind === 'palau') dome(s, 70, 0xe2e0d8)
+    if (s.kind === 'palau') dome(s, 75, 0xe2e0d8)
     if (s.kind === 'agora') dome(s, s.height ?? 80, 0x7f8bb0)
-    if (s.kind === 'montolivet') extrude(s, 7, 1.6, 0xb9b8b2)
     if (s.kind === 'museu') {
       // Seventeen repeated bays, as counted on the orthophoto.
       const n = 17, w = (x1 - x0) / n

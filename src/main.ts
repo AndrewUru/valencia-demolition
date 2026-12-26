@@ -30,9 +30,9 @@ import { VARA } from './mission/site.ts'
 
 async function start() {
   const mission = new URLSearchParams(location.search).get('mission')
-  const bridge = mission === 'assut'
-  const arts = mission === 'arts' || bridge
-  let current = bridge ? 1 : 0
+  const start = PLACEMENTS.findIndex((p) => p.id === mission)
+  const arts = mission === 'arts' || start >= 0
+  let current = Math.max(0, start)
   let site = arts ? PLACEMENTS[current].site : VARA
   const objectives = el('artsObjectives')
   for (const objective of ARTS_OBJECTIVES) {
@@ -43,7 +43,7 @@ async function start() {
   }
   const complex = complexFrom(complexSource)
   // From Vara de Quart the plan opens the mission; inside it, it switches objective.
-  let choose = (index: number) => { location.search = index ? '?mission=assut' : '?mission=arts' }
+  let choose = (index: number) => { location.search = '?mission=' + PLACEMENTS[index].id }
   const drawPlan = complexPlan(el('complexPlan'), complex, (index) => choose(index))
   drawPlan(-1, PLACEMENTS.map(() => 0))
   const view = el('view') as HTMLCanvasElement

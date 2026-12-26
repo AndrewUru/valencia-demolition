@@ -25,6 +25,8 @@ export type Part = {
     glass?: boolean
     lines?: { a: V3; b: V3; r: number }[]
     lineColor?: number
+    /** Thin decorative surfaces, such as paving. They do not collide. */
+    skins?: { color: number; solid: Solid }[]
     road?: { x0: number; x1: number; y: number; z0: number; z1: number }
   }
 }

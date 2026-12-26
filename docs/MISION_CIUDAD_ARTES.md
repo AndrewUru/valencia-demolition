@@ -19,15 +19,16 @@ La siguiente misión tras el edificio de Vara de Quart consiste en demoler una c
 
 ## Escenario común jugable
 
-Desde la ficha de la misión en el menú de pausa se abre el complejo, con dos objetivos demolibles modelados en metros y colocados en su posición y orientación relativas:
+Desde la ficha de la misión en el menú de pausa se abre el complejo, con tres objetivos demolibles modelados en metros y colocados en su posición y orientación relativas:
 
 - **Hemisfèric**: 141 piezas. Cubierta opaca, arcos de borde, puntales, parasoles, cancelas y cúpula interior.
 - **Puente de l'Assut de l'Or**: 52 piezas, 29 tirantes y 4 retenidas. El tablero cuelga del pilono: si se corta un tramo cae todo lo que queda hacia el extremo libre, y si cae el pilono cae el vano principal.
+- **Pont de Montolivet**: 84 piezas. Viaducto recto sobre columnas al norte y dos calzadas curvas sobre apoyos en V al sur, unidos por el estribo central.
 
 Las medidas publicadas, las medidas sobre plano y las estimadas se distinguen en [Referencias arquitectónicas](REFERENCIAS_ARQUITECTURA.md). Ninguno es una réplica exacta. El reparto de apoyos está pensado para el juego y no es un cálculo estructural. Los tirantes son visuales y no colisionan.
 
 La maquinaria de estos escenarios es ficticia: una grúa de 46 m de altura y 26 m de alcance que se desplaza de lado al mantener el giro en su tope. La excavadora conserva su tamaño y puede recorrer todo el solar. El terreno es plano. Los estanques se representan vaciados para la obra.
 
-Con N, o desde el plano del menú de pausa, se cambia de objetivo sin perder el progreso del otro. El panel muestra el avance del objetivo actual y el del conjunto modelado. R reconstruye el objetivo actual y el menú permite reconstruir toda la misión. Palau, Museu, Umbracle, Àgora y Pont de Montolivet son volúmenes orientativos: su planta procede de OpenStreetMap, sus alturas son estimadas (salvo la del Àgora, tomada de OSM) y no se pueden demoler.
+Con N, o desde el plano del menú de pausa, se cambia de objetivo sin perder el progreso del otro. El panel muestra el avance del objetivo actual y el del conjunto modelado. R reconstruye el objetivo actual y el menú permite reconstruir toda la misión. Palau, Museu, Umbracle y Àgora son volúmenes orientativos: su planta procede de OpenStreetMap, sus alturas son estimadas (salvo la del Àgora, tomada de OSM, y los 75 m publicados del Palau) y no se pueden demoler.
 
 Siguen pendientes los modelos demolibles de los otros edificios y puentes, los accesos del puente y el Oceanogràfic, que aún no tiene volumen. La misión no puede completarse hasta que existan todos. El juego sigue comenzando en Vara de Quart.

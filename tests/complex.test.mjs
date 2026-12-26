@@ -5,7 +5,8 @@ import { complexFrom } from '../src/geo/complex.ts'
 import { contains } from '../src/geo/projection.ts'
 import { ASSUT, pylonPoint } from '../src/mission/assut.ts'
 import { ARTS_OBJECTIVES } from '../src/mission/arts.ts'
-import { ASSUT_JOINTS, missionState, PLACEMENTS, toComplex } from '../src/mission/complex.ts'
+import { ASSUT_JOINTS, missionState, PLACEMENTS } from '../src/mission/complex.ts'
+import { toComplex, toLocal } from '../src/mission/frame.ts'
 
 const map = complexFrom(readFileSync(new URL('../src/geo/arts.json', import.meta.url), 'utf8'))
 const ring = (kind) => map.shapes.find((s) => s.kind === kind).ring
@@ -39,7 +40,7 @@ test('modelled bridge lies within its mapped deck, at the measured joints', () =
   assert.ok(contains(ring('assut'), toComplex(at('assut'), -ASSUT.span - ASSUT.anchor, 0)))
 })
 
-test('mission progress adds both objectives but stays open while others are missing', () => {
+test('mission progress adds every modelled objective but stays open while others are missing', () => {
   const parts = PLACEMENTS.map((p) => p.site.generate())
   assert.equal(missionState(parts).percent, 0)
   for (const p of parts[1]) p.state = 'rubble'
@@ -47,7 +48,7 @@ test('mission progress adds both objectives but stays open while others are miss
   assert.equal(half.status[1].complete, true)
   assert.equal(half.status[0].complete, false)
   assert.ok(half.percent > 0 && half.percent < 100)
-  for (const p of parts[0]) p.state = 'falling'
+  for (const p of parts.flat()) p.state = 'falling'
   const all = missionState(parts)
   assert.equal(all.percent, 100)
   assert.ok(PLACEMENTS.length < ARTS_OBJECTIVES.length)
