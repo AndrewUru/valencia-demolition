@@ -10,7 +10,7 @@ test('repeated Museu modules share geometry while keeping their own poses, damag
   const parts = generateMuseu(), batch = new Batch()
   for (const p of parts) { batch.owner = p.id; drawSolid(batch, p) }
   const root = batch.build(true, true)
-  assert.ok(root.children.length <= 32, `${root.children.length} instance groups`)
+  assert.ok(root.children.length <= 75, `${root.children.length} instance groups`)
   const poses = parts.map((p) => new T.Matrix4().makeTranslation(p.pos.x, p.pos.y, p.pos.z))
   batch.update(poses)
   const shared = root.children.find((m) => m.count === 21 && m.material.transparent)

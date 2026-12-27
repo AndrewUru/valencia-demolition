@@ -127,8 +127,11 @@ export function generateMuseu(): Part[] {
     // Roof in three stretches; the outer ones rest on the arcade and on the trees.
     const stretch = (a: number, b: number, supports: number[], needed: number) => {
       const sheet: Sheet = (u, v) => at(roofAt(i, mix(0.003, 0.997, u), mix(a + 0.0005, b - 0.0005, v)))
+      // Its underside is white too; the bluish tint cancels the warm light bounced off the ground.
+      const soffit: Sheet = (u, v) => { const p = sheet(1 - u, v); return [p[0], p[1] - 1.8, p[2]] }
       return m.add('roof', 'steel', plate(sheet, 1.1, 2, 3), supports, needed, {
-        color: 0xd9d6cc, lineColor: white,
+        skins: [{ color: 0xcfe4f6, solid: plate(soffit, 0.02, 2, 3) }],
+        color: 0xaeaa9c, lineColor: white,
         lines: [...bars((v) => sheet(0.5, v), 0.6, 3), ...bars((v) => sheet(0, v), 0.34, 3),
           ...(b === 1 ? [...bars((u) => sheet(u, 1), 0.75, 2)] : [])],
       })
@@ -221,7 +224,8 @@ export function generateMuseu(): Part[] {
 export const museuSite: Site = {
   // HEAVY tops out near 30 m. This fictional long-boom variant reaches the 55 m roof.
   rig: { ...HEAVY, top: 74, reach: 34, machineX: 42, minCable: 16, maxCable: 71.5, startCable: 45, travel: 62 },
-  shock: 8,
+  // Wider than elsewhere: this is the longest building and it has twice as many pieces.
+  shock: 12,
   ground: 500,
   area: { xMin: -255, xMax: 50, zMin: -78, zMax: 65 },
   slabs: false,
