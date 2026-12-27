@@ -39,7 +39,15 @@ test('ground and water face up, and islands stay dry', () => {
   const stream = map.water.find((w) => w.holes?.length > 1)
   assert.ok(area(triangles(stream.ring, stream.holes)) < area(triangles(stream.ring)) - 100)
   for (const o of [waterSurface(map.water), gardenGround(map)])
-    o.traverse((v) => { if (v.geometry) assert.ok(v.geometry.getAttribute('position').array.every(Number.isFinite)) })
+    o.traverse((v) => {
+      if (!v.geometry) return
+      const p = v.geometry.getAttribute('position').array
+      assert.ok(p.every(Number.isFinite))
+      // Flat layers have a plain Mesh; solids are instanced.
+      if (v.isInstancedMesh) return
+      for (let i = 0; i < p.length; i += 9)
+        assert.ok((p[i + 5] - p[i + 2]) * (p[i + 6] - p[i]) - (p[i + 3] - p[i]) * (p[i + 8] - p[i + 2]) > -1e-2, `face ${i / 9} looks down`)
+    })
 })
 
 test('machines fell only the trees they reach, and rebuilding replants them', () => {

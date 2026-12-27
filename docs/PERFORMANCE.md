@@ -53,4 +53,4 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 
 - Un solo dibujo para todo el suelo, otro para el agua y árboles agrupados en celdas de 130 m, con formas sencillas a partir de 190 m.
 - Los volúmenes se dibujan antes que el suelo y el cielo, para no sombrear lo que queda oculto. El grano de suelo y hojas sale de una textura generada de 256 px.
-- Vista inicial de l'Àgora, versiones compiladas alternadas en el mismo equipo, con otros programas abiertos: 44-49 FPS antes y 33-45 después. Las lecturas oscilan con la carga del equipo.
+- Vista inicial de l'Àgora, versiones compiladas alternadas en el mismo equipo, con otros programas abiertos: 44-49 FPS antes y 33-45 después; en otra tanda, 36-38 y 25-38. Hemisfèric: 49-51 y 45-47. Montolivet, rodeado de arbolado: 60 y 42-44. Las lecturas oscilan con la carga del equipo.

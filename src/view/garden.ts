@@ -5,6 +5,8 @@ import { contains, type XY } from '../geo/projection.ts'
 import { Batch, rock, tube } from './batch.ts'
 import { grain } from './grain.ts'
 
+const upward = (a: XY, b: XY, c: XY): XY[] =>
+  (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) < 0 ? [a, c, b] : [a, b, c]
 /** Triangle corners of a ring with holes, wound so that they face up. */
 export function triangles(ring: XY[], holes: XY[][] = []): XY[] {
   const open = (r: XY[]) => r.slice(0, r[0][0] === r.at(-1)![0] && r[0][1] === r.at(-1)![1] ? -1 : undefined)
@@ -12,7 +14,7 @@ export function triangles(ring: XY[], holes: XY[][] = []): XY[] {
   const vectors = (r: XY[]) => r.map(([x, z]) => new T.Vector2(x, z))
   return T.ShapeUtils.triangulateShape(vectors(outer), inner.map(vectors)).flatMap((f) => {
     const [a, b, c] = f.map((i) => all[i])
-    return (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) < 0 ? [a, c, b] : [a, b, c]
+    return upward(a, b, c)
   })
 }
 
@@ -76,7 +78,8 @@ class Sheet {
     const at = (i: number, k: number): XY => [line[i][0] + side[i][0] * k, line[i][1] + side[i][1] * k]
     for (let i = 1; i < n; i++) {
       const a = at(i - 1, w), b = at(i, w), c = at(i, -w), d = at(i - 1, -w)
-      this.add([a, b, c, a, c, d], color, kind)
+      // Tight bends fold the inner edge over, so each half is turned up on its own.
+      this.add([...upward(a, c, b), ...upward(a, d, c)], color, kind)
     }
     // Round ends cover the notches where two paths meet.
     for (const p of [line[0], line[n - 1]])
