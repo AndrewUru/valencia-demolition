@@ -21,21 +21,22 @@ La misión consiste en demoler una reproducción realista del complejo de la Ciu
 
 La página de inicio permite elegir **Vara de Quart** o **Ciudad de las Artes y las Ciencias**. También se puede volver al selector desde «Elegir escenario» en el menú de pausa. Vara conserva su edificio y maquinaria originales. Los enlaces directos siguen disponibles: `?mission=vara`, `?mission=arts` y `?mission=museu` (también los identificadores de los otros objetivos).
 
-El complejo tiene cinco de nueve objetivos demolibles, modelados en metros y colocados en su posición y orientación relativas:
+El complejo tiene seis de nueve objetivos demolibles, modelados en metros y colocados en su posición y orientación relativas:
 
 - **Hemisfèric**: 141 piezas. Cubierta opaca, arcos de borde, puntales, parasoles, cancelas y cúpula interior.
 - **Puente de l'Assut de l'Or**: 90 piezas, 29 tirantes y 4 retenidas, con los viaductos de acceso hasta las dos plazas. El tablero cuelga del pilono: si se corta un tramo cae todo lo que queda hacia el extremo libre, y si cae el pilono cae el vano principal.
 - **Pont de Montolivet**: 84 piezas. Viaducto recto sobre columnas al norte y dos calzadas curvas sobre apoyos en V al sur, unidos por el estribo central.
 - **Museu de les Ciències**: 188 piezas. Cubierta en 21 módulos divididos transversalmente, fachada norte acristalada, arquería sur, cinco árboles de hormigón, dos niveles de plataformas simplificadas y contrafuertes en ambos testeros. La terraza sur es pavimento decorativo. Se ha retirado el volumen orientativo anterior.
 - **Palau de les Arts**: 206 piezas. Pluma apoyada en la plaza oeste y en la torre escénica, dos cáscaras con el hueco romboidal, casco interior, cubierta principal, terrazas ajardinadas y pasarela. Si cae la torre, cae la mitad volada de la pluma; si cae el pie de una cáscara, caen sus paños centrales inferiores y resisten los que apoyan en las costillas.
+- **Àgora (CaixaForum València)**: 179 piezas. Flancos azules con 49 nervios por lado sobre pilares inclinados y zócalo de vidrio, dos arcos blancos, acristalamiento, lamas en V con lucernario central y proas plegadas en ambos extremos. Si caen los pilares de un tramo, caen su flanco y el arco que sostiene; las proas se apoyan solas.
 
 Las medidas publicadas, las medidas sobre plano y las estimadas se distinguen en [Referencias arquitectónicas](REFERENCIAS_ARQUITECTURA.md). Ninguno es una réplica exacta. El reparto de apoyos está pensado para el juego y no es un cálculo estructural. Los tirantes son visuales y no colisionan.
 
-La maquinaria de estos escenarios es ficticia: una grúa de 46 m de altura y 26 m de alcance. Esa configuración no alcanza directamente la coronación de 55 m del Museu: este objetivo utiliza una variante de 74 m de altura, 34 m de alcance y franjas de apuntado asistido de ±58 m. El Palau usa otra de 92 m de altura y 40 m de alcance, que trabaja desde la plaza oeste hacia Montolivet. La pluma visible cambia con el objetivo y se reutiliza al volver. La excavadora conserva su tamaño; en la prueba del Museu recorre el extremo este y alcanza la arquería sur. El terreno es plano. Los estanques se representan vaciados para la obra.
+La maquinaria de estos escenarios es ficticia: una grúa de 46 m de altura y 26 m de alcance. Esa configuración no alcanza directamente la coronación de 55 m del Museu: este objetivo utiliza una variante de 74 m de altura, 34 m de alcance y franjas de apuntado asistido de ±58 m. El Palau usa otra de 92 m de altura y 40 m de alcance, que trabaja desde la plaza oeste hacia Montolivet, y l'Àgora la misma pluma desde el estanque sur. La pluma visible cambia con el objetivo y se reutiliza al volver. La excavadora conserva su tamaño; en la prueba del Museu recorre el extremo este y alcanza la arquería sur. El terreno es plano. Los estanques se representan vaciados para la obra.
 
 La grúa se conduce libremente dentro del recinto del objetivo activo con W/S y A/D, igual que la excavadora. La torreta gira 360° con Q/E y la bola sube o baja con I/K. No avanza sola al despejar el edificio. G solicita colocación y apuntado, se detiene ante obstáculos y se cancela con un mando manual. La cámara y las sombras siguen el desplazamiento en ambos ejes. Se conserva la pose al cambiar de máquina. Los mundos de los objetivos siguen separados: N o el plano cambia de zona y no existe aún conducción continua con colisiones por todo el complejo.
 
-Con N, o desde el plano del menú de pausa, se cambia de objetivo sin perder el progreso del otro. El panel muestra el avance del objetivo actual y el del conjunto modelado. R reconstruye el objetivo actual y el menú permite reconstruir toda la misión. Cambiar de escenario desde el selector inicia una partida nueva; no hay guardado entre recargas. Umbracle y Àgora son volúmenes orientativos: su planta procede de OpenStreetMap, sus alturas son estimadas (salvo la del Àgora, tomada de OSM) y no se pueden demoler.
+Con N, o desde el plano del menú de pausa, se cambia de objetivo sin perder el progreso del otro. El panel muestra el avance del objetivo actual y el del conjunto modelado. R reconstruye el objetivo actual y el menú permite reconstruir toda la misión. Cambiar de escenario desde el selector inicia una partida nueva; no hay guardado entre recargas. El Umbracle es un volumen orientativo: su planta procede de OpenStreetMap, su altura es estimada y no se puede demoler.
 
 Siguen pendientes los modelos demolibles de los otros edificios y puentes y el Oceanogràfic, que aún no tiene volumen. La misión no puede completarse hasta que existan todos.
 
@@ -63,4 +64,10 @@ En la realidad el tablero llega a la altura de las calles, sobre las márgenes d
 - La demolición asistida con la grúa llega al 100 %. La excavadora llega al apoyo de la pluma en la plaza y lo daña; no se han comprobado otras rutas.
 - Revisado en Chrome: aspecto desde varios ángulos, golpes, apuntado con G y cambio de objetivo con N. No se ha visto una partida completa en el navegador.
 
-Orden propuesto después del Palau, pendiente de confirmar: Umbracle, Àgora, Oceanogràfic y, por último, pasarelas y otros puentes.
+## Validación de l'Àgora y límites
+
+- `npm test`: 76/76; `npm run build` y `npm run test:memory` (420 mundos) correctos el 27 de diciembre de 2026.
+- La demolición asistida con la grúa llega al 100 % en unos siete minutos de juego. La excavadora llega a la proa sur y la daña.
+- Revisado en Chrome: aspecto desde varios ángulos, primeros golpes, cambio de máquina y plano. No se ha visto una partida completa en el navegador.
+
+Orden propuesto, pendiente de confirmar: Umbracle, Oceanogràfic y, por último, pasarelas y otros puentes.

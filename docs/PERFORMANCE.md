@@ -42,3 +42,9 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 
 - 206 piezas, con un límite de 215 comprobado por prueba. Casi ninguna repite geometría, así que comparte menos instancias que el Museu.
 - Chrome sin pantalla en el equipo del usuario (gráfica Vega 8), ventana de 1350 × 675: 60 FPS al cargar Palau, Museu y Hemisfèric. Con los primeros escombros del Palau, 42 FPS. No se ha medido el final de la demolición.
+
+## Àgora · revisión del 27 de diciembre de 2026
+
+- 179 piezas, con un límite de 190 comprobado por prueba.
+- Mismo equipo y navegador, servidor de desarrollo: 51-53 FPS al cargar y 29-33 FPS tras los dos primeros golpes. No se ha medido el final de la demolición.
+- Comparación de las versiones compiladas con y sin l'Àgora, vista inicial del Palau: 60 FPS en ambas.

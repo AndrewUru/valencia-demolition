@@ -2,9 +2,9 @@
 
 Versión 0.3.0 · Maquinaria. Alterna entre una excavadora de orugas y una grúa de demolición en una obra ficticia de Vara de Quart, rodeada por un sector de 500 × 500 m basado en OpenStreetMap. El objetivo es desprender las 403 piezas de un edificio de cuatro plantas.
 
-La pantalla de inicio permite elegir **Vara de Quart** o **Ciudad de las Artes y las Ciencias**. El complejo está en desarrollo: Palau de les Arts, Hemisfèric, Museu de les Ciències, Pont de l'Assut de l'Or y Pont de Montolivet ya son demolibles en un escenario común. Sus modelos combinan medidas publicadas y perfiles estimados; no son réplicas exactas. Dentro del complejo, **N** cambia de objetivo y **R** reconstruye el actual. Desde la pausa, **Elegir escenario** vuelve al inicio e inicia una partida nueva al elegir.
+La pantalla de inicio permite elegir **Vara de Quart** o **Ciudad de las Artes y las Ciencias**. El complejo está en desarrollo: Palau de les Arts, Hemisfèric, Museu de les Ciències, Àgora (CaixaForum), Pont de l'Assut de l'Or y Pont de Montolivet ya son demolibles en un escenario común. Sus modelos combinan medidas publicadas y perfiles estimados; no son réplicas exactas. Dentro del complejo, **N** cambia de objetivo y **R** reconstruye el actual. Desde la pausa, **Elegir escenario** vuelve al inicio e inicia una partida nueva al elegir.
 
-Enlaces directos: `?mission=vara`, `?mission=arts`, `?mission=museu` o `?mission=palau`. Consulta el [estado de la misión](docs/MISION_CIUDAD_ARTES.md) y sus [referencias arquitectónicas](docs/REFERENCIAS_ARQUITECTURA.md).
+Enlaces directos: `?mission=vara`, `?mission=arts`, `?mission=museu`, `?mission=palau` o `?mission=agora`. Consulta el [estado de la misión](docs/MISION_CIUDAD_ARTES.md) y sus [referencias arquitectónicas](docs/REFERENCIAS_ARQUITECTURA.md).
 
 ## Probar la excavadora
 
@@ -82,7 +82,7 @@ Abre la URL que imprime Vite. Con las dependencias instaladas basta con el segun
 | Comando | Resultado |
 | --- | --- |
 | `npm test` | Pruebas de física, estructura, cámaras, maquinaria, cartografía, controles y entrada a escenarios |
-| `npm run test:memory` | Sesenta reconstrucciones por escenario: Vara y los cinco objetivos del complejo, 360 mundos en total |
+| `npm run test:memory` | Sesenta reconstrucciones por escenario: Vara y los seis objetivos del complejo, 420 mundos en total |
 | `npm run build` | Valida TypeScript y genera la versión web y el HTML autónomo en `dist` |
 | `npm run preview` | Sirve la compilación local |
 

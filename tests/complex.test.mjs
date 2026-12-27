@@ -57,9 +57,9 @@ test('mission progress adds every modelled objective but stays open while others
   assert.equal(all.mission.complete, false)
 })
 
-test('five independent objectives include the Museu; rebuilding it preserves the other objectives', async () => {
+test('six independent objectives include the Museu; rebuilding it preserves the other objectives', async () => {
   await R.init()
-  assert.deepEqual(PLACEMENTS.map((p) => p.id), ['hemisferic', 'assut', 'montolivet', 'museu', 'palau'])
+  assert.deepEqual(PLACEMENTS.map((p) => p.id), ['hemisferic', 'assut', 'montolivet', 'museu', 'palau', 'agora'])
   const sims = PLACEMENTS.map((p) => new Simulation(p.site))
   try {
     for (const i of [0, 3]) {

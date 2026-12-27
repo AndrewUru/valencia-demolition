@@ -30,7 +30,7 @@ for (let round = 1; round <= cycles; round++) {
       sim.step()
       sim.drain()
     }
-    assert.ok(sim.structure.progress > 0, id)
+    assert.ok(sim.structure.detached > 0, id)
     sim.selectExcavator(!sim.excavator.active)
     sim.step()
     sim.dispose()

@@ -158,3 +158,28 @@ La sección, alzados y fotos se consultan como referencia; no se incorporan como
 | Terrazas, salas, costillas, pasarela, perforaciones y espesores | — | Estimados |
 
 El edificio se modela simétrico y alineado con el eje del complejo. No se han modelado los niveles bajo rasante, los balcones de las puntas, las escaleras ni los interiores de las salas. La sujeción de las cáscaras a la cubierta mediante costillas y su reparto en paños son reglas de demolición del juego.
+
+## Àgora (CaixaForum València)
+
+- [OpenStreetMap](https://www.openstreetmap.org/way/37523471) (ODbL) y ortofoto PNOA (CC BY 4.0, scne.es): planta de 103,5 × 66 m entre las dos puntas.
+- [Wikipedia, L'Àgora](https://en.wikipedia.org/wiki/L%27%C3%80gora): 70 m de altura y planta de 88 × 66 m. La longitud no coincide con la cartografía; se adopta la medida en planta.
+- [Arquitectura Viva](https://arquitecturaviva.com/articles/caixaforum-valencia): 80 m de altura. Otras fuentes citan entre 70 y 85 m, según se cuenten o no las lamas abiertas; diferencia sin resolver.
+- [Structurae](https://structurae.net/structures/l-agora): lamas articuladas en un arco fijo y otro móvil. Solo se ha consultado el resumen del buscador; la página no permitió el acceso.
+- Fotografías de [Wikimedia Commons, categoría L'Àgora](https://commons.wikimedia.org/wiki/Category:L%27%C3%80gora): solo como referencia visual, no se distribuyen con el juego.
+
+### Medidas y decisiones del modelo
+
+`src/mission/agora.ts`, en metros.
+
+| Elemento | Valor del modelo | Origen / precisión |
+| --- | --- | --- |
+| Longitud y anchura | 103,5 × 66 m | Medidas en OSM y ortofoto; el contorno del modelo queda a menos de 3 m del de OSM |
+| Altura máxima | 70 m | Publicada, con las lamas cerradas |
+| Arcos blancos | 50 m de altura, a 17,7 m del eje en el centro | Leídos en una fotografía frontal, a escala con los 70 m; la ortofoto coincide en la separación |
+| Final del lucernario y remate de las proas | a 41 m del centro, cota 44 m | Ortofoto y fotografía frontal; aproximado |
+| Zócalo de vidrio | hasta 6,5 m en el centro, nulo en las puntas | Estimado sobre fotografías |
+| Nervios | 49 por flanco | Las fuentes hablan de 49 costillas sin precisar el reparto; el paso concuerda con la ortofoto |
+| Pilares, espesores, lamas y colores | — | Estimados |
+| Salas y auditorio | Cuatro cilindros y una plataforma | Simplificación; no reproducen el interior de CaixaForum |
+
+El edificio se modela simétrico. No se han modelado el movimiento de las lamas, los accesos ni la estructura interior de acero.

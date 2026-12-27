@@ -38,18 +38,8 @@ export function complexScene(map: ComplexMap) {
   // Museu's south terrace, measured on PNOA. Ground decoration, not a target.
   b.box(0xdedbcf, 212, -0.04, 4, 214, 0.04, 8)
 
-  const dome = (shape: ComplexShape, height: number, color: number) => {
-    const { x0, x1, z0, z1 } = box(shape)
-    const geo = new T.SphereGeometry(1, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2)
-    const mesh = new T.Mesh(geo, matt(color))
-    mesh.scale.set((x1 - x0) / 2, height, (z1 - z0) / 2)
-    mesh.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2)
-    mesh.castShadow = mesh.receiveShadow = true
-    root.add(mesh)
-  }
   for (const s of map.shapes) {
     const { x0, x1, z0, z1 } = box(s)
-    if (s.kind === 'agora') dome(s, s.height ?? 80, 0x7f8bb0)
     if (s.kind === 'umbracle') {
       const steps = 8, mid = (z0 + z1) / 2, r = (z1 - z0) / 2
       for (let x = x0 + 14; x <= x1 - 14; x += 6)

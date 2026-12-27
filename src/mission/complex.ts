@@ -1,6 +1,7 @@
 import type { XY } from '../geo/projection.ts'
 import type { Tie } from '../physics/structure.ts'
 import { ArtsMission, type ArtsObjectiveId } from './arts.ts'
+import { agoraFrame, agoraSite } from './agora.ts'
 import { assutModel, assutSite } from './assut.ts'
 import { facing, type Frame } from './frame.ts'
 import { hemisfericSite } from './hemisferic.ts'
@@ -33,6 +34,7 @@ export const PLACEMENTS: Placement[] = [
   { id: 'montolivet', name: 'Pont de Montolivet', short: 'MONTOLIVET', site: montolivetSite, ties: [], ...montolivetFrame },
   { id: 'museu', name: 'Museu de les Ciències', short: 'MUSEU DE LES CIÈNCIES', site: museuSite, ties: [], ...museuFrame },
   { id: 'palau', name: 'Palau de les Arts', short: 'PALAU DE LES ARTS', site: palauSite, ties: [], ...palauFrame },
+  { id: 'agora', name: 'Àgora · CaixaForum', short: 'ÀGORA · CAIXAFORUM', site: agoraSite, ties: [], ...agoraFrame },
 ]
 /** Overall mission state, rebuilt from the parts of every modelled objective. */
 export function missionState(parts: readonly (readonly Part[])[]) {
