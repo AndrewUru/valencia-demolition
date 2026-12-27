@@ -118,3 +118,30 @@ Los 220 × 80 m publicados no se han impuesto a una envolvente diferente: el mod
 ### Uso y licencias
 
 La sección, alzados y fotos se consultan como referencia; no se incorporan como texturas ni archivos al juego. La documentación consultada no se trata como una licencia de redistribución de imágenes. PNOA: CC BY 4.0, scne.es, solo usado para mediciones. La cartografía OSM conserva su atribución ODbL en la pantalla de inicio, carga y menú. La geometría procedimental se genera en el proyecto.
+
+## Palau de les Arts
+
+- [Santiago Calatrava, «El Palacio de las Artes. Campus de las Artes Escénicas», *Informes de la Construcción* 52 (469-470), 2000](https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/689/774/1229). Referencia principal: alzados, planta de cubiertas, sección longitudinal y dos transversales con barra de escala. Es el proyecto anterior a la obra, así que puede diferir de lo construido.
+- [Les Arts, web oficial](https://www.lesarts.com/en/the-building-and-how-to-get-there.html): 75 m de altura. No indica desde qué nivel.
+- [Arquitectura Viva](https://arquitecturaviva.com/obras/38491): pluma de 230 m de longitud y más de 70 m de altura, con un apoyo en un extremo y otro intermedio. La sitúa en el extremo este; el artículo de Calatrava y los planos la apoyan en el oeste, que es lo modelado.
+- [J. M. Hernández, Ópera de Valencia](https://www.jmhdezhdez.com/2011/04/opera-valencia-calatrava-palacio-artes.html): envolvente de 163 × 87 m. Fuente secundaria.
+
+### Medidas y decisiones del modelo
+
+`src/mission/palau.ts`, en metros. La lectura de los dibujos tiene un margen aproximado de ±3 %.
+
+| Elemento | Valor del modelo | Origen / precisión |
+| --- | --- | --- |
+| Anchura en el arranque de las cáscaras | 87 m | Publicada; las secciones dan 87-89 m y OSM 88,5 m |
+| Longitud de las cáscaras | 168 m | Medida sobre alzado (167 m). Publicados 163 m; el contorno OSM da 177 m, desplazado por la altura de las puntas |
+| Altura máxima | 70 m sobre el nivel de los estanques | Publicada como «más de 70 m». Los planos dan 64-69 m y la web oficial 75 m: diferencia sin resolver |
+| Pluma: apoyo oeste, extremo este y curva | a 119 m y 86 m del centro; coronación del nervio a 66 m | Medida sobre alzado. Su desarrollo ronda los 230 m publicados |
+| Alas de la pluma | 13,6 m a cada lado | Medida sobre sección. La inclinación es estimada |
+| Borde superior e inferior de las cáscaras | cota 58,5 m en el centro y 25 m en las puntas | Medida sobre alzado y sección |
+| Hueco romboidal | 83 × 51 m, centrado a 28,4 m | Medida sobre alzado; la ortofoto coincide en la longitud. El redondeo es aproximado |
+| Abombamiento de las cáscaras | 8,5 m | Medida sobre sección transversal en el centro; estimada en el resto |
+| Torre escénica | 21 × 26,4 × 54,5 m | Medida sobre sección |
+| Cubierta principal, galería y casco | cotas 23,6 y 8 m | Medidas sobre sección; planta lenticular aproximada |
+| Terrazas, salas, costillas, pasarela, perforaciones y espesores | — | Estimados |
+
+El edificio se modela simétrico y alineado con el eje del complejo. No se han modelado los niveles bajo rasante, los balcones de las puntas, las escaleras ni los interiores de las salas. La sujeción de las cáscaras a la cubierta mediante costillas y su reparto en paños son reglas de demolición del juego.

@@ -6,6 +6,7 @@ import { facing, type Frame } from './frame.ts'
 import { hemisfericSite } from './hemisferic.ts'
 import { montolivetFrame, montolivetSite } from './montolivet.ts'
 import { museuFrame, museuSite } from './museu.ts'
+import { palauFrame, palauSite } from './palau.ts'
 import type { Site } from './site.ts'
 import { attached, type Part } from '../physics/structure.ts'
 
@@ -31,6 +32,7 @@ export const PLACEMENTS: Placement[] = [
   { id: 'assut', name: "Pont de l'Assut de l'Or", short: "PONT DE L'ASSUT", site: assutSite, ties: assutModel().ties, ...facing(north, south) },
   { id: 'montolivet', name: 'Pont de Montolivet', short: 'MONTOLIVET', site: montolivetSite, ties: [], ...montolivetFrame },
   { id: 'museu', name: 'Museu de les Ciències', short: 'MUSEU DE LES CIÈNCIES', site: museuSite, ties: [], ...museuFrame },
+  { id: 'palau', name: 'Palau de les Arts', short: 'PALAU DE LES ARTS', site: palauSite, ties: [], ...palauFrame },
 ]
 /** Overall mission state, rebuilt from the parts of every modelled objective. */
 export function missionState(parts: readonly (readonly Part[])[]) {

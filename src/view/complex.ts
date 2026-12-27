@@ -48,7 +48,6 @@ export function complexScene(map: ComplexMap) {
   }
   for (const s of map.shapes) {
     const { x0, x1, z0, z1 } = box(s)
-    if (s.kind === 'palau') dome(s, 75, 0xe2e0d8)
     if (s.kind === 'agora') dome(s, s.height ?? 80, 0x7f8bb0)
     if (s.kind === 'umbracle') {
       const steps = 8, mid = (z0 + z1) / 2, r = (z1 - z0) / 2

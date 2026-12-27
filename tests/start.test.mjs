@@ -6,7 +6,7 @@ import { PLACEMENTS } from '../src/mission/complex.ts'
 test('default and unknown URLs show the selector; explicit URLs open the requested playable site', () => {
   assert.equal(scenarioFrom(''), undefined)
   assert.equal(scenarioFrom('?mission=unknown'), undefined)
-  assert.equal(scenarioFrom('?mission=palau'), undefined)
+  assert.equal(scenarioFrom('?mission=umbracle'), undefined)
   assert.deepEqual(scenarioFrom('?mission=vara'), { arts: false, index: 0 })
   assert.deepEqual(scenarioFrom('?mission=arts'), { arts: true, index: 0 })
   for (const [index, p] of PLACEMENTS.entries())

@@ -37,3 +37,8 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 - La prueba de grúa completa alcanza el 100 % del Museu y la excavadora llega conduciendo a la arquería sur y causa daño con el cazo. Las pruebas de cambio de pluma comprueban que las variantes se reutilizan tras múltiples visitas.
 - Se revisaron proyecciones por CPU de las fachadas. El acceso al navegador falló tanto por la conexión de ventanas nativas como por el servicio de navegador; la inspección de materiales, sombras, selector de entrada y controles reales en WebGL sigue pendiente. La memoria de GPU no está medida.
 - No se declara una cifra nueva de FPS ni una mejora de velocidad. Las lecturas anteriores de 25 FPS en Hemisfèric y 49 en Montolivet se hicieron con otros programas abiertos. Se solicitó al usuario repetir con F3 y el resto cerrado. Si baja de 40 FPS, optimizar antes de añadir otro edificio. Sigue pendiente medir el parón de carga.
+
+## Palau · revisión del 27 de diciembre de 2026
+
+- 206 piezas, con un límite de 215 comprobado por prueba. Casi ninguna repite geometría, así que comparte menos instancias que el Museu.
+- Chrome sin pantalla en el equipo del usuario (gráfica Vega 8), ventana de 1350 × 675: 60 FPS al cargar Palau, Museu y Hemisfèric. Con los primeros escombros del Palau, 42 FPS. No se ha medido el final de la demolición.

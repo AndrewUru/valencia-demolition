@@ -58,6 +58,6 @@ La ayuda para apuntar compensa la altura que gana la bola a lo largo de su arco.
 
 `src/ui/start.ts` resuelve la entrada: sin una misión válida se muestra el selector y `start()` retorna antes de crear mundos de Rapier o el renderizador. `?mission=vara` inicia el escenario original, `?mission=arts` el complejo y el identificador de un objetivo modelado permite abrirlo directamente. Volver a elegir escenario recarga la página; no hay persistencia de la partida.
 
-El Museu usa una variante ficticia de `HEAVY` con pluma más alta. `Machine` reutiliza las variantes visuales según altura, alcance, chasis y radio de bola, evitando conservar la pluma incorrecta al cambiar de objetivo.
+El Museu y el Palau usan variantes ficticias de `HEAVY` con pluma más alta. `Machine` reutiliza las variantes visuales según altura, alcance, chasis y radio de bola, evitando conservar la pluma incorrecta al cambiar de objetivo.
 
 `drawSolid` comparte geometrías locales repetidas dentro de un mismo `Batch`. La clave redondea coordenadas a 0,1 mm para ignorar ruido de coma flotante; los colisionadores siguen recibiendo los vértices originales. Cada instancia conserva su propietario, transformación, tinte y visibilidad. El caché está asociado débilmente al lote, no a una lista global de escenas. No se utiliza `BatchedMesh`.
