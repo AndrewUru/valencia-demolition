@@ -1,6 +1,6 @@
 # Misión: Ciudad de las Artes y las Ciencias
 
-La siguiente misión tras el edificio de Vara de Quart consiste en demoler una copia del complejo de la Ciudad de las Artes y las Ciencias de València, incluidos sus puentes. La imagen aérea aportada por el jugador es la referencia inicial de distribución. El objetivo es una reproducción exacta, pendiente de disponer de geometría y medidas suficientes para verificarla.
+La misión consiste en demoler una reproducción realista del complejo de la Ciudad de las Artes y las Ciencias de València, incluidos sus puentes. La imagen aérea aportada por el jugador es la referencia inicial de distribución. Los modelos actuales combinan medidas publicadas, mediciones cartográficas y formas estimadas: no son réplicas exactas.
 
 ## Alcance
 
@@ -19,16 +19,33 @@ La siguiente misión tras el edificio de Vara de Quart consiste en demoler una c
 
 ## Escenario común jugable
 
-Desde la ficha de la misión en el menú de pausa se abre el complejo, con tres objetivos demolibles modelados en metros y colocados en su posición y orientación relativas:
+La página de inicio permite elegir **Vara de Quart** o **Ciudad de las Artes y las Ciencias**. También se puede volver al selector desde «Elegir escenario» en el menú de pausa. Vara conserva su edificio y maquinaria originales. Los enlaces directos siguen disponibles: `?mission=vara`, `?mission=arts` y `?mission=museu` (también los identificadores de los otros objetivos).
+
+El complejo tiene cuatro de nueve objetivos demolibles, modelados en metros y colocados en su posición y orientación relativas:
 
 - **Hemisfèric**: 141 piezas. Cubierta opaca, arcos de borde, puntales, parasoles, cancelas y cúpula interior.
 - **Puente de l'Assut de l'Or**: 52 piezas, 29 tirantes y 4 retenidas. El tablero cuelga del pilono: si se corta un tramo cae todo lo que queda hacia el extremo libre, y si cae el pilono cae el vano principal.
 - **Pont de Montolivet**: 84 piezas. Viaducto recto sobre columnas al norte y dos calzadas curvas sobre apoyos en V al sur, unidos por el estribo central.
+- **Museu de les Ciències**: 188 piezas. Cubierta en 21 módulos divididos transversalmente, fachada norte acristalada, arquería sur, cinco árboles de hormigón, dos niveles de plataformas simplificadas y contrafuertes en ambos testeros. La terraza sur es pavimento decorativo. Se ha retirado el volumen orientativo anterior.
 
 Las medidas publicadas, las medidas sobre plano y las estimadas se distinguen en [Referencias arquitectónicas](REFERENCIAS_ARQUITECTURA.md). Ninguno es una réplica exacta. El reparto de apoyos está pensado para el juego y no es un cálculo estructural. Los tirantes son visuales y no colisionan.
 
-La maquinaria de estos escenarios es ficticia: una grúa de 46 m de altura y 26 m de alcance que se desplaza de lado al mantener el giro en su tope. La excavadora conserva su tamaño y puede recorrer todo el solar. El terreno es plano. Los estanques se representan vaciados para la obra.
+La maquinaria de estos escenarios es ficticia: una grúa de 46 m de altura y 26 m de alcance que se desplaza de lado al mantener el giro en su tope. Esa configuración no alcanza directamente la coronación de 55 m del Museu: este objetivo utiliza una variante de 74 m de altura, 34 m de alcance y desplazamiento lateral de ±58 m. La pluma visible cambia con el objetivo y se reutiliza al volver. La excavadora conserva su tamaño; en la prueba del Museu recorre el extremo este y alcanza la arquería sur. El terreno es plano. Los estanques se representan vaciados para la obra.
 
-Con N, o desde el plano del menú de pausa, se cambia de objetivo sin perder el progreso del otro. El panel muestra el avance del objetivo actual y el del conjunto modelado. R reconstruye el objetivo actual y el menú permite reconstruir toda la misión. Palau, Museu, Umbracle y Àgora son volúmenes orientativos: su planta procede de OpenStreetMap, sus alturas son estimadas (salvo la del Àgora, tomada de OSM, y los 75 m publicados del Palau) y no se pueden demoler.
+Con N, o desde el plano del menú de pausa, se cambia de objetivo sin perder el progreso del otro. El panel muestra el avance del objetivo actual y el del conjunto modelado. R reconstruye el objetivo actual y el menú permite reconstruir toda la misión. Cambiar de escenario desde el selector inicia una partida nueva; no hay guardado entre recargas. Palau, Umbracle y Àgora son volúmenes orientativos: su planta procede de OpenStreetMap, sus alturas son estimadas (salvo la del Àgora, tomada de OSM, y los 75 m publicados del Palau) y no se pueden demoler.
 
-Siguen pendientes los modelos demolibles de los otros edificios y puentes, los accesos del puente y el Oceanogràfic, que aún no tiene volumen. La misión no puede completarse hasta que existan todos. El juego sigue comenzando en Vara de Quart.
+Siguen pendientes los modelos demolibles de los otros edificios y puentes, los accesos del Assut y el Oceanogràfic, que aún no tiene volumen. La misión no puede completarse hasta que existan todos.
+
+## Validación del Museu y límites
+
+- `npm test`: 61/61 pruebas; `npm run build` correcto. Estado comprobado el 27 de diciembre de 2026.
+- Pruebas automáticas de dimensiones, normales por volumen firmado, colisionadores convexos y grafo de apoyos. El edificio permanece estable sin impactos.
+- Demolición con los controles de ayuda y golpes de la grúa hasta el 100 %, mediante contactos de Rapier. Una ejecución desde la configuración inicial terminó con 128 lanzamientos; no es una puntuación garantizada para cualquier secuencia.
+- La excavadora llega desde su posición inicial a la fachada sur mediante conducción y desprende una pieza con el cazo. No se ha comprobado cada ruta posible por el recinto.
+- Pruebas de N/R con eventos de teclado, reconstrucción de un objetivo conservando los demás y cambio de geometría de la grúa. No equivalen a una revisión de interacción en navegador.
+- `npm run test:memory` ampliado a 60 ciclos por escenario: Vara y los cuatro objetivos del complejo, 300 mundos en total. No detectó crecimiento sostenido de varios MiB; no mide GPU.
+- Inspección de geometría mediante proyecciones por CPU. El servicio de acceso al navegador no estaba disponible: quedan pendientes la aprobación visual en WebGL, la pantalla de selección y N/R dentro del navegador real. **La aceptación visual de esta tarea sigue abierta.**
+- El Museu comparte geometrías repetidas en 28 grupos de instancias para sus piezas y detalles, más la malla de fragmentos. No se ha introducido `BatchedMesh`.
+- FPS pendientes con el resto de programas cerrado (F3). Los anteriores 25/49 FPS no son una medida comparable. Si una nueva medición baja de 40 FPS, optimizar antes de añadir otro edificio.
+
+Orden propuesto después del Museu, pendiente de confirmar: Umbracle, Àgora, Palau, Oceanogràfic y, por último, pasarelas, otros puentes y accesos del Assut.

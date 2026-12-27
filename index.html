@@ -4,12 +4,42 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
   <meta name="theme-color" content="#151719">
-  <title>València Demolition · Vara de Quart</title>
+  <title>València Demolition · Elige escenario</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffb800' d='M1 27L9 5h6L7 27zm9 0 8-22h6l-8 22zm9 0 8-22h5l-8 22z'/%3E%3C/svg%3E">
 </head>
 <body>
-  <canvas id="view" aria-label="Obra de Vara de Quart. Arrastra para orbitar y pulsa Espacio para golpear."></canvas>
-  <div id="loading" role="status"><b>VALÈNCIA <em>DEMOLITION</em></b><small>Preparando la obra…</small><a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a></div>
+  <main id="scenarios" aria-labelledby="startTitle">
+    <div class="start-content">
+      <p class="start-brand">VALÈNCIA <em>DEMOLITION</em></p>
+      <h1 id="startTitle">Elige tu escenario.</h1>
+      <p class="start-intro">Dos zonas de trabajo. Una grúa, una excavadora y todo por derribar.</p>
+      <div class="scenario-grid">
+        <a class="scenario-card" href="?mission=vara">
+          <div class="scenario-drawing" aria-hidden="true">
+            <svg viewBox="0 0 440 190" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 169h400M66 159V51l130-25 78 35v98M66 51l78 35 130-25M144 86v73M66 77l78 35 130-25M66 103l78 35 130-25M66 129l78 35 130-25M94 42v116M120 37v122M177 80v79M208 74v85M241 67v92"/>
+              <path d="m300 156 14-84 50-52 10 5-49 57-10 74m49-136v92m-60 44h36v12h-42z" stroke="#ffbd0b"/>
+              <circle cx="364" cy="126" r="15" fill="#ffbd0b" stroke="none"/>
+            </svg>
+          </div>
+          <div class="scenario-copy"><small>01 / ZONA INDUSTRIAL</small><h2>Vara de Quart</h2><p>El escenario original: derriba un edificio de cuatro plantas y explora su entorno.</p><span class="scenario-open">Entrar en la obra <span aria-hidden="true">↗</span></span></div>
+        </a>
+        <a class="scenario-card" href="?mission=arts">
+          <div class="scenario-drawing" aria-hidden="true">
+            <svg viewBox="0 0 440 190" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 169h400M36 153q35-62 70 0M28 153h86M46 153q25-40 50 0M120 151l20-48 13 38 20-48 13 38 20-48 13 38 20-48 13 38 20-48 13 38M140 103l114-53 18 13M173 93l81-43M206 83l66-20M239 73l51-23M272 63l18-13M120 151l165-40M130 148v15m32-23v23m32-30v30m32-38v38m32-46v46"/>
+              <path d="M290 151h124M390 152Q386 57 372 22l-5 128M372 22l-70 129m70-129-52 129m52-129-34 129m34-129-16 129" stroke="#ffbd0b"/>
+            </svg>
+          </div>
+          <div class="scenario-copy"><small>02 / EN DESARROLLO</small><h2>Ciudad de las Artes<br>y las Ciencias</h2><p>Un escenario común con el Hemisfèric, el Museu y los puentes de l’Assut de l’Or y Montolivet. Cuatro objetivos demolibles.</p><span class="scenario-open">Entrar en el complejo <span aria-hidden="true">↗</span></span></div>
+        </a>
+      </div>
+      <p class="start-note">Obras ficticias. El complejo combina medidas publicadas y formas estimadas; aún faltan cinco objetivos por modelar.</p>
+      <a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Cartografía © OpenStreetMap contributors · ODbL</a>
+    </div>
+  </main>
+  <canvas id="view" hidden aria-label="Obra de Vara de Quart. Arrastra para orbitar y pulsa Espacio para golpear."></canvas>
+  <div id="loading" hidden role="status"><b>VALÈNCIA <em>DEMOLITION</em></b><small>Preparando la obra…</small><a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a></div>
   <main id="hud" hidden>
     <header>
       <div class="brand">
@@ -81,9 +111,10 @@
       <p>Demuele el complejo y sus puentes. Hay cuatro objetivos demolibles situados según la cartografía. Los modelos combinan medidas publicadas y perfiles estimados; faltan cinco objetivos por modelar.</p>
       <div id="complexPlan"></div>
       <ul id="artsObjectives" aria-label="Objetivos de la misión"></ul>
-      <div class="mission-links"><a class="mission-link" href="?mission=arts">Hemisfèric</a><a class="mission-link" href="?mission=assut">Puente de l'Assut de l'Or</a><a class="mission-link" href="?mission=montolivet">Puente de Montolivet</a></div>
+      <div class="mission-links"><a class="mission-link" href="?mission=arts">Hemisfèric</a><a class="mission-link" href="?mission=assut">Puente de l'Assut de l'Or</a><a class="mission-link" href="?mission=montolivet">Puente de Montolivet</a><a class="mission-link" href="?mission=museu">Museu de les Ciències</a></div>
     </details>
-    <p id="returnVara" class="mission-links" hidden><button id="rebuildAll" class="mission-link">Reconstruir toda la misión</button><a class="mission-link" href="?">Volver a Vara de Quart</a></p>
+    <p id="returnVara" class="mission-links" hidden><button id="rebuildAll" class="mission-link">Reconstruir toda la misión</button><a class="mission-link" href="?mission=vara">Volver a Vara de Quart</a></p>
+    <a class="scenario-menu" href="?">Elegir escenario</a>
     <dl id="craneHelp">
       <dt>Golpear</dt><dd>Clic o Espacio</dd>
       <dt>Girar la grúa</dt><dd>A / D</dd>

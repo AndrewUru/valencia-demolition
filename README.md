@@ -2,6 +2,10 @@
 
 Versión 0.3.0 · Maquinaria. Alterna entre una excavadora de orugas y una grúa de demolición en una obra ficticia de Vara de Quart, rodeada por un sector de 500 × 500 m basado en OpenStreetMap. El objetivo es desprender las 403 piezas de un edificio de cuatro plantas.
 
+La pantalla de inicio permite elegir **Vara de Quart** o **Ciudad de las Artes y las Ciencias**. El complejo está en desarrollo: Hemisfèric, Museu de les Ciències, Pont de l'Assut de l'Or y Pont de Montolivet ya son demolibles en un escenario común. Sus modelos combinan medidas publicadas y perfiles estimados; no son réplicas exactas. Dentro del complejo, **N** cambia de objetivo y **R** reconstruye el actual. Desde la pausa, **Elegir escenario** vuelve al inicio e inicia una partida nueva al elegir.
+
+Enlaces directos: `?mission=vara`, `?mission=arts` o `?mission=museu`. Consulta el [estado de la misión](docs/MISION_CIUDAD_ARTES.md) y sus [referencias arquitectónicas](docs/REFERENCIAS_ARQUITECTURA.md).
+
 ## Probar la excavadora
 
 Pulsa **V** o **Excavadora**. La máquina empieza orientada hacia la fachada. Pulsa **Espacio** para hacer un ciclo completo. El cazo se extiende, baja, arrastra y se recoge. Si ya hay un hueco delante, gira con **Q / E** o avanza con **W**. Usa **C** para ver el cazo desde la cabina. Puedes volver a la grúa con **V** y completar el derribo sin perder las piezas que ya cayeron.
@@ -73,8 +77,8 @@ Abre la URL que imprime Vite. Con las dependencias instaladas basta con el segun
 
 | Comando | Resultado |
 | --- | --- |
-| `npm test` | 30 pruebas de física, estructura, cámaras, maquinaria, cartografía y controles |
-| `npm run test:memory` | Sesenta reconstrucciones con impactos y cambios de máquina |
+| `npm test` | Pruebas de física, estructura, cámaras, maquinaria, cartografía, controles y entrada a escenarios |
+| `npm run test:memory` | Sesenta reconstrucciones por escenario: Vara y los cuatro objetivos del complejo, 300 mundos en total |
 | `npm run build` | Valida TypeScript y genera la versión web y el HTML autónomo en `dist` |
 | `npm run preview` | Sirve la compilación local |
 

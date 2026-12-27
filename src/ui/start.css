@@ -1,0 +1,45 @@
+#scenarios {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  padding: clamp(24px, 5vw, 72px);
+  background: #191c1e;
+  background-image: linear-gradient(#ffffff04 1px, transparent 1px), linear-gradient(90deg, #ffffff04 1px, transparent 1px);
+  background-size: 40px 40px;
+  touch-action: pan-y;
+}
+.start-content { max-width: 1080px; margin: auto; }
+.start-brand { margin: 0 0 50px; font-size: clamp(18px, 2.4vw, 26px); font-weight: 900; font-style: italic; letter-spacing: -.04em; }
+#scenarios h1 { display: block; white-space: normal; font-size: clamp(38px, 5.3vw, 64px); letter-spacing: -.055em; line-height: 1.05; }
+.start-intro { margin: 16px 0 32px; color: #b7bfbe; font-size: 16px; line-height: 1.6; }
+.scenario-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.scenario-card {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid #ffffff27;
+  background: #22282a;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color .15s, background .15s;
+}
+.scenario-card:focus-visible { outline: 3px solid var(--yellow); outline-offset: 5px; }
+.scenario-card:hover { border-color: var(--yellow); background: #292f31; }
+.scenario-drawing { background: #2b3537; padding: 18px 24px 0; border-bottom: 1px solid #ffffff17; }
+.scenario-drawing svg { width: 100%; height: auto; max-height: 200px; color: #c6d6d3; }
+.scenario-card:nth-child(2) .scenario-drawing { background: #25393d; }
+.scenario-copy { display: flex; flex-direction: column; flex: 1; padding: 24px; }
+.scenario-copy small { color: #c9d0ce; font-size: 11px; font-weight: 700; letter-spacing: .12em; }
+.scenario-copy h2 { margin: 12px 0; font-size: clamp(24px, 2.6vw, 31px); line-height: 1.12; letter-spacing: -.04em; }
+.scenario-copy p { margin: 0 0 20px; font-size: 14px; line-height: 1.65; color: #bdc5c3; }
+.scenario-open { margin-top: auto; padding-top: 20px; border-top: 1px solid #ffffff20; color: var(--yellow); display: flex; justify-content: space-between; font-weight: 750; }
+.start-note { margin: 28px 0 12px; color: #abb5b3; font-size: 12px; line-height: 1.6; }
+#scenarios .source { color: #c6cecb; }
+.scenario-menu { display: inline-block; margin-bottom: 20px; color: var(--yellow); text-underline-offset: 4px; }
+@media (max-width: 620px) {
+  .scenario-grid { grid-template-columns: 1fr; gap: 20px; }
+  .start-brand { margin-bottom: 32px; }
+  .scenario-drawing svg { max-height: 145px; }
+  .scenario-copy { padding: 20px; }
+}

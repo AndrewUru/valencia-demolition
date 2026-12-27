@@ -1,6 +1,6 @@
 # Rendimiento y validación
 
-El juego usa instancias, un máximo de 68 fragmentos físicos adicionales, 440 partículas visuales y una densidad de renderizado máxima de 1,5. Se simulan las piezas del edificio central, la máquina activa y el suelo. El entorno de fondo es decorativo.
+El juego usa instancias, un máximo de 68 fragmentos físicos adicionales por simulación, 440 partículas visuales y una densidad de renderizado máxima de 1,5. En Vara se simulan las piezas del edificio, la máquina activa y el suelo. En el complejo se crean los mundos de los objetivos modelados y se avanza el activo, más el anterior durante doce segundos; los otros permanecen en reposo. El resto del entorno es decorativo.
 
 ## Pruebas del prototipo
 
@@ -27,3 +27,13 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 - Se ejecutaron 60 ciclos de creación, impacto, cambio de máquina y liberación de Rapier. Entre los ciclos 20 y 60, el heap pasó de 18 044 792 a 18 239 896 bytes, la memoria externa de 17 192 848 a 17 192 888 bytes y los ArrayBuffer se mantuvieron en 146 883 bytes. El ensayo no mide memoria gráfica.
 - Se inspeccionaron proyecciones por CPU de la cabina, el exterior y el primer ciclo. La prueba del bucle utilizó eventos y renderizador de prueba. Quedan pendientes el contraste en GPU, el audio real y los gestos en un móvil físico.
 - Vite informa del tamaño del paquete. El archivo principal pesa aproximadamente 1,84 MB con gzip, incluyendo Rapier. El HTML autónomo ocupa 5,17 MB.
+
+## Museu y selector de escenarios · revisión del 27 de diciembre de 2026
+
+- Node 24.15.0 en Windows: `npm test` pasa 61/61 pruebas; `npm run build` pasa la comprobación de TypeScript, Vite y el empaquetado autónomo. El HTML autónomo ocupa 5 285 124 bytes. Se mantiene el aviso de Vite por el tamaño del paquete que incluye Rapier.
+- Museu: 188 piezas físicas, dentro de un límite de 200 comprobado por prueba. Las piezas y sus detalles comparten 28 grupos de instancias, más la malla de fragmentos. Esta cifra describe la escena de Three.js, no las llamadas finales de GPU con sombras y transparencias.
+- Las geometrías repetidas se comparten dentro del lote de cada edificio, manteniendo transformaciones y daño independientes. También reduce los grupos de Montolivet. No se ha utilizado `BatchedMesh`.
+- `npm run test:memory` cubre ahora Vara y los cuatro objetivos del complejo: 60 ciclos por escenario, 300 mundos. Entre las muestras 20 y 60, el heap pasó de 19 430 992 a 10 738 160 bytes y la memoria externa de 16 802 022 a 16 987 052 bytes. Los ArrayBuffer se mantuvieron en 31 871 bytes. No se detectó crecimiento sostenido de varios MiB. Se fuerza un impacto en los ensayos de ciclo de vida de los escenarios grandes; las partidas completas con contactos reales se comprueban por separado en los tests de cada edificio.
+- La prueba de grúa completa alcanza el 100 % del Museu y la excavadora llega conduciendo a la arquería sur y causa daño con el cazo. Las pruebas de cambio de pluma comprueban que las variantes se reutilizan tras múltiples visitas.
+- Se revisaron proyecciones por CPU de las fachadas. El acceso al navegador falló tanto por la conexión de ventanas nativas como por el servicio de navegador; la inspección de materiales, sombras, selector de entrada y controles reales en WebGL sigue pendiente. La memoria de GPU no está medida.
+- No se declara una cifra nueva de FPS ni una mejora de velocidad. Las lecturas anteriores de 25 FPS en Hemisfèric y 49 en Montolivet se hicieron con otros programas abiertos. Se solicitó al usuario repetir con F3 y el resto cerrado. Si baja de 40 FPS, optimizar antes de añadir otro edificio. Sigue pendiente medir el parón de carga.

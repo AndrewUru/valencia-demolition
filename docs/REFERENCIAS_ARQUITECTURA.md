@@ -86,8 +86,35 @@ Sistema de coordenadas del complejo: metros, origen en el centro del Hemisfèric
 
 OSM confirma además las esquinas de los puntales del Hemisfèric: a unos 36 m del centro y 13,7 m del eje, frente a los 36,5 y 12,3 m del modelo. Hay dos pasarelas peatonales junto al museo que todavía no se han inventariado como objetivos.
 
-## Datos reunidos para el siguiente modelo: Museu de les Ciències
+## Museu de les Ciències
 
-- [Via Arquitectura, ficha 07-050](https://via-arquitectura.net/07/07-050.htm): sección transversal repetida a lo largo del edificio, fachada norte acristalada, fachada sur opaca, testeros con contrafuertes y cinco grandes árboles de hormigón.
-- [Wikipedia](https://en.wikipedia.org/wiki/Museu_de_les_Ci%C3%A8ncies_Pr%C3%ADncipe_Felipe): 55 m de altura y más de 40 000 m².
-- Ortofoto PNOA: módulo de 10 m, cubierta entre X 105 y 319 y Z −58 y −10, fachada norte acristalada entre Z −96 y −62, y terraza sur entre Z 0 y 8.
+- [CAC, Información general, sección 4.2.2, página numerada 13](https://servicios.cac.es/portalocupacio/documentos/temarios_ext/informacion_gral_cacsa.pdf): publica 220 m de longitud, 80 m de anchura y 55 m de altura. No especifica el contorno exacto al que se refieren largo y ancho.
+- [Via Arquitectura, ficha 07-050](https://via-arquitectura.net/07/07-050.htm): repetición de una sección transversal, vidrio al norte, fachada sur opaca, contrafuertes en los testeros y cinco árboles de hormigón. Publica **54 m** de altura, frente a los 55 m de CAC; diferencia pendiente de resolver. El modelo adopta 55 m.
+- Referencias visuales de esa ficha: [sección transversal](https://via-arquitectura.net/07/050/050-09.jpg), [alzado oeste](https://via-arquitectura.net/07/050/050-03.jpg), [detalle de cubierta y arquería](https://via-arquitectura.net/07/050/050-04.jpg) y [fachada norte nocturna](https://via-arquitectura.net/07/050/050-02.jpg). La sección disponible mide solo 350 × 177 píxeles y no proporciona cotas legibles suficientes. Sirve para interpretar la forma, **no para certificar el perfil modelado**.
+- [Tesis en RiuNet, UPV, identificador 10251/12085](https://riunet.upv.es/handle/10251/12085): consulta completa pendiente. La descarga anterior solo devolvía una página y el acceso web de esta revisión no permitió recuperar el documento. No se le atribuyen cotas nuevas.
+
+### Medidas y decisiones del modelo
+
+`src/mission/museu.ts`, en metros. Las mediciones PNOA siguientes proceden de la recopilación anterior: no se han vuelto a medir ni se ha determinado su incertidumbre. No confundir la caja OSM de 203 × 85 m con el contorno completo de las cubiertas y contrafuertes. Los puntos elevados en una ortofoto pueden estar desplazados por perspectiva.
+
+| Elemento | Valor del modelo | Origen / precisión |
+| --- | --- | --- |
+| Altura máxima de la cubierta | 55 m | Publicada por CAC; discrepancia de 1 m con Via Arquitectura |
+| Cubierta principal | X 105…319; Z −58…−10 | Medida sobre PNOA en la recopilación anterior. 214 × 48 m; solo la cubierta opaca |
+| Banda de fachada norte | Z −96…−62 | Medida sobre PNOA; se aproxima el plegado dentro de esa banda |
+| Arquería sur / terraza sur | Z −10…0 / 0…8 | Medida sobre PNOA; la terraza se dibuja a ras de suelo |
+| Ritmo longitudinal | 21 módulos de 214/21 ≈ 10,19 m | Ajuste estimado a un paso observado de unos 10 m; el número no está verificado en plano acotado |
+| Árboles interiores | Cinco | Número publicado; posiciones X 125…299, troncos hasta 29 m y ramas hasta 47 m estimados |
+| Borde sur de cubierta | 16…24 m de altura | Estimado según alzado y fotografías; crestas repetidas y arcos curvos simplificados |
+| Perfil transversal de cubierta | Crece hacia el norte hasta 47…55 m; curva de exponente 1,55 | Aproximación visual, no radio o ecuación de proyecto |
+| Perfil de vidrio, pares (Z, altura) | (−96, 1), (−80, 31), (−69, 44), (−62, 40) m | Estimación visual según sección; se divide en paño inferior y superior |
+| Plataformas interiores | Niveles 8 y 16 m, cinco tramos por nivel | Simplificación de juego; no reproduce la distribución interior real |
+| Contrafuertes de testero | Cuatro por extremo; pies a 11 m del extremo de cubierta | Cantidad, posición y secciones estimadas; cada uno dividido en dos tramos |
+| Espesores de cubierta / vidrio / plataformas | 0,42 / 0,18 / 0,65 m | Valores de juego, no cotas constructivas |
+| Marco local de trabajo | Origen (332, −44), giro 0 | Decisión de implementación: la grúa recorre el edificio del este al oeste |
+
+Los 220 × 80 m publicados no se han impuesto a una envolvente diferente: el modelo abarca unos 238 m incluyendo los contrafuertes y unos 97 m incluyendo el vidrio y la arquería. La delimitación que explica esas diferencias queda pendiente. Tampoco se verificaron los espesores, la modulación exacta de carpinterías, las aberturas de los testeros ni las conexiones entre vidrio y cubierta. Se han simplificado los arcos, forjados y detalles de fachada para limitar el modelo a 188 piezas. El grafo de apoyos es una regla de demolición del juego, no un análisis estructural del edificio real.
+
+### Uso y licencias
+
+La sección, alzados y fotos se consultan como referencia; no se incorporan como texturas ni archivos al juego. La documentación consultada no se trata como una licencia de redistribución de imágenes. PNOA: CC BY 4.0, scne.es, solo usado para mediciones. La cartografía OSM conserva su atribución ODbL en la pantalla de inicio, carga y menú. La geometría procedimental se genera en el proyecto.

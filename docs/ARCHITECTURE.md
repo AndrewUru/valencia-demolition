@@ -51,3 +51,9 @@ La ayuda para apuntar compensa la altura que gana la bola a lo largo de su arco.
 ## Escenario común
 
 `src/mission/complex.ts` coloca cada objetivo en el sistema de coordenadas del complejo. Cada uno tiene su propio mundo de Rapier y trabaja en coordenadas locales, con la grúa avanzando siempre hacia −x. Al cambiar de objetivo se mueve y gira el entorno (`src/view/complex.ts`), no la máquina. Así la física no pierde precisión y solo se simula la zona activa, más los escombros del objetivo anterior durante doce segundos. Los escombros de un objetivo no pueden tocar otro. La dirección del sol es fija respecto a la zona de trabajo, por lo que las sombras cambian de orientación al cambiar de objetivo.
+
+`src/ui/start.ts` resuelve la entrada: sin una misión válida se muestra el selector y `start()` retorna antes de crear mundos de Rapier o el renderizador. `?mission=vara` inicia el escenario original, `?mission=arts` el complejo y el identificador de un objetivo modelado permite abrirlo directamente. Volver a elegir escenario recarga la página; no hay persistencia de la partida.
+
+El Museu usa una variante ficticia de `HEAVY` con pluma más alta. `Machine` reutiliza las variantes visuales según altura, alcance, chasis y radio de bola, evitando conservar la pluma incorrecta al cambiar de objetivo.
+
+`drawSolid` comparte geometrías locales repetidas dentro de un mismo `Batch`. La clave redondea coordenadas a 0,1 mm para ignorar ruido de coma flotante; los colisionadores siguen recibiendo los vértices originales. Cada instancia conserva su propietario, transformación, tinte y visibilidad. El caché está asociado débilmente al lote, no a una lista global de escenas. No se utiliza `BatchedMesh`.

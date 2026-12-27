@@ -1,6 +1,8 @@
 import './ui/style.css'
 import './ui/sector.css'
 import './ui/machinery.css'
+import './ui/start.css'
+import { enterScenario } from './ui/start.ts'
 import { changeTool, instruments } from './ui/fleet.ts'
 import { TrackMarks } from './view/track-marks.ts'
 import { ExcavatorView } from './view/excavator.ts'
@@ -29,10 +31,10 @@ import { complexPlan } from './ui/complex-plan.ts'
 import { VARA } from './mission/site.ts'
 
 async function start() {
-  const mission = new URLSearchParams(location.search).get('mission')
-  const start = PLACEMENTS.findIndex((p) => p.id === mission)
-  const arts = mission === 'arts' || start >= 0
-  let current = Math.max(0, start)
+  const choice = enterScenario(location.search)
+  if (!choice) return
+  const { arts } = choice
+  let current = choice.index
   let site = arts ? PLACEMENTS[current].site : VARA
   const objectives = el('artsObjectives')
   for (const objective of ARTS_OBJECTIVES) {
@@ -47,6 +49,7 @@ async function start() {
   const drawPlan = complexPlan(el('complexPlan'), complex, (index) => choose(index))
   drawPlan(-1, PLACEMENTS.map(() => 0))
   const view = el('view') as HTMLCanvasElement
+  if (arts) view.setAttribute('aria-label', 'Ciudad de las Artes y las Ciencias. Arrastra para orbitar y pulsa Espacio para golpear.')
   const sector = sectorFrom(source)
   if (!view.getContext('webgl2', { antialias: true, alpha: false })) {
     if (arts) {
@@ -67,6 +70,7 @@ async function start() {
     el('objective').hidden = el('overall').hidden = false
     el('objectiveHelp').hidden = (el('objectiveHelp').nextElementSibling as HTMLElement).hidden = false
   }
+  else document.title = 'València Demolition · Vara de Quart'
   const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: false })
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.03
