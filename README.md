@@ -43,16 +43,18 @@ Abre **Valencia-Demolition.html** con doble clic en un navegador de escritorio c
 ### Controles de la grúa
 
 1. Pulsa **Espacio** o **Golpear** y espera a que vuelva la bola.
-2. Mantén **S** para alargar el cable. Si la bola pasa por un hueco, cambia la altura.
-3. Usa **A** y **D** para barrer la fachada. Cuando el porcentaje deje de subir, puedes pulsar **G** o **Apuntar a otro tramo**. La ayuda coloca la grúa y tú decides cuándo golpear.
+2. Conduce con **W/S** y gira las orugas con **A/D**, igual que en la excavadora. La grúa frena al soltar los mandos y ya no avanza sola al despejar un tramo.
+3. Usa **Q/E** para orientar la torreta y **I/K** para subir o bajar la bola. **G** o **Apuntar** coloca la grúa ante un tramo en pie; tú decides cuándo golpear. Cualquier mando manual cancela esa ayuda.
 4. Al llegar al 100 %, la grúa recoge la bola. Pulsa **R** para reconstruir.
 
 | Control | Acción |
 | --- | --- |
 | Espacio, clic o Golpear | Lanzar la bola. Mantener Espacio repite el golpe |
-| A / D o ← / → | Girar la pluma |
-| W / S o ↑ / ↓ | Recoger o soltar cable |
-| G | Orientar la grúa hacia un tramo en pie |
+| W / S o ↑ / ↓ | Avanzar / retroceder |
+| A / D o ← / → | Girar las orugas |
+| Q / E | Girar la torreta 360° respecto a las orugas |
+| I / K | Subir / bajar la bola |
+| G | Colocar la grúa y apuntar hacia un tramo en pie |
 | Botón derecho | Tensar y soltar para balancear |
 | Arrastrar y rueda | Orbitar y acercar |
 | M | Explorar el sector o volver a la obra |
@@ -62,7 +64,9 @@ Abre **Valencia-Demolition.html** con doble clic en un navegador de escritorio c
 | P o Esc | Pausa y ayuda |
 | H / F3 | Interfaz / estadísticas |
 
-En pantallas táctiles hay flechas, toque para golpear, arrastre para orbitar y gesto de pinza para cambiar el zoom. Se recomienda la orientación horizontal. El audio se activa tras el primer gesto.
+El desplazamiento se limita al recinto del objetivo activo. El chasis no atraviesa sus piezas fijas y las orugas empujan escombros; el entorno decorativo no tiene colisiones. G se detiene si encuentra un obstáculo: maniobra manualmente y vuelve a solicitar la ayuda. Para pasar a otro objetivo del complejo usa N o el plano. Al cambiar de máquina se conserva la posición y orientación de ambas.
+
+En pantallas táctiles hay mandos de marcha, dirección, torreta y cable, toque para golpear, arrastre para orbitar y gesto de pinza para cambiar el zoom. Se recomienda la orientación horizontal. El audio se activa tras el primer gesto.
 
 ## Desarrollo
 

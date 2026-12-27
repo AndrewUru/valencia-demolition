@@ -12,6 +12,10 @@ Cada pieza comienza con un cuerpo fijo de Rapier. Una colisión de la bola con u
 
 Una unión de cuerda conecta la masa dinámica y la punta cinemática. Al cambiar la longitud se reemplaza la unión. El cable se dibuja entre sus extremos y no colisiona por separado. La ayuda para apuntar usa los mismos límites de giro y recogida que el mando manual.
 
+El chasis cinemático se conduce con W/S y A/D, con aceleración, frenada y giro sobre el sitio. Q/E orienta la torreta 360° respecto a las orugas e I/K regula el cable. La dirección global de la pluma combina ambos ángulos y determina el lanzamiento, la recuperación y el filtro de impactos de la bola. Dos colisionadores de orugas empujan los restos; una consulta con la caja girada del chasis impide atravesar piezas fijas. Los límites incluyen todo el chasis, no solo su centro. No se simulan desniveles ni estabilidad de la grúa.
+
+No hay avance automático al derribar piezas. G solicita una colocación y un apuntado: devuelve el chasis a la orientación de trabajo, busca una franja delante del edificio y ajusta la torreta y el cable. Comprueba los obstáculos y cancela la ayuda si se bloquea, sin teletransporte ni búsqueda de rutas. Cualquier mando manual la cancela. `Rig.travel` limita las franjas de esta ayuda, mientras que `Site.craneArea` limita la conducción manual; si se omite se amplía `Site.area` para el chasis pesado.
+
 ## Representación
 
 Three.js dibuja instancias agrupadas por geometría y material. Balcones, persianas y cornisas guardan transformaciones locales respecto a las piezas. Las texturas se generan con Canvas. El sonido usa Web Audio y se activa con el primer gesto.
@@ -32,7 +36,7 @@ La vista de sector detiene el bucle de simulación y usa un render bajo demanda.
 
 ## Maquinaria y cambio de herramienta
 
-`Simulation.selectExcavator` habilita los cuerpos de la máquina activa y deshabilita los de la otra. Se conservan el mundo, las piezas, los escombros y la posición alcanzada por la excavadora. Al recuperar la grúa, su extremo se vuelve a situar sobre el frente de trabajo y la bola queda en reposo. Se cancelan las órdenes pendientes para evitar lanzamientos invisibles.
+`Simulation.selectExcavator` habilita los cuerpos de la máquina activa y deshabilita los de la otra. Se conservan el mundo, las piezas, los escombros y las posiciones y orientaciones de ambas máquinas, incluida la posición de la bola. Al recuperar la grúa se anulan las velocidades de la bola y los mandos pendientes, sin recolocarla sobre el frente de trabajo. Al abandonar un objetivo se detienen la conducción y la ayuda de su grúa; los restos pueden seguir asentándose.
 
 `src/physics/excavator.ts` usa un chasis y un cazo cinemáticos. La tracción diferencial y la torreta mantienen rumbos independientes. La pluma, el balancín y el cazo comparten pivotes y límites de `src/config.ts`. Un ajuste de elevación mantiene los bordes del cazo sobre el suelo. El perfil del cazo se representa con cinco placas en Rapier. El contacto con los restos se resuelve en el motor. Para causar daño a elementos fijos se comprueba la intersección de las placas, la velocidad y el intervalo entre impactos.
 
@@ -42,7 +46,7 @@ El modelo es una simplificación para el juego. La pluma y los cilindros son vis
 
 ## Escenarios y piezas con malla
 
-`src/mission/site.ts` define cada escenario: grúa, radio de daño, límites de conducción, cámara y generador de piezas. `VARA` conserva los valores originales de `src/config.ts`; el Hemisfèric y el puente usan la grúa `HEAVY`. `Simulation` recibe un escenario y calcula el avance de la grúa según lo que queda en pie en su franja de trabajo.
+`src/mission/site.ts` define cada escenario: grúa, radio de daño, límites de conducción, cámara y generador de piezas. `VARA` conserva las dimensiones originales de `src/config.ts`; el Hemisfèric y el puente usan la grúa `HEAVY`. `Simulation` calcula el frente de lo que queda en pie para la ayuda opcional de colocación.
 
 `src/mission/solid.ts` genera placas curvas y barras barridas. La malla resultante se dibuja en `src/view/solids.ts` y su envolvente convexa es el colisionador de Rapier, de modo que ambas comparten vértices. Las piezas muy curvas deben dividirse, porque la envolvente convexa rellena su concavidad. El daño sigue usando la caja que contiene cada pieza.
 
@@ -50,7 +54,7 @@ La ayuda para apuntar compensa la altura que gana la bola a lo largo de su arco.
 
 ## Escenario común
 
-`src/mission/complex.ts` coloca cada objetivo en el sistema de coordenadas del complejo. Cada uno tiene su propio mundo de Rapier y trabaja en coordenadas locales, con la grúa avanzando siempre hacia −x. Al cambiar de objetivo se mueve y gira el entorno (`src/view/complex.ts`), no la máquina. Así la física no pierde precisión y solo se simula la zona activa, más los escombros del objetivo anterior durante doce segundos. Los escombros de un objetivo no pueden tocar otro. La dirección del sol es fija respecto a la zona de trabajo, por lo que las sombras cambian de orientación al cambiar de objetivo.
+`src/mission/complex.ts` coloca cada objetivo en el sistema de coordenadas del complejo. Cada uno tiene su propio mundo de Rapier y trabaja en coordenadas locales. La orientación inicial y la ayuda de la grúa trabajan hacia −x; la conducción y los golpes manuales pueden orientarse en cualquier dirección. Al cambiar de objetivo se mueve y gira el entorno (`src/view/complex.ts`) y se recupera la maquinaria de ese objetivo. Así la física no pierde precisión y solo se simula la zona activa, más los escombros del objetivo anterior durante doce segundos. Los escombros de un objetivo no pueden tocar otro; tampoco hay conducción continua entre sus mundos. La dirección del sol es fija respecto a la zona de trabajo, por lo que las sombras cambian de orientación al cambiar de objetivo.
 
 `src/ui/start.ts` resuelve la entrada: sin una misión válida se muestra el selector y `start()` retorna antes de crear mundos de Rapier o el renderizador. `?mission=vara` inicia el escenario original, `?mission=arts` el complejo y el identificador de un objetivo modelado permite abrirlo directamente. Volver a elegir escenario recarga la página; no hay persistencia de la partida.
 

@@ -4,7 +4,7 @@ La partida comienza directamente en una zona industrial evacuada. El objetivo es
 
 ## Decisiones
 
-- La grúa avanza sola cuando queda despejado el tramo delantero. La excavadora se conduce manualmente dentro del solar.
+- Ambas máquinas se conducen con W/S y A/D dentro del recinto del objetivo activo. La grúa ya no avanza sola al despejar un tramo. G solicita una colocación y apuntado opcionales, que se cancelan al tomar el mando manual o encontrar un obstáculo.
 - Un golpe combina un breve retroceso, un impulso y la recuperación de la bola. El jugador puede girar y recoger cable por separado.
 - Si un golpe no cambia el porcentaje, se ofrece ayuda para apuntar. El movimiento manual cancela esa ayuda y el jugador conserva el control del lanzamiento.
 - Las ventanas se rompen en esquirlas visuales de vida corta. Los paneles de ladrillo próximos al impacto pueden dejar varios fragmentos físicos. Los forjados mantienen volumen y masa.

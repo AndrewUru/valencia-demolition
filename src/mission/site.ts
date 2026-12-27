@@ -18,9 +18,9 @@ export type Rig = {
   launchSpeed: number
   hoistSpeed: number
   crawlSpeed: number
-  /** Sideways crawl either side of the axis. Zero keeps the crane on its line. */
+  /** Working lanes for assisted aiming. Manual travel uses the site's craneArea. */
   travel: number
-  /** Visual scale of the chassis. The boom always matches reach and top. */
+  /** Scale of the visible chassis and its colliders. The boom matches reach and top. */
   chassis: number
 }
 export type Site = {
@@ -33,7 +33,7 @@ export type Site = {
   craneArea?: Site['area']
   /** Original building: guidance and advance follow its floor slabs. */
   slabs: boolean
-  /** Undefined keeps the fixed camera of the original site. */
+  /** Undefined keeps the original camera preset; both presets follow the crane. */
   view?: { distance: number; height: number; ahead: number; roof?: number; under?: number; halfWidth: number; azimuth?: number }
   generate: () => Part[]
 }
