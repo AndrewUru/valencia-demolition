@@ -57,15 +57,14 @@
   color: #ffc341;
   margin-right: 3px;
 }
-#hydraulics,
-.digging #touch,
-.digging footer {
+#hud footer,
+#hud:not(.digging) .excavator-only {
   display: none;
 }
-.digging #bottom {
+#bottom {
   bottom: 102px;
 }
-.digging #hydraulics {
+#hydraulics {
   display: flex;
   position: absolute;
   bottom: 15px;
@@ -125,10 +124,10 @@
   border-top: 1px solid #ffffff21;
   padding-top: 12px;
 }
-#hud.digging #message {
+#hud #message {
   top: 22%;
 }
-#hud.digging #aim {
+#hud #aim {
   font-size: 12px;
   bottom: calc(100% + 10px);
 }
@@ -147,12 +146,12 @@
   #hydraulics i {
     font-size: 20px;
   }
-  .digging #hydraulics {
+  #hydraulics {
     gap: 9px;
     bottom: 9px;
     padding: 8px;
   }
-  .digging #bottom {
+  #bottom {
     bottom: 95px;
   }
 }
@@ -198,10 +197,10 @@
     height: 36px;
     width: 36px;
   }
-  #hud.digging #aim {
+  #hud #aim {
     font-size: 10px;
   }
-  #hud.digging #message {
+  #hud #message {
     top: 24%;
   }
   #stats {
@@ -209,13 +208,13 @@
   }
 }
 @media (max-width: 555px) {
-  .digging #hydraulics {
+  #hydraulics {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px 13px;
     width: min(94vw, 390px);
   }
-  .digging #bottom {
+  #bottom {
     bottom: 153px;
   }
   #hydraulics button {
@@ -233,7 +232,7 @@
   .digging #hit {
     padding: 0 8px;
   }
-  #hud.digging #message {
+  #hud #message {
     top: 148px;
   }
   #stats {
@@ -241,12 +240,12 @@
   }
 }
 @media (max-height: 540px) and (min-width: 556px) {
-  .digging #hydraulics {
+  #hydraulics {
     bottom: 6px;
     gap: 9px;
     padding: 5px 9px;
   }
-  .digging #bottom {
+  #bottom {
     bottom: 70px;
     align-items: center;
   }
@@ -270,10 +269,10 @@
   #telemetry {
     top: 54px;
   }
-  #hud.digging #message {
+  #hud #message {
     top: 12px;
   }
-  #hud.digging #aim {
+  #hud #aim {
     bottom: calc(100% + 4px);
     padding: 3px 6px;
   }
@@ -292,7 +291,11 @@
   #hydraulics button {
     width: 42px;
   }
-  .digging #hydraulics {
+  #hydraulics {
     gap: 12px;
   }
+}
+
+@media (max-width: 555px) {
+  #hud:not(.digging) #hydraulics { grid-template-columns: repeat(2, 1fr); width: min(94vw, 320px); }
 }

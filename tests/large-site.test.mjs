@@ -13,20 +13,12 @@ const using = (site, run) => {
   try { run(sim) } finally { sim.dispose() }
 }
 
-test('holding a turn at its limit crawls the heavy crane sideways, within bounds', () => {
-  using(hemisfericSite, (sim) => {
-    for (let i = 0; i < 1500; i++) sim.step({ turn: 1, lift: 0, pull: false })
-    assert.equal(sim.crane.z, hemisfericSite.rig.travel)
-    for (let i = 0; i < 2400; i++) sim.step({ turn: -1, lift: 0, pull: false })
-    assert.equal(sim.crane.z, -hemisfericSite.rig.travel)
-    assert.equal(sim.structure.progress, 0)
-  })
-})
-
-test('the original crane keeps to its own line', () => {
-  using(VARA, (sim) => {
-    for (let i = 0; i < 300; i++) sim.step({ turn: 1, lift: 0, pull: false })
+test('turning the upper carriage never drives either crane sideways', () => {
+  for (const site of [VARA, hemisfericSite]) using(site, (sim) => {
+    for (let i = 0; i < 700; i++) sim.step({ turn: 1, lift: 0, pull: false })
     assert.equal(sim.crane.z, 0)
+    assert.equal(sim.crane.x, site.rig.machineX)
+    assert.equal(sim.crane.heading, 0)
   })
 })
 

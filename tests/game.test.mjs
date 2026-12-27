@@ -81,18 +81,31 @@ test('first stroke produces a physical hit, shards and rubble while leaving part
     assert.ok(s.structure.progress > 0 && s.structure.progress < 100)
   }))
 
-test('an entire run is playable via rotation, hoist and strikes', () =>
+test('an entire run is playable with manual driving, turret, hoist and strikes', () =>
   simulate((s) => {
     let last = 0
-    for (let i = 0; i < 1500 && last < 100; i++) {
-      if (i % 118 === 0) s.crane.swing()
-      const turn = i >= 365 && i < 410 ? 1 : i >= 690 && i < 780 ? -1 : i >= 959 && i < 1050 ? 1 : 0
-      s.step({ turn, lift: i >= 120 && i < 231 ? -1 : 0, pull: false })
+    for (let i = 0; i < 6500 && last < 100; i++) {
+      const target = s.structure.parts.filter(p => p.kind === 'floor' && attached(p))
+        .sort((a, b) => b.pos.x - a.pos.x || a.level - b.level || Math.abs(a.pos.z) - Math.abs(b.pos.z))[0]
+      if (!target) { s.step(); last = s.structure.progress; continue }
+      const c = s.crane
+      const front = Math.max(...s.structure.parts.filter(p => p.kind === 'floor' && attached(p)).map(p => p.pos.x + p.size.x / 2))
+      const dx = c.x - target.pos.x - target.size.x / 2
+      const angle = Math.atan2(target.pos.z, dx)
+      const gap = Math.hypot(dx, target.pos.z) - c.rig.reach - c.rig.radius
+      const length = Math.min(c.rig.maxCable, Math.hypot(c.rig.top - target.pos.y, gap) + 0.58)
+      const xError = c.x - front - c.rig.machineX
+      const turn = Math.abs(angle - c.angle) > 0.012 ? Math.sign(angle - c.angle) : 0
+      const lift = Math.abs(c.length - length) > 0.08 ? Math.sign(c.length - length) : 0
+      // Brake before the working position; use only the same inputs exposed on the keyboard.
+      const throttle = c.timer ? 0 : xError > c.speed * c.speed / 8 + 0.12 ? 1 : 0
+      if (!turn && !lift && !throttle && Math.abs(c.speed) < 0.02) c.swing()
+      s.step({ throttle, turn, lift, pull: false })
       s.drain()
       assert.ok(s.chips.length <= GAME.maxChips)
       assert.ok(s.structure.progress >= last)
       last = s.structure.progress
-      assert.ok(Number.isFinite(s.crane.ball.translation().x))
+      assert.ok(Number.isFinite(c.ball.translation().x))
     }
     assert.equal(last, 100)
   }))

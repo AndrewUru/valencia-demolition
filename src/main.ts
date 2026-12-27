@@ -3,7 +3,7 @@ import './ui/sector.css'
 import './ui/machinery.css'
 import './ui/start.css'
 import { enterScenario } from './ui/start.ts'
-import { changeTool, instruments } from './ui/fleet.ts'
+import { changeTool, instruments, craneInstruments } from './ui/fleet.ts'
 import { TrackMarks } from './view/track-marks.ts'
 import { ExcavatorView } from './view/excavator.ts'
 import source from './geo/vara.geojson?raw'
@@ -185,7 +185,7 @@ async function start() {
   }
   function help() {
     if (arts && !sim.excavator.active)
-      el('pauseText').textContent = `Objetivo actual: ${PLACEMENTS[current].name}. Mantén A o D al llegar al tope del giro para desplazar la grúa de lado. Pulsa N, o elige en el plano, para cambiar de objetivo.`
+      el('pauseText').textContent = `Objetivo actual: ${PLACEMENTS[current].name}. Conduce con W/S y A/D; orienta la torreta con Q/E y la bola con I/K. G coloca la grúa y apunta, si el paso está libre. Pulsa N, o elige en el plano, para cambiar de objetivo.`
   }
   function label() {
     if (!arts) return
@@ -196,6 +196,7 @@ async function start() {
   function select(index: number) {
     if (!arts || index === current) return
     const digging = sim.excavator.active
+    sim.crane.halt()
     settling = { index: current, steps: 60 * 12 }
     current = index
     site = PLACEMENTS[index].site
@@ -224,12 +225,13 @@ async function start() {
     machine.show(!on)
     digger.sync(sim.excavator, false)
     changeTool(on, false)
+    marks.clear()
     help()
     if (!on) audio.motor(-1, 0)
     moving = true
     checking = false
     guide.hidden = true
-    controls.notify(on ? 'Excavadora · Espacio para excavar' : 'Grúa · Espacio para golpear', 1700)
+    controls.notify(on ? 'Excavadora · Espacio para excavar' : 'Grúa · W/S y A/D para conducir', 1700)
   }
   function aimNext() {
     if (sim.excavator.active) {
@@ -264,6 +266,7 @@ async function start() {
       return audio.enabled
     },
   })
+  changeTool(false, false)
   // The survey renders on demand while the physics loop is suspended.
   const openMap = sectorPlan(sector, source, {
     aerial: aerialView(renderer, scene),
@@ -317,6 +320,7 @@ async function start() {
     const timer = e.active ? e.timer : c.timer
     const duration = e.active ? DIGGER.stroke : site.rig.cooldown
     if (e.active) instruments(e)
+    else craneInstruments(c)
     if (checking && timer < 0.12) {
       checking = false
       if (p === atSwing && p < 100 && !c.aiming) {
@@ -367,6 +371,7 @@ async function start() {
       if (controls.hit && (e.active ? e.timer : sim.crane.timer) === 0) swing()
       sim.step(drive, digDrive)
       if (e.active) marks.step(e)
+      else marks.step(sim.crane, site.rig.chassis)
       for (const e of sim.drain()) {
         effects.emit(e)
         audio.impact(e)
@@ -395,11 +400,17 @@ async function start() {
           ),
           e.hydraulic,
         )
-      } else machine.sync(sim.crane)
+      } else {
+        machine.sync(sim.crane)
+        const c = sim.crane
+        const hydraulic = Math.abs(drive.turn) + Math.abs(drive.lift)
+        audio.motor(Math.min(1, Math.abs(c.speed) / 3.1 + Math.abs(c.angular) * 0.59 + hydraulic * 0.42), hydraulic)
+      }
       const speed = sim.crane.ball.linvel()
       if (
         moving ||
         (e.active && (e.toolSpeed > 0 || e.angular !== 0 || e.speed !== 0)) ||
+        sim.crane.speed !== 0 || sim.crane.angular !== 0 ||
         sim.contacts ||
         drive.turn ||
         drive.lift ||
@@ -412,7 +423,7 @@ async function start() {
       effects.update(steps * g.step, view.height)
       moving = false
     }
-    if (drive.lift || drive.turn) guide.hidden = true
+    if (drive.lift || drive.turn || drive.throttle || drive.steer) guide.hidden = true
     aim.textContent = e.active
       ? e.blocked
         ? 'Paso bloqueado'
@@ -421,7 +432,9 @@ async function start() {
           : e.timer > 0
             ? 'Ciclo de excavación'
             : ''
-      : sim.crane.aiming
+      : sim.crane.blocked
+        ? 'Paso bloqueado · maniobra con W/S y A/D'
+        : sim.crane.aiming
         ? sim.structure.progress === 100
           ? 'Recogiendo cable…'
           : 'Apuntando…'
@@ -432,7 +445,7 @@ async function start() {
             Math.round((sim.crane.angle * 180) / Math.PI) +
             '°'
           : ''
-    if (arts && followSun(e.active ? e.x - 10 : sim.crane.x - site.rig.machineX - 20))
+    if (followSun(e.active ? e.x - 10 : sim.crane.x - site.rig.machineX - (arts ? 20 : 0), e.active ? e.z : sim.crane.z))
       renderer.shadowMap.needsUpdate = true
     orbit.update(dt, effects.shake, e, sim.standingEdge, sim.crane)
     renderer.render(scene, orbit.camera)

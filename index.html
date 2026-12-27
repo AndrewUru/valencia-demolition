@@ -48,7 +48,7 @@
         <div class="fleet">
           <button id="vehicle" title="Cambiar a la excavadora (V)"><i id="vehicleIcon" data-icon="excavator"></i><span id="vehicleName">Excavadora</span><kbd>V</kbd></button>
           <button id="objective" hidden title="Cambiar de objetivo (N)"><i data-icon="pin"></i><span id="objectiveName"></span><kbd>N</kbd></button>
-          <button id="align" hidden title="Alinear la torreta y recoger el brazo (G)"><i data-icon="crosshair"></i><span>Alinear</span><kbd>G</kbd></button>
+          <button id="align" title="Colocar la grúa y apuntar (G)"><i data-icon="crosshair"></i><span id="alignName">Apuntar</span><kbd>G</kbd></button>
           <button id="camera" hidden title="Cámara de cabina (C)"><i data-icon="camera"></i><span id="cameraName">Cabina</span><kbd>C</kbd></button>
         </div>
       </div>
@@ -60,10 +60,10 @@
         <button id="pause" data-icon="pause" title="Pausa y controles (P)" aria-label="Pausa y controles"></button>
       </nav>
     </header>
-    <div id="telemetry" hidden>
+    <div id="telemetry">
       <div><small>ORUGAS</small><span><b id="gear">N</b> <strong id="kmh">0.0</strong> km/h</span></div>
       <div><small>TORRETA</small><strong id="heading">0°</strong></div>
-      <div><small>CAZO</small><strong id="bucketHeight">0.8 m</strong></div>
+      <div><small id="heightLabel">BOLA</small><strong id="bucketHeight">0.8 m</strong></div>
     </div>
     <output id="message" aria-live="polite"></output>
     <div id="bottom">
@@ -83,21 +83,17 @@
       </div>
     </div>
     <footer>
-      <span><kbd>A</kbd><kbd>D</kbd> Girar grúa</span><span><kbd>W</kbd><kbd>S</kbd> Subir / bajar</span>
+      <span><kbd>W</kbd><kbd>S</kbd> Marcha · <kbd>A</kbd><kbd>D</kbd> Dirección</span><span><kbd>Q</kbd><kbd>E</kbd> Torreta · <kbd>I</kbd><kbd>K</kbd> Bola</span>
       <span><i data-icon="mouse"></i> Orbitar</span><span><i data-icon="wheel"></i> Zoom</span>
       <button id="help" title="Ver controles"><kbd>?</kbd> Controles</button>
     </footer>
-    <div id="hydraulics" role="group" aria-label="Mandos de excavadora">
+    <div id="hydraulics" role="group" aria-label="Mandos de grúa">
       <div><span>Marcha</span><button data-key="KeyW" aria-label="Avanzar" title="Avanzar (W)"><b>W</b><i>↑</i></button><button data-key="KeyS" aria-label="Retroceder" title="Retroceder (S)"><b>S</b><i>↓</i></button></div>
       <div><span>Dirección</span><button data-key="KeyA" aria-label="Girar a la izquierda" title="Girar a la izquierda (A)"><b>A</b><i>←</i></button><button data-key="KeyD" aria-label="Girar a la derecha" title="Girar a la derecha (D)"><b>D</b><i>→</i></button></div>
       <div><span>Torreta</span><button data-key="KeyQ" aria-label="Girar torreta a la izquierda" title="Girar torreta a la izquierda (Q)"><b>Q</b><i>↶</i></button><button data-key="KeyE" aria-label="Girar torreta a la derecha" title="Girar torreta a la derecha (E)"><b>E</b><i>↷</i></button></div>
-      <div><span>Pluma</span><button data-key="KeyI" aria-label="Elevar pluma" title="Elevar pluma (I)"><b>I</b><i>↑</i></button><button data-key="KeyK" aria-label="Bajar pluma" title="Bajar pluma (K)"><b>K</b><i>↓</i></button></div>
-      <div><span>Brazo</span><button data-key="KeyJ" aria-label="Recoger brazo" title="Recoger brazo (J)"><b>J</b><i>−</i></button><button data-key="KeyL" aria-label="Extender brazo" title="Extender brazo (L)"><b>L</b><i>+</i></button></div>
-      <div><span>Cazo</span><button data-key="KeyU" aria-label="Cerrar cazo" title="Cerrar cazo (U)"><b>U</b><i>↶</i></button><button data-key="KeyO" aria-label="Abrir cazo" title="Abrir cazo (O)"><b>O</b><i>↷</i></button></div>
-    </div>
-    <div id="touch">
-      <button data-key="KeyA" aria-label="Girar a la izquierda">←</button><button data-key="KeyD" aria-label="Girar a la derecha">→</button>
-      <button data-key="KeyW" aria-label="Subir bola">↑</button><button data-key="KeyS" aria-label="Bajar bola">↓</button>
+      <div><span id="boomLabel">Cable</span><button data-key="KeyI" aria-label="Subir bola" title="Subir bola (I)"><b>I</b><i>↑</i></button><button data-key="KeyK" aria-label="Bajar bola" title="Bajar bola (K)"><b>K</b><i>↓</i></button></div>
+      <div class="excavator-only"><span>Brazo</span><button data-key="KeyJ" aria-label="Recoger brazo" title="Recoger brazo (J)"><b>J</b><i>−</i></button><button data-key="KeyL" aria-label="Extender brazo" title="Extender brazo (L)"><b>L</b><i>+</i></button></div>
+      <div class="excavator-only"><span>Cazo</span><button data-key="KeyU" aria-label="Cerrar cazo" title="Cerrar cazo (U)"><b>U</b><i>↶</i></button><button data-key="KeyO" aria-label="Abrir cazo" title="Abrir cazo (O)"><b>O</b><i>↷</i></button></div>
     </div>
   </main>
   <aside id="stats" hidden></aside>
@@ -105,7 +101,7 @@
     <div class="line"></div>
     <small>VARA DE QUART  /  01</small>
     <h2>En pausa</h2>
-    <p id="pauseText">Derriba las cuatro plantas. Prueba a bajar la bola y girar la grúa para alcanzar los dos extremos. La grúa avanza sola al despejar cada tramo.</p>
+    <p id="pauseText">Conduce con W/S y A/D. Gira la torreta con Q/E y sube o baja la bola con I/K. G coloca la grúa y apunta; cualquier mando manual cancela la ayuda.</p>
     <details class="next-mission">
       <summary>Ciudad de las Artes y las Ciencias · en desarrollo</summary>
       <p>Demuele el complejo y sus puentes. Hay cuatro objetivos demolibles situados según la cartografía. Los modelos combinan medidas publicadas y perfiles estimados; faltan cinco objetivos por modelar.</p>
@@ -117,9 +113,11 @@
     <a class="scenario-menu" href="?">Elegir escenario</a>
     <dl id="craneHelp">
       <dt>Golpear</dt><dd>Clic o Espacio</dd>
-      <dt>Girar la grúa</dt><dd>A / D</dd>
-      <dt>Subir y bajar la bola</dt><dd>W / S</dd>
-      <dt>Apuntar a otro tramo</dt><dd>G</dd>
+      <dt>Avanzar / retroceder</dt><dd>W / S</dd>
+      <dt>Girar orugas</dt><dd>A / D</dd>
+      <dt>Girar torreta</dt><dd>Q / E</dd>
+      <dt>Subir y bajar la bola</dt><dd>I / K</dd>
+      <dt>Colocar y apuntar</dt><dd>G</dd>
       <dt>Tensar y soltar</dt><dd>Botón derecho</dd>
       <dt>Centrar cámara</dt><dd>C</dd>
     </dl>
