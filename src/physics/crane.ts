@@ -8,7 +8,7 @@ const rotation = (yaw: number) => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.c
 const approach = (a: number, b: number, step: number) => a + clamp(b - a, -step, step)
 export const CRANE_DRIVE = { forward: 3.1, reverse: 2.3, accel: 1.8, brake: 4, steering: 0.6 } as const
 export type Drive = { turn: number; lift: number; pull: boolean; throttle?: number; steer?: number }
-type Target = { angle: number; length: number; z: number; position: boolean }
+type Target = { angle: number; length: number; z: number; position: boolean; advance: number }
 
 export class Crane {
   world: R.World
@@ -44,14 +44,14 @@ export class Crane {
   }
 
   /** G returns to a working lane without teleporting; manual controls cancel it. */
-  aimAt(y: number, z: number, ahead = 0, position = true) {
+  aimAt(y: number, z: number, ahead = 0, position = true, advance = 0) {
     const g = this.rig
     const lane = position ? clamp(z, -g.travel, g.travel) : this.z
     const lateral = position ? z - lane : 0
-    const distance = g.reach + g.radius + ahead
+    const distance = g.reach + g.radius + ahead - advance
     const gap = Math.hypot(distance, lateral) - g.reach - g.radius
     this.target = {
-      z: lane, position,
+      z: lane, position, advance,
       angle: position ? Math.atan2(lateral, distance) : this.angle,
       length: clamp(Math.hypot(g.top - y, gap) + 0.58, g.minCable, g.maxCable),
     }
@@ -70,7 +70,7 @@ export class Crane {
     this.rig = g
     this.area = area
     this.length = g.startCable
-    this.x = g.machineX
+    this.x = g.startX ?? g.machineX
     const k = g.chassis
     this.clearance = new R.Cuboid(3.55 * k, 1.4 * k, 2.26 * k)
     this.chassis = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(this.x, 0, 0))
@@ -157,7 +157,7 @@ export class Crane {
       this.move(this.x, this.z, approach(this.heading, 0, GAME.step * CRANE_DRIVE.steering))
       return false
     }
-    const front = this.rig.machineX + edge(this.z, goal.z)
+    const front = this.rig.machineX + edge(this.z, goal.z) - goal.advance
     const x = approach(this.x, front, pace)
     // Back clear of protruding bays before changing lane.
     const z = this.x >= front - 6 ? approach(this.z, goal.z, pace * 0.6) : this.z

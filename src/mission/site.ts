@@ -5,6 +5,8 @@ import { generateBuilding } from '../physics/structure.ts'
 /** Crane geometry in metres and metres per second. */
 export type Rig = {
   machineX: number
+  /** Starting position, when parts of the structure lie beyond x = 0. */
+  startX?: number
   reach: number
   top: number
   radius: number
@@ -29,6 +31,8 @@ export type Site = {
   /** Ground half-extent of the collider. */
   ground: number
   area: { xMin: number; xMax: number; zMin: number; zMax: number }
+  /** Where the excavator starts, if not beside the origin. */
+  digger?: { x: number; z: number }
   /** Driving enclosure for the larger crane chassis, including manoeuvring room. */
   craneArea?: Site['area']
   /** Original building: guidance and advance follow its floor slabs. */

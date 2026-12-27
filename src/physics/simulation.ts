@@ -44,7 +44,7 @@ export class Simulation {
       xMin: site.area.xMin - 10, xMax: Math.max(site.area.xMax + 20, site.rig.machineX + 20),
       zMin: site.area.zMin - 10, zMax: site.area.zMax + 10,
     })
-    this.excavator = new Excavator(w, site.area)
+    this.excavator = new Excavator(w, site.area, site.digger)
     for (const p of this.structure.parts) {
       const { x, y, z } = p.pos,
         s = p.size
@@ -223,10 +223,12 @@ export class Simulation {
         .filter((p) => face(p) > front - 6)
         .sort((a, b) => Math.abs(a.pos.z - this.crane.z) - Math.abs(b.pos.z - this.crane.z) || a.pos.y - b.pos.y)[0]
       if (target) {
-        const spot = this.exposed(target, front + 20, radius + 0.5) ?? { ...target.pos, x: face(target) }
+        // The end of a ramp is lower than the ball: bring the crane closer and strike its middle.
+        const low = target.pos.y + target.size.y / 2 < radius + 0.5
+        const spot = this.exposed(target, front + 20, radius + 0.5) ?? { ...target.pos, x: low ? target.pos.x : face(target) }
         const lane = clamp(spot.z, -travel, travel)
         const ahead = this.laneEdge(lane, lane) + machineX - reach - radius - spot.x
-        this.crane.aimAt(Math.max(spot.y, radius + 0.5), spot.z, ahead)
+        this.crane.aimAt(Math.max(spot.y, radius + 0.5), spot.z, ahead, true, low ? face(target) - spot.x : 0)
       }
       return
     }

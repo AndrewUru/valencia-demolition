@@ -12,9 +12,18 @@ const node = (tag: string, attributes: Record<string, string>) => {
 }
 /** Plan of the complex. Modelled objectives can be picked with pointer or keyboard. */
 export function complexPlan(host: HTMLElement, map: ComplexMap, choose: (index: number) => void) {
-  const svg = node('svg', { viewBox: '-345 -262 930 395', role: 'group', 'aria-label': 'Plano del complejo' })
+  const svg = node('svg', { viewBox: '-345 -470 930 790', role: 'group', 'aria-label': 'Plano del complejo' })
   const targets = new Map<number, Element>()
   const order = ['green', 'water', 'umbracle', 'museu', 'palau', 'agora', 'montolivet', 'assut', 'hemisferic']
+  for (const s of map.shapes) {
+    if (s.kind === 'road') svg.append(node('polyline', { points: s.ring.map((p) => p.join()).join(' '), class: 'plan-road', 'stroke-width': String(s.width ?? 8) }))
+    if (s.kind === 'roundabout') svg.append(node('circle', { cx: String(s.ring[0][0]), cy: String(s.ring[0][1]), r: String((s.width ?? 50) - 8), class: 'plan-road', 'stroke-width': '26' }))
+    if (s.kind === 'building') {
+      const block = node('path', { d: 'M' + s.ring.map((p) => p.join(' ')).join('L') + 'Z', class: 'plan-block' })
+      if (s.name) { const title = node('title', {}); title.textContent = s.name; block.append(title) }
+      svg.append(block)
+    }
+  }
   for (const kind of order)
     for (const s of map.shapes.filter((v) => v.kind === kind)) {
       const shape = node('path', { d: 'M' + s.ring.map((p) => p.join(' ')).join('L') + 'Z', class: 'plan-' + kind })

@@ -49,10 +49,23 @@ El modelo está en metros (`src/mission/assut.ts`).
 | Desplome del pilono en coronación | 62 m | Estimada. La sombra solo es compatible con una altura solar posible a partir de unos 58 m |
 | Curva del pilono | — | Estimada: sale a unos 45° y se endereza, según fotografía |
 | Anclajes de las retenidas | a 67 m de la base del pilono, separados 6 m | Medida en ortofoto, ±2 m |
+| Coronación de los anclajes de retenida | 9 m sobre la rampa sur | Estimada |
 | Primer tirante | a 6,5 m de la junta norte | Medida en ortofoto |
 | Secciones, estribos, barandillas y carriles | — | Estimadas |
 
-Falta el viaducto de acceso situado tras el pilono.
+### Accesos y plazas
+
+| Elemento | Valor | Origen |
+| --- | --- | --- |
+| Accesos norte y sur | 97 y 72 m desde las juntas | Contorno de OSM. Prolongan la recta del tablero con menos de 2 m de desvío |
+| Anchura en los extremos | 34,6 m al norte y 37,4 m al sur | Medida sobre el contorno de OSM |
+| Rasante de los accesos | de 11 a 0,3 m | **Adaptación al terreno plano del juego**, no la rasante real |
+| Vanos, muros de apoyo y rampas macizas | 6 vanos al norte y 4 al sur | Estimados |
+| Plazas | isletas de 42 m de radio y calzada hasta 71 m | Centro de OSM y radios medidos en ortofoto, ±2 m |
+| Aqua Multiespacio | torre de 95 m y volúmenes por plantas | OSM. [Wikipedia](https://en.wikipedia.org/wiki/Aqua_Multiespacio) da también 95 m; [CTBUH](https://www.skyscrapercenter.com/building/aqua-multiespacio/38924), 99 m |
+| Centro Comercial El Saler y El Corte Inglés | contorno de OSM; 13 y 27 m de altura | Alturas estimadas, sin fuente |
+| Resto de edificios | 3,3 m por planta, o 20 m si OSM no indica plantas | Aproximación |
+| Fachadas, rótulos, jardinería, arbolado y carriles | — | Orientativos |
 
 ## Pont de Montolivet
 

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { ComplexMap, ComplexShape } from '../geo/complex.ts'
 import { Batch } from './batch.ts'
+import { streets } from './streets.ts'
 
 const matt = (color: number) => new T.MeshStandardMaterial({ color, roughness: 0.85, side: T.DoubleSide })
 const outline = ({ ring }: ComplexShape) => new T.Shape(ring.map(([x, z]) => new T.Vector2(x, -z)))
@@ -58,6 +59,6 @@ export function complexScene(map: ComplexMap) {
         }
     }
   }
-  root.add(b.build())
+  root.add(b.build(), streets(map))
   return root
 }

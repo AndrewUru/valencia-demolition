@@ -24,7 +24,7 @@ La página de inicio permite elegir **Vara de Quart** o **Ciudad de las Artes y 
 El complejo tiene cinco de nueve objetivos demolibles, modelados en metros y colocados en su posición y orientación relativas:
 
 - **Hemisfèric**: 141 piezas. Cubierta opaca, arcos de borde, puntales, parasoles, cancelas y cúpula interior.
-- **Puente de l'Assut de l'Or**: 52 piezas, 29 tirantes y 4 retenidas. El tablero cuelga del pilono: si se corta un tramo cae todo lo que queda hacia el extremo libre, y si cae el pilono cae el vano principal.
+- **Puente de l'Assut de l'Or**: 90 piezas, 29 tirantes y 4 retenidas, con los viaductos de acceso hasta las dos plazas. El tablero cuelga del pilono: si se corta un tramo cae todo lo que queda hacia el extremo libre, y si cae el pilono cae el vano principal.
 - **Pont de Montolivet**: 84 piezas. Viaducto recto sobre columnas al norte y dos calzadas curvas sobre apoyos en V al sur, unidos por el estribo central.
 - **Museu de les Ciències**: 188 piezas. Cubierta en 21 módulos divididos transversalmente, fachada norte acristalada, arquería sur, cinco árboles de hormigón, dos niveles de plataformas simplificadas y contrafuertes en ambos testeros. La terraza sur es pavimento decorativo. Se ha retirado el volumen orientativo anterior.
 - **Palau de les Arts**: 206 piezas. Pluma apoyada en la plaza oeste y en la torre escénica, dos cáscaras con el hueco romboidal, casco interior, cubierta principal, terrazas ajardinadas y pasarela. Si cae la torre, cae la mitad volada de la pluma; si cae el pie de una cáscara, caen sus paños centrales inferiores y resisten los que apoyan en las costillas.
@@ -37,7 +37,7 @@ La grúa se conduce libremente dentro del recinto del objetivo activo con W/S y 
 
 Con N, o desde el plano del menú de pausa, se cambia de objetivo sin perder el progreso del otro. El panel muestra el avance del objetivo actual y el del conjunto modelado. R reconstruye el objetivo actual y el menú permite reconstruir toda la misión. Cambiar de escenario desde el selector inicia una partida nueva; no hay guardado entre recargas. Umbracle y Àgora son volúmenes orientativos: su planta procede de OpenStreetMap, sus alturas son estimadas (salvo la del Àgora, tomada de OSM) y no se pueden demoler.
 
-Siguen pendientes los modelos demolibles de los otros edificios y puentes, los accesos del Assut y el Oceanogràfic, que aún no tiene volumen. La misión no puede completarse hasta que existan todos.
+Siguen pendientes los modelos demolibles de los otros edificios y puentes y el Oceanogràfic, que aún no tiene volumen. La misión no puede completarse hasta que existan todos.
 
 ## Validación del Museu y límites
 
@@ -51,10 +51,16 @@ Siguen pendientes los modelos demolibles de los otros edificios y puentes, los a
 - El Museu comparte geometrías repetidas en 28 grupos de instancias para sus piezas y detalles, más la malla de fragmentos. No se ha introducido `BatchedMesh`.
 - FPS pendientes con el resto de programas cerrado (F3). Los anteriores 25/49 FPS no son una medida comparable. Si una nueva medición baja de 40 FPS, optimizar antes de añadir otro edificio.
 
+## Entorno del Pont de l'Assut de l'Or
+
+El puente enlaza al norte con la plaça de les Falleres Majors, junto a El Corte Inglés y Aqua Multiespacio, y al sur con la plaza situada junto al Centro Comercial El Saler. Calles, plazas y edificios proceden de OpenStreetMap (`src/view/streets.ts`). Son decorado: no se pueden dañar y la maquinaria los atraviesa.
+
+En la realidad el tablero llega a la altura de las calles, sobre las márgenes del río. El terreno del juego es plano, así que los accesos descienden en rampa hasta él, con más pendiente que los reales. La grúa empieza en la plaza norte.
+
 ## Validación del Palau y límites
 
 - `npm test`: 71/71; `npm run build` y `npm run test:memory` (360 mundos) correctos el 27 de diciembre de 2026.
 - La demolición asistida con la grúa llega al 100 %. La excavadora llega al apoyo de la pluma en la plaza y lo daña; no se han comprobado otras rutas.
 - Revisado en Chrome: aspecto desde varios ángulos, golpes, apuntado con G y cambio de objetivo con N. No se ha visto una partida completa en el navegador.
 
-Orden propuesto después del Palau, pendiente de confirmar: Umbracle, Àgora, Oceanogràfic y, por último, pasarelas, otros puentes y accesos del Assut.
+Orden propuesto después del Palau, pendiente de confirmar: Umbracle, Àgora, Oceanogràfic y, por último, pasarelas y otros puentes.

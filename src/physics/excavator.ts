@@ -94,8 +94,9 @@ export class Excavator {
   }
 
   private area: Site['area']
-  constructor(world: R.World, area = VARA.area) {
+  constructor(world: R.World, area = VARA.area, start?: Site['digger']) {
     this.area = area
+    if (start) { this.x = start.x; this.z = start.z }
     const mount = () => world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased())
     this.chassis = mount()
     this.bucket = mount()

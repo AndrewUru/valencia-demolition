@@ -802,6 +802,8 @@ button.mission-link {
   border-radius: 4px;
 }
 #complexPlan path { fill: #59636a; }
+#complexPlan .plan-road { fill: none; stroke: #454d52; }
+#complexPlan path.plan-block { fill: #4b5459; }
 #complexPlan .plan-green { fill: #3d4a3c; }
 #complexPlan .plan-water { fill: #3f6f7b; }
 #complexPlan .plan-target { fill: #d9d4c4; cursor: pointer; }
