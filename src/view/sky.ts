@@ -40,7 +40,8 @@ export function daylight(scene: T.Scene, scale = 1) {
     }),
   )
   sky.name = 'sky'
-  sky.renderOrder = -2
+  // On the large site most of the sky is hidden, so it is painted last.
+  sky.renderOrder = scale > 1 ? 9 : -2
   scene.add(sky)
   const rnd = random(742)
   for (let k = 0; k < 2; k++) {

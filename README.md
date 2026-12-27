@@ -94,4 +94,4 @@ Abre la URL que imprime Vite. Con las dependencias instaladas basta con el segun
 - [Plan de desarrollo](docs/ROADMAP.md)
 - [Rendimiento y validación](docs/PERFORMANCE.md)
 
-La versión autónoma incluye las licencias de Three.js, Rapier e Inter. Datos del sector de [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). El juego funciona sin consultas a servicios de mapas.
+La versión autónoma incluye las licencias de Three.js, Rapier e Inter. Datos del sector y del complejo de [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Parte del arbolado del complejo es obra derivada de PNOA CC-BY 4.0 scne.es. El juego funciona sin consultas a servicios de mapas.

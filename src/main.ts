@@ -25,6 +25,9 @@ import { AudioFX } from './audio.ts'
 import { ARTS_OBJECTIVES } from './mission/arts.ts'
 import complexSource from './geo/arts.json?raw'
 import { complexFrom } from './geo/complex.ts'
+import gardenSource from './geo/garden.json?raw'
+import { gardenFrom } from './geo/garden.ts'
+import { toComplex } from './mission/frame.ts'
 import { missionState, PLACEMENTS } from './mission/complex.ts'
 import { complexScene } from './view/complex.ts'
 import { complexPlan } from './ui/complex-plan.ts'
@@ -83,9 +86,10 @@ async function start() {
   // The active objective stays at the scene origin and the complex moves around it,
   // so physics, machines and camera always work in small local coordinates.
   const surroundings = new T.Group()
-  if (arts) {
+  const scenery = arts ? complexScene(complex, gardenFrom(gardenSource)) : undefined
+  if (scenery) {
     scene.add(surroundings)
-    surroundings.add(complexScene(complex))
+    surroundings.add(scenery.root)
   } else district(scene, sector)
   await R.init()
   const sims = arts ? PLACEMENTS.map((p) => new Simulation(p.site)) : [new Simulation(site)]
@@ -130,6 +134,18 @@ async function start() {
     checking = false,
     atSwing = 0
   let moving = true
+  /** Trees give way to whichever machine is working. Both stand on site, so both clear their place. */
+  let cleared = ''
+  function clear(settled = false) {
+    if (!scenery) return
+    const at = PLACEMENTS[current], c = sim.crane, e = sim.excavator
+    const key = [current, c.x.toFixed(1), c.z.toFixed(1), e.x.toFixed(1), e.z.toFixed(1), e.active].join()
+    if (key === cleared) return
+    cleared = key
+    scenery.trees.fell(...toComplex(at, c.x, c.z), 3.6 * site.rig.chassis, settled ? 9 : 0)
+    if (e.active) scenery.trees.fell(...toComplex(at, e.x, e.z), 2.4, settled ? 9 : 0)
+  }
+  clear(true)
   function resize() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
     renderer.setSize(innerWidth, innerHeight, false)
@@ -172,6 +188,9 @@ async function start() {
   }
   function reset() {
     rebuild(current)
+    scenery?.trees.replant()
+    cleared = ''
+    clear(true)
     effects.clear()
     marks.clear()
     lastProgress = -1
@@ -204,6 +223,7 @@ async function start() {
     building = buildings[index]
     sim.selectExcavator(digging)
     centre()
+    clear(true)
     orbit.look(site.view)
     effects.clear()
     marks.clear()
@@ -447,6 +467,9 @@ async function start() {
           : ''
     if (followSun(e.active ? e.x - 10 : sim.crane.x - site.rig.machineX - (arts ? 20 : 0), e.active ? e.z : sim.crane.z))
       renderer.shadowMap.needsUpdate = true
+    clear()
+    scenery?.flow(dt)
+    if (scenery?.trees.update(dt)) renderer.shadowMap.needsUpdate = true
     orbit.update(dt, effects.shake, e, sim.standingEdge, sim.crane)
     renderer.render(scene, orbit.camera)
     readout(real)

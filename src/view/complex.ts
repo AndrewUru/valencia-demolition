@@ -1,10 +1,12 @@
 import * as T from 'three'
 import type { ComplexMap, ComplexShape } from '../geo/complex.ts'
 import { Batch } from './batch.ts'
+import type { GardenMap } from '../geo/garden.ts'
+import { gardenGround } from './garden.ts'
 import { streets } from './streets.ts'
+import { Trees } from './trees.ts'
+import { flow, waterSurface } from './water.ts'
 
-const matt = (color: number) => new T.MeshStandardMaterial({ color, roughness: 0.85, side: T.DoubleSide })
-const outline = ({ ring }: ComplexShape) => new T.Shape(ring.map(([x, z]) => new T.Vector2(x, -z)))
 const box = ({ ring }: ComplexShape) => {
   const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1])
   return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }
@@ -15,24 +17,9 @@ const box = ({ ring }: ComplexShape) => {
  * OpenStreetMap. The volumes of objectives that are not modelled yet only show
  * position and footprint: most heights are estimates and they cannot be damaged.
  */
-export function complexScene(map: ComplexMap) {
+export function complexScene(map: ComplexMap, garden: GardenMap) {
   const root = new T.Group()
   const b = new Batch()
-  b.box(0xc8c3b4, 100, -0.4, 0, 3200, 0.6, 3200)
-  const flat = (kind: string, color: number, y: number) => {
-    const shapes = map.shapes.filter((s) => s.kind === kind).map(outline)
-    const mesh = new T.Mesh(new T.ShapeGeometry(shapes), matt(color))
-    mesh.rotation.x = -Math.PI / 2
-    mesh.position.y = y
-    mesh.receiveShadow = true
-    root.add(mesh)
-  }
-  // Pools are drained for the works, so machines may cross them.
-  flat('green', 0x8a9d6b, -0.06)
-  flat('water', 0x9fcfd4, -0.02)
-  for (const { ring } of map.shapes.filter((s) => s.kind === 'water'))
-    for (let i = 1; i < ring.length; i++)
-      b.beam(0xf4f3e8, [ring[i - 1][0], 0.02, ring[i - 1][1]], [ring[i][0], 0.02, ring[i][1]], 0.45)
   // Joints every ten metres on the main axis give the eye a scale to read.
   for (let x = -100; x <= 100; x += 10) b.box(0xb0ab9c, x, -0.09, 0, 0.12, 0.02, 15)
   // Museu's south terrace, measured on PNOA. Ground decoration, not a target.
@@ -49,6 +36,7 @@ export function complexScene(map: ComplexMap) {
         }
     }
   }
-  root.add(b.build(), streets(map))
-  return root
+  const trees = new Trees(garden.trees)
+  root.add(gardenGround(garden), b.build(), streets(map), waterSurface(garden.water), trees.group)
+  return { root, trees, flow }
 }

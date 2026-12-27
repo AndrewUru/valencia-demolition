@@ -48,3 +48,9 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 - 179 piezas, con un límite de 190 comprobado por prueba.
 - Mismo equipo y navegador, servidor de desarrollo: 51-53 FPS al cargar y 29-33 FPS tras los dos primeros golpes. No se ha medido el final de la demolición.
 - Comparación de las versiones compiladas con y sin l'Àgora, vista inicial del Palau: 60 FPS en ambas.
+
+## Jardines, agua y árboles · revisión del 27 de diciembre de 2026
+
+- Un solo dibujo para todo el suelo, otro para el agua y árboles agrupados en celdas de 130 m, con formas sencillas a partir de 190 m.
+- Los volúmenes se dibujan antes que el suelo y el cielo, para no sombrear lo que queda oculto. El grano de suelo y hojas sale de una textura generada de 256 px.
+- Vista inicial de l'Àgora, versiones compiladas alternadas en el mismo equipo, con otros programas abiertos: 44-49 FPS antes y 33-45 después. Las lecturas oscilan con la carga del equipo.

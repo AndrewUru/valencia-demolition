@@ -32,7 +32,7 @@ El complejo tiene seis de nueve objetivos demolibles, modelados en metros y colo
 
 Las medidas publicadas, las medidas sobre plano y las estimadas se distinguen en [Referencias arquitectónicas](REFERENCIAS_ARQUITECTURA.md). Ninguno es una réplica exacta. El reparto de apoyos está pensado para el juego y no es un cálculo estructural. Los tirantes son visuales y no colisionan.
 
-La maquinaria de estos escenarios es ficticia: una grúa de 46 m de altura y 26 m de alcance. Esa configuración no alcanza directamente la coronación de 55 m del Museu: este objetivo utiliza una variante de 74 m de altura, 34 m de alcance y franjas de apuntado asistido de ±58 m. El Palau usa otra de 92 m de altura y 40 m de alcance, que trabaja desde la plaza oeste hacia Montolivet, y l'Àgora la misma pluma desde el estanque sur. La pluma visible cambia con el objetivo y se reutiliza al volver. La excavadora conserva su tamaño; en la prueba del Museu recorre el extremo este y alcanza la arquería sur. El terreno es plano. Los estanques se representan vaciados para la obra.
+La maquinaria de estos escenarios es ficticia: una grúa de 46 m de altura y 26 m de alcance. Esa configuración no alcanza directamente la coronación de 55 m del Museu: este objetivo utiliza una variante de 74 m de altura, 34 m de alcance y franjas de apuntado asistido de ±58 m. El Palau usa otra de 92 m de altura y 40 m de alcance, que trabaja desde la plaza oeste hacia Montolivet, y l'Àgora la misma pluma desde el estanque sur. La pluma visible cambia con el objetivo y se reutiliza al volver. La excavadora conserva su tamaño; en la prueba del Museu recorre el extremo este y alcanza la arquería sur. El terreno es plano. Los estanques tienen una lámina de agua poco profunda que las máquinas cruzan sin efecto físico.
 
 La grúa se conduce libremente dentro del recinto del objetivo activo con W/S y A/D, igual que la excavadora. La torreta gira 360° con Q/E y la bola sube o baja con I/K. No avanza sola al despejar el edificio. G solicita colocación y apuntado, se detiene ante obstáculos y se cancela con un mando manual. La cámara y las sombras siguen el desplazamiento en ambos ejes. Se conserva la pose al cambiar de máquina. Los mundos de los objetivos siguen separados: N o el plano cambia de zona y no existe aún conducción continua con colisiones por todo el complejo.
 
@@ -63,6 +63,18 @@ En la realidad el tablero llega a la altura de las calles, sobre las márgenes d
 - `npm test`: 71/71; `npm run build` y `npm run test:memory` (360 mundos) correctos el 27 de diciembre de 2026.
 - La demolición asistida con la grúa llega al 100 %. La excavadora llega al apoyo de la pluma en la plaza y lo daña; no se han comprobado otras rutas.
 - Revisado en Chrome: aspecto desde varios ángulos, golpes, apuntado con G y cambio de objetivo con N. No se ha visto una partida completa en el navegador.
+
+## Jardines, agua y vegetación
+
+El entorno procede de `src/geo/garden.json`: 413 zonas verdes, 45 láminas de agua, 271 caminos, 183 setos y 3989 árboles. Es decorado y no tiene colisiones.
+
+- **De OpenStreetMap**: contornos de césped, jardines y agua, islas, senderos, carril bici, setos (incluido el laberinto) y la posición de los árboles cartografiados.
+- **Medido en la ortofoto PNOA** con `scripts/measure-trees.py`: posición y radio de las copas que faltaban en el Jardí del Túria, el recinto del Oceanogràfic y el solar del sureste, y el contorno de ese solar.
+- **Estimado**: especies, alturas, arbustos, flores, colores y profundidad del agua. Las palmeras se asignan por zonas según la ortofoto. Se omiten los árboles que caerían sobre la calzada dibujada, cuya anchura es aproximada.
+
+La grúa y la excavadora derriban los árboles que tocan; vuelven a su sitio al reconstruir. El agua refleja un degradado del cielo, no los edificios. Con la preferencia de movimiento reducido, el agua queda quieta.
+
+Para regenerar los datos: `python scripts/measure-trees.py <extracto.json> src/geo/crowns.json` (requiere numpy y Pillow) y `node scripts/import-garden.ts --input <extracto.json>`.
 
 ## Validación de l'Àgora y límites
 

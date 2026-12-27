@@ -166,16 +166,11 @@ export function streets(map: ComplexMap) {
   cap(middle[0], middle[1], 18.3, 15.5, 5, 0xe4e5e1)
   // White dome beside El Corte Inglés, also from PNOA.
   cap(328, -427, 27, 13.5, 6, 0xf0efe9)
-  // Rows of trees along the Albereda and around both squares.
-  const leaf = new T.DodecahedronGeometry(1)
-  const tree = (x: number, z: number, k: number) => {
-    solids.box(0x7a6550, x, 2, z, 0.5, 4, 0.5)
-    solids.shape(leaf, k % 2 ? 0x5f7a4c : 0x6d8755, [x, 6, z], [3.2, 3.6, 3.2])
-  }
-  for (let i = 0; i < 26; i++) tree(-110 + i * 18, -291, i)
-  for (let i = 0; i < 16; i++) tree(540 + i * 13, -297 - i * i * 0.5, i)
-  for (let i = 0; i < 9; i++) tree(300 - i * 10, 262 + i * 27, i)
-  root.add(ground.build(false), blocks.build(true), marks.build(false), solids.build())
+  // After the lawns, which do not write depth.
+  const roads = ground.build(false), lines = marks.build(false)
+  roads.renderOrder = 3
+  lines.children.forEach((o) => { o.renderOrder = 4 })
+  root.add(roads, blocks.build(true), lines, solids.build())
   root.add(
     sign('EL SALER', [286, 18, 268], [368, 174], 7),
     sign('EL CORTE INGLÉS', [410, 31, -390], [446, -325], 7),

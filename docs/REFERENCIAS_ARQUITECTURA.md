@@ -83,7 +83,7 @@ El modelo está en metros (`src/mission/assut.ts`).
 ## Posición relativa de los elementos
 
 - **[OpenStreetMap](https://www.openstreetmap.org/copyright)** (ODbL 1.0): contornos de edificios, puentes, estanques y jardines. `node scripts/import-arts.ts` descarga el recinto con la API oficial y escribe `src/geo/arts.json`, que conserva la atribución y la licencia. Con `--input` usa un extracto ya descargado.
-- **[PNOA de máxima actualidad](https://www.ign.es/web/ign/portal/ide-area-nodo-ide-ign)**, servicio WMS `https://www.ign.es/wms-inspire/pnoa-ma` del Instituto Geográfico Nacional (CC BY 4.0, scne.es): ortofoto usada para medir. No se distribuye con el juego. Los elementos altos aparecen desplazados por la perspectiva de la toma, así que solo se han medido directamente puntos a nivel del suelo o del tablero.
+- **[PNOA de máxima actualidad](https://www.ign.es/web/ign/portal/ide-area-nodo-ide-ign)**, servicio WMS `https://www.ign.es/wms-inspire/pnoa-ma` del Instituto Geográfico Nacional (CC BY 4.0, scne.es): ortofoto usada para medir. La imagen no se distribuye con el juego; las posiciones de árboles medidas en ella (`src/geo/crowns.json`) sí, como obra derivada de PNOA CC-BY 4.0 scne.es. Los elementos altos aparecen desplazados por la perspectiva de la toma, así que solo se han medido directamente puntos a nivel del suelo o del tablero.
 
 Sistema de coordenadas del complejo: metros, origen en el centro del Hemisfèric (39,45668 N, 0,35388 O), X hacia el sureste siguiendo el eje principal, girado 41° respecto al este, y Z hacia el suroeste.
 

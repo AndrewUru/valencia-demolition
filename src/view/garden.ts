@@ -1,0 +1,170 @@
+import * as T from 'three'
+import { random } from '../config.ts'
+import type { Cover, GardenMap } from '../geo/garden.ts'
+import { contains, type XY } from '../geo/projection.ts'
+import { Batch, rock, tube } from './batch.ts'
+import { grain } from './grain.ts'
+
+/** Triangle corners of a ring with holes, wound so that they face up. */
+export function triangles(ring: XY[], holes: XY[][] = []): XY[] {
+  const open = (r: XY[]) => r.slice(0, r[0][0] === r.at(-1)![0] && r[0][1] === r.at(-1)![1] ? -1 : undefined)
+  const outer = open(ring), inner = holes.map(open), all = [outer, ...inner].flat()
+  const vectors = (r: XY[]) => r.map(([x, z]) => new T.Vector2(x, z))
+  return T.ShapeUtils.triangulateShape(vectors(outer), inner.map(vectors)).flatMap((f) => {
+    const [a, b, c] = f.map((i) => all[i])
+    return (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) < 0 ? [a, c, b] : [a, b, c]
+  })
+}
+
+/** Surface detail worked out in the shader, so that it needs neither textures nor repeats. */
+const PAVED = 0, GRASS = 1, DRY = 2, TILES = 3, PLAIN = 4
+const detail = (settings: T.MeshLambertMaterialParameters) => {
+  const mat = new T.MeshLambertMaterial({ vertexColors: true, ...settings })
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.grain = grain
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float kind; varying float vKind; varying vec2 vPlan; varying float vFar;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvKind = kind; vPlan = position.xz; vFar = -mvPosition.z;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying float vKind; varying vec2 vPlan; varying float vFar;
+        uniform sampler2D grain;
+        float joint(vec2 p, float size, float width) {
+          vec2 d = abs(fract(p / size - .5) - .5) * size, w = fwidth(p) * .75 + width;
+          return max(1. - smoothstep(0., w.x, d.x), 1. - smoothstep(0., w.y, d.y)) * min(1., width * 2. / max(w.x, w.y));
+        }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float near = smoothstep(130., 25., vFar);
+        float broad = texture2D(grain, vPlan * .0083).r;
+        float fine = mix(.5, texture2D(grain, vPlan * .083).g, near);
+        if (vKind > .5 && vKind < 2.5) {
+          // Worn patches of bare earth, larger in the open park than on the lawns.
+          float worn = smoothstep(vKind < 1.5 ? .6 : .4, vKind < 1.5 ? .88 : .68, broad + (fine - .5) * .22);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.46, .355, .225), worn * .62);
+          diffuseColor.rgb *= .74 + broad * .3 + fine * .22;
+        } else if (vKind < .5) {
+          diffuseColor.rgb *= .9 + broad * .14 + (fine - .5) * .1 - (vFar < 420. ? joint(vPlan, 5., .035) * .16 : 0.) - (near > 0. ? joint(vPlan, 1.25, .012) * near * .1 : 0.);
+        } else if (vKind < 3.5) {
+          diffuseColor.rgb *= .92 + broad * .14 - joint(vPlan, 6., .05) * .13;
+        } else diffuseColor.rgb *= .86 + broad * .2 + (fine - .5) * .16;`)
+  }
+  return mat
+}
+const base = detail({})
+/** Painted in order over the base, so neighbouring layers never fight for depth. */
+const painted = detail({ depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })
+
+class Sheet {
+  position: number[] = []
+  color: number[] = []
+  kind: number[] = []
+  private tint = new T.Color()
+  add(points: XY[], color: number, kind: number, y = 0) {
+    this.tint.setHex(color)
+    for (const [x, z] of points) {
+      this.position.push(x, y, z)
+      this.color.push(this.tint.r, this.tint.g, this.tint.b)
+      this.kind.push(kind)
+    }
+  }
+  ribbon(line: XY[], width: number, color: number, kind: number) {
+    const w = width / 2, n = line.length
+    const side = line.map((_, i) => {
+      const a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+      return [(b[1] - a[1]) / l, (a[0] - b[0]) / l]
+    })
+    const at = (i: number, k: number): XY => [line[i][0] + side[i][0] * k, line[i][1] + side[i][1] * k]
+    for (let i = 1; i < n; i++) {
+      const a = at(i - 1, w), b = at(i, w), c = at(i, -w), d = at(i - 1, -w)
+      this.add([a, b, c, a, c, d], color, kind)
+    }
+    // Round ends cover the notches where two paths meet.
+    for (const p of [line[0], line[n - 1]])
+      for (let k = 0; k < 8; k++) {
+        const corner = (j: number): XY => [p[0] + w * Math.cos((j / 8) * 2 * Math.PI), p[1] + w * Math.sin((j / 8) * 2 * Math.PI)]
+        this.add([p, corner(k + 1), corner(k)], color, kind)
+      }
+  }
+  mesh(mat: T.Material) {
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(this.position, 3))
+    geo.setAttribute('normal', new T.Float32BufferAttribute(this.position.map((_, i) => Number(i % 3 === 1)), 3))
+    geo.setAttribute('color', new T.Float32BufferAttribute(this.color, 3))
+    geo.setAttribute('kind', new T.Float32BufferAttribute(this.kind, 1))
+    const mesh = new T.Mesh(geo, mat)
+    mesh.receiveShadow = true
+    return mesh
+  }
+}
+
+const covers: Record<Cover, [number, number]> = {
+  park: [0x8b9558, DRY], garden: [0x7f9a52, GRASS], grass: [0x739a49, GRASS],
+  forest: [0x5c7a3f, GRASS], sand: [0xd9c79a, PLAIN], rock: [0xa7a198, PLAIN],
+}
+
+/** Lawns, paths, pool floors, kerbs, hedges and shrubs. Scenery only: machines drive through it. */
+export function gardenGround(map: GardenMap) {
+  const root = new T.Group()
+  const floor = new Sheet(), ground = new Sheet()
+  const [x0, x1, z0, z1] = [-1500, 1700, -1600, 1600]
+  floor.add([[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]], 0xcfc9ba, PAVED, -0.1)
+  for (const { kind, ring, holes } of map.areas) ground.add(triangles(ring, holes), ...covers[kind])
+  for (const { deep, ring, holes } of map.water) ground.add(triangles(ring, holes), deep ? 0x55614a : 0xc3dfdb, deep ? PLAIN : TILES)
+  for (const { kind, width, line } of map.paths) {
+    if (kind === 'bridge') continue
+    ground.ribbon(line, width + 0.5, 0xb9ae99, PLAIN)
+  }
+  for (const { kind, width, line } of map.paths)
+    if (kind !== 'bridge') ground.ribbon(line, width, kind === 'cycle' ? 0xbd8f7a : 0xd8ccb6, PLAIN)
+  const lower = floor.mesh(base), upper = ground.mesh(painted)
+  // Solids go first, so that hidden ground is never shaded. Streets and sky follow.
+  lower.renderOrder = 1
+  upper.renderOrder = 2
+  root.add(lower, upper)
+
+  const solids = new Batch(), leaves = new Batch()
+  const flat = (a: XY, b: XY) => ({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, l: Math.hypot(b[0] - a[0], b[1] - a[1]), yaw: Math.atan2(a[1] - b[1], b[0] - a[0]) })
+  const edge = (v: XY) => Math.abs(v[0]) > 890 || v[0] < -449 || v[1] < -499 || v[1] > 339
+  for (const { deep, ring, holes = [] } of map.water)
+    for (const r of [ring, ...holes])
+      for (let i = 1; i < r.length; i++) {
+        const { x, z, l, yaw } = flat(r[i - 1], r[i])
+        if (l < 0.05 || (edge(r[i - 1]) && edge(r[i]))) continue
+        solids.box(deep ? 0xb5aa92 : 0xf3f2ea, x, 0.13, z, l + 0.35, 0.34, deep ? 0.7 : 0.5, undefined, yaw)
+      }
+  for (const { kind, width, line } of map.paths)
+    if (kind === 'bridge')
+      for (let i = 1; i < line.length; i++) {
+        const { x, z, l, yaw } = flat(line[i - 1], line[i]), s = Math.sin(yaw), c = Math.cos(yaw)
+        solids.box(0xc9b394, x, 0.42, z, l + 0.4, 0.24, width, undefined, yaw)
+        for (const k of [-1, 1]) solids.box(0x7b6a55, x + s * k * width / 2, 1.35, z + c * k * width / 2, l + 0.3, 0.1, 0.1, undefined, yaw)
+      }
+  const rnd = random(5150)
+  const greens = [0x4f6f38, 0x587a3f, 0x476535, 0x618246]
+  for (const { height, line } of map.hedges)
+    for (let i = 1; i < line.length; i++) {
+      const { x, z, l, yaw } = flat(line[i - 1], line[i])
+      if (l > 0.05) leaves.box(greens[Math.floor(rnd() * 4)], x, height / 2, z, l + 0.5, height, 0.9, undefined, yaw)
+    }
+  // Shrubs are not mapped: density and colours are an estimate from the orthophoto.
+  const blooms = [0x5d7b41, 0x6d8a4a, 0x50703c, 0x7d9354, 0x8d9a60, 0xa8537c]
+  for (const { kind, ring, holes = [] } of map.areas) {
+    if (kind === 'park' || kind === 'sand' || kind === 'grass') continue
+    const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]), a = Math.min(...xs), b = Math.min(...zs)
+    const w = Math.max(...xs) - a, d = Math.max(...zs) - b, tries = Math.min(90, Math.round((w * d) / 26))
+    for (let k = 0; k < tries; k++) {
+      const p: XY = [a + rnd() * w, b + rnd() * d], r = 0.45 + rnd() * 0.75
+      if (!contains(ring, p) || holes.some((h) => contains(h, p))) continue
+      if (kind === 'rock') solids.shape(rock, 0xb1aa9d, [p[0], r * 0.3, p[1]], [r * 1.5, r, r * 1.2], undefined, rnd() * 3)
+      else leaves.shape(rock, blooms[Math.floor(rnd() ** 1.5 * 6)], [p[0], r * 0.55, p[1]], [r, r * 0.8, r], undefined, rnd() * 3)
+    }
+  }
+  // Round white planters around the slender trees that stand in the pools.
+  for (const [x, z, , kind] of map.trees)
+    if (kind === 3) {
+      solids.shape(tube, 0xf3f2ea, [x, 0.35, z], [2.7, 0.7, 2.7])
+      solids.shape(tube, 0x7f8f56, [x, 0.4, z], [2.2, 0.72, 2.2])
+    }
+  root.add(solids.build(false), leaves.build(false))
+  return root
+}
