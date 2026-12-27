@@ -29,6 +29,8 @@ export type Site = {
   /** Ground half-extent of the collider. */
   ground: number
   area: { xMin: number; xMax: number; zMin: number; zMax: number }
+  /** Driving enclosure for the larger crane chassis, including manoeuvring room. */
+  craneArea?: Site['area']
   /** Original building: guidance and advance follow its floor slabs. */
   slabs: boolean
   /** Undefined keeps the fixed camera of the original site. */
@@ -46,6 +48,7 @@ export const VARA: Site = {
   shock: g.shock,
   ground: 200,
   area: { xMin: DIGGER.xMin, xMax: DIGGER.xMax, zMin: DIGGER.zMin, zMax: DIGGER.zMax },
+  craneArea: { xMin: -21, xMax: 28, zMin: -13, zMax: 13 },
   slabs: true,
   generate: generateBuilding,
 }

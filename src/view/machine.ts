@@ -194,7 +194,8 @@ export class Machine {
     this.configure(crane.rig)
     this.base.position.x = this.cab.position.x = crane.x
     this.base.position.z = this.cab.position.z = crane.z
-    this.cab.rotation.y = crane.angle
+    this.base.rotation.y = crane.heading
+    this.cab.rotation.y = crane.yaw
     const a = crane.tip,
       b = crane.ball.translation()
     this.weight.position.copy(b)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { clamp } from '../config.ts'
+import { clamp, GAME } from '../config.ts'
 import type { Site } from '../mission/site.ts'
 export class Orbit {
   camera = new T.PerspectiveCamera(38, 1, 0.15, 375)
@@ -13,6 +13,7 @@ export class Orbit {
   private view?: Site['view']
   private goal = new T.Vector3()
   private placed = false
+  private following = false
   constructor(view?: Site['view']) {
     if (view) this.camera = new T.PerspectiveCamera(38, 1, 0.6, 1800)
     this.look(view)
@@ -24,10 +25,13 @@ export class Orbit {
     this.yaw = this.azimuth
     this.placed = false
   }
-  /** On large sites the camera travels with the crane instead of watching a fixed block. */
-  follow(crane: { x: number; z: number }) {
-    if (!this.view) return
-    this.goal.set(crane.x - this.view.ahead, this.view.height, crane.z * 0.6)
+  /** Follow free driving and the boom direction, also in the original site. */
+  follow(crane: { x: number; z: number; yaw?: number }) {
+    this.following = true
+    const yaw = crane.yaw ?? 0, c = Math.cos(yaw), s = Math.sin(yaw)
+    const ahead = this.view?.ahead ?? GAME.machineX - 1.35
+    const side = this.view ? 0 : -0.75
+    this.goal.set(crane.x - ahead * c + side * s, this.view?.height ?? 6.15, crane.z + ahead * s + side * c)
   }
   private quiet = matchMedia('(prefers-reduced-motion: reduce)').matches
   fit(w: number, h: number) {
@@ -53,7 +57,7 @@ export class Orbit {
   }
   update(dt: number, shake: number) {
     const k = 1 - Math.exp(-dt * 12)
-    if (this.view) {
+    if (this.following) {
       this.target.lerp(this.goal, this.placed ? 1 - Math.exp(-dt * 2.5) : 1)
       this.placed = true
     }

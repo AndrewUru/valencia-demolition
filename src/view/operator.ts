@@ -85,7 +85,7 @@ export class Operator {
     if (!this.digging) this.crane.dolly(delta)
     else if (!this.inside) this.zoom = clamp(this.zoom * Math.exp(delta * 0.001), 0.64, 1.64)
   }
-  update(dt: number, shake: number, e: Excavator, edge = 0, crane?: { x: number; z: number }) {
+  update(dt: number, shake: number, e: Excavator, edge = 0, crane?: { x: number; z: number; yaw?: number }) {
     if (crane) this.crane.follow(crane)
     if (!this.digging) return this.crane.update(dt, shake)
     const eye = this.camera

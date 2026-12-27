@@ -12,9 +12,9 @@ const sites = [{ id: 'vara', site: VARA }, ...PLACEMENTS]
 for (let round = 1; round <= cycles; round++) {
   for (const { id, site } of sites) {
     const sim = new Simulation(site)
-    assert.equal(sim.world.bodies.len(), sim.structure.parts.length + 4)
-    // Floor, ball, two tracks and the five plates of the excavator bucket.
-    assert.equal(sim.world.colliders.len(), sim.structure.parts.length + 9)
+    assert.equal(sim.world.bodies.len(), sim.structure.parts.length + 5)
+    // Floor, ball, four tracks (both machines) and five excavator bucket plates.
+    assert.equal(sim.world.colliders.len(), sim.structure.parts.length + 11)
     assert.equal(sim.world.impulseJoints.len(), 1)
     if (round % 2) {
       sim.selectExcavator(true)

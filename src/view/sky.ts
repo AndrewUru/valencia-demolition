@@ -84,12 +84,14 @@ export function daylight(scene: T.Scene, scale = 1) {
   scene.add(rim)
   const offset = sun.position.clone()
   let at = NaN
+  let across = NaN
   /** Move the shadowed area with the work front. Coarse steps stop the edges from crawling. */
-  return (x: number) => {
-    const next = Math.round(x / 12) * 12
-    if (next === at) return false
+  return (x: number, z = 0) => {
+    const next = Math.round(x / 12) * 12, side = Math.round(z / 12) * 12
+    if (next === at && side === across) return false
     at = next
-    sun.target.position.set(at, 0, 0)
+    across = side
+    sun.target.position.set(at, 0, across)
     sun.position.copy(offset).add(sun.target.position)
     sun.target.updateMatrixWorld()
     return true

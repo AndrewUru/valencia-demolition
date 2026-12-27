@@ -40,7 +40,10 @@ export class Simulation {
     this.floor = w.createCollider(
       R.ColliderDesc.cuboid(site.ground, 0.5, site.ground).setTranslation(0, -0.5, 0).setFriction(0.84),
     ).handle
-    this.crane = new Crane(w, site.rig)
+    this.crane = new Crane(w, site.rig, site.craneArea ?? {
+      xMin: site.area.xMin - 10, xMax: Math.max(site.area.xMax + 20, site.rig.machineX + 20),
+      zMin: site.area.zMin - 10, zMax: site.area.zMax + 10,
+    })
     this.excavator = new Excavator(w, site.area)
     for (const p of this.structure.parts) {
       const { x, y, z } = p.pos,
@@ -62,7 +65,7 @@ export class Simulation {
 
   selectExcavator(on: boolean) {
     if (this.excavator.active === on) return
-    this.crane.enable(!on, this.laneEdge(this.crane.z, this.crane.z))
+    this.crane.enable(!on)
     this.excavator.enable(on)
     this.hitDelay = 0
   }
@@ -165,11 +168,11 @@ export class Simulation {
     // Break the nearest panel free immediately so the ball can carry on through.
     const ballBody = this.crane.ball
     if (tool) this.excavator.strikes++
-    else
-      ballBody.setLinvel(
-        { x: -Math.min(10, speed * 0.62), y: ballBody.linvel().y * 0.5, z: ballBody.linvel().z * 0.55 },
-        true,
-      )
+    else {
+      const f = this.crane.attackDirection, v = ballBody.linvel(), forward = Math.min(10, speed * 0.62)
+      const side = (v.x * f.z - v.z * f.x) * 0.55
+      ballBody.setLinvel({ x: f.x * forward + f.z * side, y: v.y * 0.5, z: f.z * forward - f.x * side }, true)
+    }
     const parts = this.structure.parts
     if (!this.site.slabs) {
       const left = parts.filter(attached)
@@ -233,7 +236,11 @@ export class Simulation {
       .sort(
         (a, b) => b.pos.x - a.pos.x || a.level - b.level || Math.abs(a.pos.z - z) - Math.abs(b.pos.z - z),
       )[0]
-    if (panel) this.crane.aimAt(panel.pos.y, panel.pos.z)
+    if (panel) {
+      const { machineX, reach, radius } = this.crane.rig
+      const ahead = this.edge + machineX - reach - radius - (panel.pos.x + panel.size.x / 2)
+      this.crane.aimAt(panel.pos.y, panel.pos.z, ahead)
+    }
   }
 
   private bucketContact() {
@@ -279,7 +286,8 @@ export class Simulation {
     for (const [a, b] of events) {
       if (!digging && (a === handle || b === handle)) {
         const id = this.ids.get(a === handle ? b : a)
-        if (id === undefined || this.hitDelay > 0 || speed < 3.25 || v.x > -0.8) continue
+        const direction = this.crane.attackDirection
+        if (id === undefined || this.hitDelay > 0 || speed < 3.25 || v.x * direction.x + v.z * direction.z < 0.8) continue
         const part = this.structure.parts[id]
         if (attached(part)) this.impact(part, ball.translation(), speed)
       } else if (a === this.floor || b === this.floor) {
@@ -302,7 +310,7 @@ export class Simulation {
     this.structure.tick(g.step, (p) => this.release(p))
     // Lift the ball out of the pile at completion, without teleporting it.
     if (!digging && before < this.structure.parts.length && this.structure.progress === 100)
-      this.crane.aimAt(this.crane.rig.top - 8.5, this.crane.z)
+      this.crane.aimAt(this.crane.rig.top - 8.5, this.crane.z, 0, false)
   }
   drain() {
     return this.bursts.splice(0)

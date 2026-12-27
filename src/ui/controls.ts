@@ -264,8 +264,10 @@ export class Controls {
     const k = (...codes: string[]) => this.held(...codes)
     this.hit = this.keys.has('Space')
     return {
-      turn: k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'),
-      lift: k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'),
+      throttle: k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'),
+      steer: k('KeyA', 'ArrowLeft') - k('KeyD', 'ArrowRight'),
+      turn: k('KeyQ') - k('KeyE'),
+      lift: k('KeyI') - k('KeyK'),
       pull: this.pulling,
     }
   }

@@ -43,7 +43,7 @@ test('switching rigs changes the visible boom and reuses it on subsequent visits
   const { Machine } = await import('../src/view/machine.ts')
   const scene = new T.Scene(), machine = new Machine(scene), original = machine.cab
   const sync = (rig) => machine.sync({
-    rig, x: rig.machineX, z: 0, angle: 0,
+    rig, x: rig.machineX, z: 0, angle: 0, heading: 0, yaw: 0,
     tip: { x: rig.machineX - rig.reach, y: rig.top, z: 0 },
     ball: { translation: () => ({ x: rig.machineX - rig.reach, y: rig.top - rig.startCable, z: 0 }) },
   })
