@@ -3,6 +3,7 @@ import R from '@dimforge/rapier3d-compat'
 import { Simulation } from '../src/physics/simulation.ts'
 import { VARA } from '../src/mission/site.ts'
 import { PLACEMENTS } from '../src/mission/complex.ts'
+import { CRAFT_IDS, idle } from '../src/physics/arsenal.ts'
 
 await R.init()
 if (!global.gc) throw new Error('Use npm run test:memory')
@@ -16,7 +17,9 @@ for (let round = 1; round <= cycles; round++) {
     // Floor, ball, four tracks (both machines) and five excavator bucket plates.
     assert.equal(sim.world.colliders.len(), sim.structure.parts.length + 11)
     assert.equal(sim.world.impulseJoints.len(), 1)
-    if (round % 2) {
+    const craft = round % 3 === 0 && CRAFT_IDS[(round / 3) % CRAFT_IDS.length]
+    if (craft) sim.select(craft)
+    else if (round % 2) {
       sim.selectExcavator(true)
       sim.excavator.scoop()
     } else sim.crane.swing()
@@ -27,7 +30,7 @@ for (let round = 1; round <= cycles; round++) {
       sim.structure.impact(foot.id, foot.pos, 3)
     }
     for (let i = 0; i < 100; i++) {
-      sim.step()
+      sim.step(undefined, undefined, craft ? { ...idle, fire: true, special: true } : undefined)
       sim.drain()
     }
     assert.ok(sim.structure.detached > 0, id)

@@ -75,13 +75,18 @@ export class Batch {
     }
     return this.group
   }
-  update(poses: T.Matrix4[], tint?: boolean[]) {
+  /** Without `moved`, every piece is written again. */
+  update(poses: T.Matrix4[], tint?: boolean[], moved?: boolean[]) {
     for (const { mesh, slots } of this.bins.values()) {
       if (!mesh) continue
+      let changed = false
       slots.forEach((s, i) => {
+        if (moved && !moved[s.owner]) return
+        changed = true
         mesh.setMatrixAt(i, temp.multiplyMatrices(poses[s.owner], s.local))
         if (tint) mesh.setColorAt(i, tint[s.owner] ? shade.copy(s.color).multiplyScalar(0.62) : s.color)
       })
+      if (!changed) continue
       mesh.instanceMatrix.needsUpdate = true
       if (tint && mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     }

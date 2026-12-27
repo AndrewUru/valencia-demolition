@@ -18,6 +18,10 @@ export class Building {
   chips = new T.InstancedMesh(cube, new T.MeshStandardMaterial(), GAME.maxChips)
   poses: T.Matrix4[] = []
   cracked: boolean[] = []
+  /** Pieces to redraw: those in motion, or that have just changed or come to rest. */
+  private moved: boolean[] = []
+  private live: boolean[] = []
+  private hidden: boolean[] = []
   private ties?: Ties
   constructor(scene: T.Object3D, sim: Simulation, ties: Tie[] = []) {
     const b = this.batch,
@@ -108,17 +112,21 @@ export class Building {
   }
 
   sync(sim: Simulation, force = false) {
-    let dirty = force
     for (const p of sim.structure.parts) {
       const b = sim.bodies[p.id],
         m = this.poses[p.id]
-      if (this.cracked[p.id] !== (p.state === 'cracked')) dirty = true
-      this.cracked[p.id] = p.state === 'cracked'
+      const cracked = p.state === 'cracked', live = !!b && b.isDynamic() && !b.isSleeping()
+      const gone = !b && this.live[p.id] !== undefined && !this.hidden[p.id]
+      this.moved[p.id] = force || live || this.live[p.id] || gone || this.cracked[p.id] !== cracked
+      this.hidden[p.id] = !b
+      this.live[p.id] = live
+      this.cracked[p.id] = cracked
+      if (!this.moved[p.id]) continue
       if (!b) m.copy(nullPose)
       else if (b.isFixed()) m.makeTranslation(p.pos.x, p.pos.y, p.pos.z)
       else m.compose(pos.copy(b.translation()), q.copy(b.rotation()), scale)
     }
-    this.batch.update(this.poses, dirty ? this.cracked : undefined)
+    this.batch.update(this.poses, this.cracked, this.moved)
     this.ties?.sync(sim)
     const mesh = this.chips
     mesh.count = sim.chips.length

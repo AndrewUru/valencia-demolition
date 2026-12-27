@@ -503,16 +503,16 @@ async function start() {
       const speed = sim.crane.ball.linvel()
       if (
         moving ||
-        // War machines never rest: their shadow follows a few times a second, not at every frame.
-        (pilot && shade++ % 5 === 0) ||
+        // War machines never rest: shadows follow a few times a second, not at every frame.
+        (pilot ? shade++ % 5 === 0 :
         (e.active && (e.toolSpeed > 0 || e.angular !== 0 || e.speed !== 0)) ||
         sim.crane.speed !== 0 || sim.crane.angular !== 0 ||
-        (sim.contacts && !pilot) ||
+        sim.contacts ||
         drive.turn ||
         drive.lift ||
         sim.crane.aiming ||
         sim.crane.timer ||
-        Math.hypot(speed.x, speed.y, speed.z) > 0.002
+        Math.hypot(speed.x, speed.y, speed.z) > 0.002)
       )
         renderer.shadowMap.needsUpdate = true
       if (sim.contacts || moving) building.sync(sim)
