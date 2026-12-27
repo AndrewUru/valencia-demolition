@@ -7,6 +7,8 @@ import { ASSUT, pylonPoint } from '../src/mission/assut.ts'
 import { ARTS_OBJECTIVES } from '../src/mission/arts.ts'
 import { ASSUT_JOINTS, missionState, PLACEMENTS } from '../src/mission/complex.ts'
 import { toComplex, toLocal } from '../src/mission/frame.ts'
+import R from '@dimforge/rapier3d-compat'
+import { Simulation } from '../src/physics/simulation.ts'
 
 const map = complexFrom(readFileSync(new URL('../src/geo/arts.json', import.meta.url), 'utf8'))
 const ring = (kind) => map.shapes.find((s) => s.kind === kind).ring
@@ -53,4 +55,26 @@ test('mission progress adds every modelled objective but stays open while others
   assert.equal(all.percent, 100)
   assert.ok(PLACEMENTS.length < ARTS_OBJECTIVES.length)
   assert.equal(all.mission.complete, false)
+})
+
+test('four independent objectives include the Museu; rebuilding it preserves the other objectives', async () => {
+  await R.init()
+  assert.deepEqual(PLACEMENTS.map((p) => p.id), ['hemisferic', 'assut', 'montolivet', 'museu'])
+  const sims = PLACEMENTS.map((p) => new Simulation(p.site))
+  try {
+    for (const i of [0, 3]) {
+      const s = sims[i], p = s.structure.parts[0]
+      s.structure.impact(p.id, p.pos, 3)
+      for (let j = 0; j < 160; j++) s.step()
+      assert.ok(s.structure.progress > 0)
+    }
+    const previous = sims[0].structure.progress
+    sims[3].dispose()
+    sims[3] = new Simulation(at('museu').site)
+    assert.equal(sims[3].structure.progress, 0)
+    assert.equal(sims[0].structure.progress, previous)
+    const state = missionState(sims.map((s) => s.structure.parts))
+    assert.equal(state.status[3].demolished, 0)
+    assert.ok(state.status[0].demolished > 0)
+  } finally { sims.forEach((s) => s.dispose()) }
 })

@@ -162,3 +162,24 @@ test('keyboard inputs are cleared when switching tools, disabling motion in the 
   assert.equal(toggles, 1)
   assert.equal(pad.digDrive().throttle, 0)
 })
+
+test('N changes objective once, clears movement, and R rebuilds only while playing', () => {
+  const { el, key } = mount()
+  let next = 0, resets = 0
+  const controls = new Controls(el('view'), {}, {
+    swing() {}, unlock() {}, guide() {}, map() {}, vehicle() {}, camera() {}, silence() {}, audio: () => true,
+    mapAvailable: false, objective: () => next++, reset: () => resets++,
+  })
+  key('KeyW', 'w')
+  key('KeyN', 'n')
+  key('KeyN', 'n', true)
+  assert.equal(next, 1)
+  assert.equal(controls.digDrive().throttle, 0)
+  key('KeyR', 'r')
+  assert.equal(resets, 1)
+  key('Escape', 'Escape')
+  key('KeyN', 'n')
+  key('KeyR', 'r')
+  assert.equal(next, 1)
+  assert.equal(resets, 1)
+})

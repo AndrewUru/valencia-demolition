@@ -145,15 +145,15 @@ function weight(radius: number) {
 }
 export class Machine {
   base = tracks()
-  cab: T.Group
-  weight: T.Group
+  cab!: T.Group
+  weight!: T.Group
   cable = new T.Mesh(tube, new T.MeshStandardMaterial({ color: 0x171c23 }))
+  private scene: T.Scene
+  private variants = new Map<string, { cab: T.Group; weight: T.Group }>()
+  private key = ''
+  private visible = true
   constructor(scene: T.Scene, rig: Rig = VARA.rig) {
-    const k = rig.chassis
-    this.cab = craneBody(rig.reach / k, rig.top / k, 2 * Math.round(Math.hypot(rig.reach, rig.top) / k / 3.9))
-    this.weight = weight(rig.radius)
-    this.base.scale.setScalar(k)
-    this.cab.scale.setScalar(k)
+    this.scene = scene
     const pad = new T.PlaneGeometry(10.3, 3.8)
     for (const z of [-1.72, 1.72]) {
       const shade = new T.Mesh(pad, shadow)
@@ -161,12 +161,37 @@ export class Machine {
       shade.position.set(0, 0.026, z)
       this.base.add(shade)
     }
-    scene.add(this.base, this.cab, this.weight, this.cable)
+    scene.add(this.base, this.cable)
+    this.configure(rig)
+  }
+  /** Reuse each boom variant when changing objective, including after rebuilding. */
+  private configure(rig: Rig) {
+    const key = [rig.chassis, rig.reach, rig.top, rig.radius].join(':')
+    if (key === this.key) return
+    if (this.cab) this.cab.visible = this.weight.visible = false
+    let variant = this.variants.get(key)
+    if (!variant) {
+      const k = rig.chassis
+      variant = {
+        cab: craneBody(rig.reach / k, rig.top / k, 2 * Math.round(Math.hypot(rig.reach, rig.top) / k / 3.9)),
+        weight: weight(rig.radius),
+      }
+      variant.cab.scale.setScalar(k)
+      this.variants.set(key, variant)
+      this.scene.add(variant.cab, variant.weight)
+    }
+    this.key = key
+    this.cab = variant.cab
+    this.weight = variant.weight
+    this.base.scale.setScalar(rig.chassis)
+    this.show(this.visible)
   }
   show(on: boolean) {
+    this.visible = on
     this.base.visible = this.cab.visible = this.weight.visible = this.cable.visible = on
   }
   sync(crane: Crane) {
+    this.configure(crane.rig)
     this.base.position.x = this.cab.position.x = crane.x
     this.base.position.z = this.cab.position.z = crane.z
     this.cab.rotation.y = crane.angle

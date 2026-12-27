@@ -34,14 +34,9 @@ export function complexScene(map: ComplexMap) {
       b.beam(0xf4f3e8, [ring[i - 1][0], 0.02, ring[i - 1][1]], [ring[i][0], 0.02, ring[i][1]], 0.45)
   // Joints every ten metres on the main axis give the eye a scale to read.
   for (let x = -100; x <= 100; x += 10) b.box(0xb0ab9c, x, -0.09, 0, 0.12, 0.02, 15)
+  // Museu's south terrace, measured on PNOA. Ground decoration, not a target.
+  b.box(0xdedbcf, 212, -0.04, 4, 214, 0.04, 8)
 
-  const extrude = (shape: ComplexShape, y: number, height: number, color: number) => {
-    const mesh = new T.Mesh(new T.ExtrudeGeometry(outline(shape), { depth: height, bevelEnabled: false }), matt(color))
-    mesh.rotation.x = -Math.PI / 2
-    mesh.position.y = y
-    mesh.castShadow = mesh.receiveShadow = true
-    root.add(mesh)
-  }
   const dome = (shape: ComplexShape, height: number, color: number) => {
     const { x0, x1, z0, z1 } = box(shape)
     const geo = new T.SphereGeometry(1, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2)
@@ -55,16 +50,6 @@ export function complexScene(map: ComplexMap) {
     const { x0, x1, z0, z1 } = box(s)
     if (s.kind === 'palau') dome(s, 75, 0xe2e0d8)
     if (s.kind === 'agora') dome(s, s.height ?? 80, 0x7f8bb0)
-    if (s.kind === 'museu') {
-      // Seventeen repeated bays, as counted on the orthophoto.
-      const n = 17, w = (x1 - x0) / n
-      extrude(s, 0, 24, 0xdcdad1)
-      for (let i = 0; i < n; i++) {
-        const x = x0 + (i + 0.5) * w
-        for (const d of [-1, 1]) b.beam(0xe9e7de, [x + (d * w) / 2, 24, z1 - 2], [x, 38, (z0 + z1) / 2], 1.1)
-        b.beam(0xe9e7de, [x, 38, (z0 + z1) / 2], [x, 24, z0 + 2], 1.1)
-      }
-    }
     if (s.kind === 'umbracle') {
       const steps = 8, mid = (z0 + z1) / 2, r = (z1 - z0) / 2
       for (let x = x0 + 14; x <= x1 - 14; x += 6)

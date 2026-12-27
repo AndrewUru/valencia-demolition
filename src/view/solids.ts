@@ -51,11 +51,24 @@ function geometry({ vertices, indices }: Solid) {
   return geo
 }
 
-/** Draw one part with the same mesh that defines its collision hull. */
+// Repeated modules have identical local solids apart from floating-point noise.
+// Scope the cache to a building's batch so it does not retain discarded scenes.
+const meshes = new WeakMap<Batch, Map<string, T.BufferGeometry>>()
+const solidKey = (s: Solid) => s.vertices.map((v) => Math.round(v * 1e4)).join(',') + '/' + s.indices.join(',')
+
+/** Draw the collision mesh; share repeated modules through the existing instancing. */
 export function drawSolid(b: Batch, p: Part) {
   const look = p.look!
-  if (look.skins) b.shape(paved(p.solid!, look.color, look.skins), 0xffffff, [0, 0, 0], [1, 1, 1], painted)
-  else b.shape(geometry(p.solid!), look.color, [0, 0, 0], [1, 1, 1],
+  let cache = meshes.get(b)
+  if (!cache) { cache = new Map(); meshes.set(b, cache) }
+  const key = solidKey(p.solid!) + (look.skins ? ':' + look.color + ':' + look.skins.map((s) => s.color + ':' + solidKey(s.solid)).join(';') : '')
+  let geo = cache.get(key)
+  if (!geo) {
+    geo = look.skins ? paved(p.solid!, look.color, look.skins) : geometry(p.solid!)
+    cache.set(key, geo)
+  }
+  if (look.skins) b.shape(geo, 0xffffff, [0, 0, 0], [1, 1, 1], painted)
+  else b.shape(geo, look.color, [0, 0, 0], [1, 1, 1],
     look.glass ? pane : p.material === 'steel' ? cladding : concrete)
   for (const { a, b: end, r } of look.lines ?? []) b.beam(look.lineColor ?? 0xf2f2ec, a, end, r, paint)
   if (look.road) {
