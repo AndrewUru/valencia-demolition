@@ -19,6 +19,7 @@ const plume = surface(96, 96, (c) => {
   }
 })
 const count = g.maxParticles
+const white = new T.Color(0xffffff)
 export class Effects {
   private cursor = 0
   private pool = Array.from({ length: count }, () => ({
@@ -38,6 +39,9 @@ export class Effects {
   private alpha = new T.BufferAttribute(new Float32Array(count), 1)
   private scratch = new T.Object3D()
   private uniforms = { map: { value: plume }, pixelHeight: { value: 800 } }
+  /** Fireballs: bright discs that grow and fade. */
+  private fire: { sprite: T.Sprite; age: number; size: number }[] = []
+  private next = 0
   active = 0
   shake = 0
   private scale: number
@@ -74,17 +78,45 @@ export class Effects {
     points.frustumCulled = this.chips.frustumCulled = false
     points.renderOrder = 2
     scene.add(points, this.chips)
+    for (let i = 0; i < 14; i++) {
+      const sprite = new T.Sprite(new T.SpriteMaterial({ map: plume, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }))
+      sprite.visible = false
+      scene.add(sprite)
+      this.fire.push({ sprite, age: 1, size: 1 })
+    }
     this.clear()
   }
   clear() {
     this.pool.forEach((p) => (p.life = 0))
     this.cursor = this.shake = this.active = this.chips.count = 0
     this.dust.setDrawRange(0, 0)
+    for (const f of this.fire) f.sprite.visible = false
+  }
+  private blast(at: Burst['at'], size: number, color: number, big: boolean) {
+    const f = this.fire[this.next++ % this.fire.length]
+    f.age = 0
+    f.size = size * (big ? 1.7 : 1.2)
+    f.sprite.position.copy(at)
+    f.sprite.material.color.setHex(color).lerp(white, 0.35)
+    f.sprite.material.rotation = Math.random() * 6
+    f.sprite.visible = true
+    if (!big) return
+    const r = Math.random
+    for (let i = 0; i < 26; i++) {
+      const p = this.pool[this.cursor++ % count]
+      p.solid = false
+      p.pos.copy(at)
+      p.velocity.set(r() - 0.5, r() * 0.8 - 0.15, r() - 0.5).normalize().multiplyScalar(size * (1 + r() * 2.2))
+      p.life = p.ttl = 0.5 + r() * 1.3
+      p.size = size * (0.25 + r() * 0.4)
+      p.color.setHex(i % 3 ? 0x4a4642 : color)
+    }
   }
   emit(e: Burst) {
+    if (e.blast) this.blast(e.at, e.blast.size, e.blast.color, e.hit)
     const glass = e.material === 'glass',
       n = e.hit ? 65 : glass ? 21 : Math.ceil(3 + 8 * e.power)
-    this.shake = Math.max(this.shake, e.hit ? 0.18 : 0.028 * e.power)
+    this.shake = Math.max(this.shake, e.hit ? 0.18 + Math.min(0.5, (e.blast?.size ?? 0) * 0.03) : 0.028 * e.power)
     for (let i = 0; i < n; i++) {
       const p = this.pool[this.cursor++ % count]
       const r = Math.random
@@ -105,6 +137,13 @@ export class Effects {
   update(dt: number, height: number) {
     this.uniforms.pixelHeight.value = height
     this.shake *= Math.exp(-dt * 7)
+    for (const f of this.fire) {
+      if (!f.sprite.visible) continue
+      f.age += dt * 2.6
+      if (f.age >= 1) { f.sprite.visible = false; continue }
+      f.sprite.scale.setScalar(f.size * (0.7 + 1.9 * Math.sqrt(f.age)))
+      f.sprite.material.opacity = (1 - f.age) ** 1.5
+    }
     let dust = 0,
       chips = 0
     const o = this.scratch

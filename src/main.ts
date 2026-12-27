@@ -3,7 +3,9 @@ import './ui/sector.css'
 import './ui/machinery.css'
 import './ui/start.css'
 import { enterScenario } from './ui/start.ts'
-import { changeTool, instruments, craneInstruments } from './ui/fleet.ts'
+import { changeCraft, changeTool, craftInstruments, craneInstruments, hangar, instruments, TOOLS } from './ui/fleet.ts'
+import { ArsenalView } from './view/arsenal.ts'
+import { attached } from './physics/structure.ts'
 import { TrackMarks } from './view/track-marks.ts'
 import { ExcavatorView } from './view/excavator.ts'
 import source from './geo/vara.geojson?raw'
@@ -13,7 +15,7 @@ import { aerialView } from './view/aerial.ts'
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { GAME as g, DIGGER } from './config.ts'
-import { Simulation } from './physics/simulation.ts'
+import { Simulation, type ToolId } from './physics/simulation.ts'
 import { Operator } from './view/operator.ts'
 import { Machine } from './view/machine.ts'
 import { Building } from './view/building.ts'
@@ -116,6 +118,7 @@ async function start() {
   let settling = { index: -1, steps: 0 }
   const machine = new Machine(scene, site.rig)
   const digger = new ExcavatorView(scene)
+  const arsenal = new ArsenalView(scene)
   const marks = new TrackMarks(scene)
   const effects = new Effects(scene, arts ? 2.6 : 1)
   const audio = new AudioFX()
@@ -134,11 +137,17 @@ async function start() {
     checking = false,
     atSwing = 0
   let moving = true
+  let shade = 0
   /** Trees give way to whichever machine is working. Both stand on site, so both clear their place. */
   let cleared = ''
   function clear(settled = false) {
     if (!scenery) return
-    const at = PLACEMENTS[current], c = sim.crane, e = sim.excavator
+    const at = PLACEMENTS[current], c = sim.crane, e = sim.excavator, a = sim.arsenal
+    if (a.craft && a.y < 9) {
+      scenery.trees.fell(...toComplex(at, a.x, a.z), a.craft.radius * 1.15)
+      return
+    }
+    if (a.craft) return
     const key = [current, c.x.toFixed(1), c.z.toFixed(1), e.x.toFixed(1), e.z.toFixed(1), e.active].join()
     if (key === cleared) return
     cleared = key
@@ -164,6 +173,10 @@ async function start() {
   window.addEventListener('resize', resize)
   function swing() {
     audio.unlock()
+    if (sim.arsenal.active) {
+      sim.arsenal.trigger()
+      return
+    }
     if (sim.excavator.active) {
       if (sim.excavator.scoop()) {
         checking = true
@@ -178,12 +191,16 @@ async function start() {
     }
   }
   function rebuild(index: number) {
-    const digging = sims[index].excavator.active
+    const tool = sims[index].tool
     sims[index].dispose()
     sims[index] = new Simulation(sims[index].site)
-    if (digging) sims[index].selectExcavator(true)
+    sims[index].select(tool)
     buildings[index].sync(sims[index], true)
-    if (index === current) sim = sims[index]
+    if (index === current) {
+      sim = sims[index]
+      lock = -1
+      if (sim.arsenal.active) orbit.select(false, sim.arsenal)
+    }
     if (settling.index === index) settling.index = -1
   }
   function reset() {
@@ -203,7 +220,7 @@ async function start() {
     controls.notify(arts ? `${PLACEMENTS[current].name} · reconstruido` : 'Edificio reconstruido', 1050)
   }
   function help() {
-    if (arts && !sim.excavator.active)
+    if (arts && sim.tool === 'crane')
       el('pauseText').textContent = `Objetivo actual: ${PLACEMENTS[current].name}. Conduce con W/S y A/D; orienta la torreta con Q/E y la bola con I/K. G coloca la grúa y apunta, si el paso está libre. Pulsa N, o elige en el plano, para cambiar de objetivo.`
   }
   function label() {
@@ -214,14 +231,17 @@ async function start() {
   }
   function select(index: number) {
     if (!arts || index === current) return
-    const digging = sim.excavator.active
+    const tool = sim.tool
     sim.crane.halt()
+    sim.arsenal.halt()
     settling = { index: current, steps: 60 * 12 }
     current = index
     site = PLACEMENTS[index].site
     sim = sims[index]
     building = buildings[index]
-    sim.selectExcavator(digging)
+    sim.select(tool)
+    lock = -1
+    if (sim.arsenal.active) orbit.select(false, sim.arsenal)
     centre()
     clear(true)
     orbit.look(site.view)
@@ -238,22 +258,62 @@ async function start() {
     label()
     controls.notify(PLACEMENTS[index].name, 1500)
   }
-  function switchMachine() {
-    const on = !sim.excavator.active
-    sim.selectExcavator(on)
-    orbit.select(on)
-    machine.show(!on)
-    digger.sync(sim.excavator, false)
-    changeTool(on, false)
+  /** Part followed by the sights after pressing G, until the pointer moves. */
+  let lock = -1
+  function changeMachine(tool: ToolId) {
+    showHangar(false)
+    if (tool === sim.tool) return
+    sim.select(tool)
+    const digging = tool === 'excavator', craft = sim.arsenal.craft
+    orbit.select(digging, craft && sim.arsenal)
+    machine.show(tool === 'crane')
+    digger.sync(sim.excavator, !digging)
+    if (craft) changeCraft(craft, false)
+    else {
+      arsenal.sync(sim.arsenal, 0, false)
+      changeTool(digging, false)
+    }
+    lock = -1
     marks.clear()
     help()
-    if (!on) audio.motor(-1, 0)
+    cleared = ''
+    if (tool === 'crane') audio.motor(-1, 0)
     moving = true
     checking = false
     guide.hidden = true
-    controls.notify(on ? 'Excavadora · Espacio para excavar' : 'Grúa · W/S y A/D para conducir', 1700)
+    controls.notify(craft ? `${craft.name} · apunta con el ratón y dispara con Espacio` : digging ? 'Excavadora · Espacio para excavar' : 'Grúa · W/S y A/D para conducir', 2100)
+  }
+  const showHangar = hangar(changeMachine)
+  const reticle = el('reticle'), ray = new T.Raycaster(), spot = new T.Vector2(), world = new T.Vector3()
+  /** Point of the site under the pointer, or the part locked with G. */
+  function sight() {
+    const a = sim.arsenal, craft = a.craft!, p = controls.pointer
+    if (p.moved) {
+      p.moved = false
+      lock = -1
+    }
+    if (lock >= 0 && !attached(sim.structure.parts[lock])) lockNext()
+    if (lock >= 0) a.aim = { ...sim.structure.parts[lock].pos }
+    else {
+      spot.set((p.x / innerWidth) * 2 - 1, 1 - (p.y / innerHeight) * 2)
+      ray.setFromCamera(spot, orbit.camera)
+      a.aim = sim.sight(ray.ray.origin, ray.ray.direction, orbit.inside ? 0 : orbit.camera.position.distanceTo(world.set(a.x, a.y, a.z)) + craft.radius)
+    }
+    world.copy(a.aim as T.Vector3).project(orbit.camera)
+    const x = lock >= 0 ? (world.x + 1) * innerWidth / 2 : p.x, y = lock >= 0 ? (1 - world.y) * innerHeight / 2 : p.y
+    reticle.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`
+    reticle.classList.toggle('ready', a.ready && a.reachable)
+    reticle.classList.toggle('out', !a.reachable)
+    reticle.classList.toggle('locked', lock >= 0)
+  }
+  function lockNext() {
+    lock = sim.nearestTarget()
   }
   function aimNext() {
+    if (sim.arsenal.active) {
+      lockNext()
+      return
+    }
     if (sim.excavator.active) {
       sim.excavator.align()
       checking = false
@@ -267,15 +327,16 @@ async function start() {
   const controls: Controls = new Controls(view, orbit, {
     map: () => { if (!arts) openMap() },
     mapAvailable: !arts,
-    vehicle: switchMachine,
+    vehicle: () => showHangar(undefined, sim.tool),
+    pick: (i) => changeMachine(TOOLS[i]),
+    special: () => { if (sim.arsenal.active) sim.arsenal.trigger(1) },
     objective: () => select((current + 1) % PLACEMENTS.length),
     silence: () => audio.motor(-1, 0),
     camera: () => {
       orbit.changeCamera()
-      if (sim.excavator.active) {
-        changeTool(true, orbit.inside)
-        moving = true
-      }
+      if (sim.excavator.active) changeTool(true, orbit.inside)
+      if (sim.arsenal.craft) changeCraft(sim.arsenal.craft, orbit.inside)
+      moving = true
     },
     swing,
     reset,
@@ -329,7 +390,7 @@ async function start() {
             sim.crane.strikes +
             ' lanzamientos · ' +
             sim.excavator.strikes +
-            ' impactos de cazo',
+            ' impactos de cazo' + (sim.arsenal.count ? ` · ${sim.arsenal.count} disparos` : ''),
           6200,
         )
       lastProgress = p
@@ -337,9 +398,11 @@ async function start() {
     }
     const c = sim.crane,
       e = sim.excavator
-    const timer = e.active ? e.timer : c.timer
-    const duration = e.active ? DIGGER.stroke : site.rig.cooldown
-    if (e.active) instruments(e)
+    const a = sim.arsenal
+    const timer = a.craft ? a.timers[0] : e.active ? e.timer : c.timer
+    const duration = a.craft ? a.craft.weapons[0].cooldown : e.active ? DIGGER.stroke : site.rig.cooldown
+    if (a.craft) craftInstruments(a)
+    else if (e.active) instruments(e)
     else craneInstruments(c)
     if (checking && timer < 0.12) {
       checking = false
@@ -348,8 +411,8 @@ async function start() {
         else if (e.timer > 0) controls.notify('Acércate con W o gira la torreta con Q y E', 1900)
       }
     }
-    hit.toggleAttribute('disabled', c.aiming || timer > 0)
-    hit.classList.toggle('busy', timer > 0)
+    hit.toggleAttribute('disabled', !a.craft && (c.aiming || timer > 0))
+    hit.classList.toggle('busy', timer > 0 && duration > 0.5)
     hit.style.setProperty('--ready', timer > 0 ? 100 * (1 - timer / duration) + '%' : '0%')
     frames++
     time += dt
@@ -384,13 +447,19 @@ async function start() {
     const dt = Math.min(0.09, real),
       drive = controls.drive(),
       e = sim.excavator,
-      digDrive = e.active ? controls.digDrive() : undefined
+      digDrive = e.active ? controls.digDrive() : undefined,
+      pilot = sim.arsenal.active ? controls.pilot() : undefined
+    if (pilot) sight()
     lag = Math.min(lag + dt * (controls.slow ? g.slow : 1), g.maxSteps * g.step)
     let steps = 0
     while (lag >= g.step) {
-      if (controls.hit && (e.active ? e.timer : sim.crane.timer) === 0) swing()
-      sim.step(drive, digDrive)
-      if (e.active) marks.step(e)
+      if (controls.hit && !pilot && (e.active ? e.timer : sim.crane.timer) === 0) swing()
+      sim.step(drive, digDrive, pilot)
+      for (const w of sim.arsenal.fired) audio.fire(w)
+      if (pilot) {
+        const id = sim.arsenal.craft!.id
+        if (id === 'tank' || id === 'turret') marks.step(sim.arsenal, 0.9)
+      } else if (e.active) marks.step(e)
       else marks.step(sim.crane, site.rig.chassis)
       for (const e of sim.drain()) {
         effects.emit(e)
@@ -411,7 +480,12 @@ async function start() {
       }
     }
     if (steps > 0 || moving) {
-      if (e.active) {
+      if (pilot) {
+        const a = sim.arsenal
+        arsenal.sync(a, steps * g.step, orbit.inside)
+        const load = Math.min(1, Math.abs(a.speed) / a.craft!.speed + Math.abs(a.angular) * 0.4)
+        audio.motor(a.craft!.mode === 'ground' ? load : 0.55 + load * 0.45, a.craft!.mode === 'ground' ? 0 : 0.35)
+      } else if (e.active) {
         digger.sync(e, orbit.inside)
         audio.motor(
           Math.min(
@@ -429,9 +503,11 @@ async function start() {
       const speed = sim.crane.ball.linvel()
       if (
         moving ||
+        // War machines never rest: their shadow follows a few times a second, not at every frame.
+        (pilot && shade++ % 5 === 0) ||
         (e.active && (e.toolSpeed > 0 || e.angular !== 0 || e.speed !== 0)) ||
         sim.crane.speed !== 0 || sim.crane.angular !== 0 ||
-        sim.contacts ||
+        (sim.contacts && !pilot) ||
         drive.turn ||
         drive.lift ||
         sim.crane.aiming ||
@@ -444,7 +520,11 @@ async function start() {
       moving = false
     }
     if (drive.lift || drive.turn || drive.throttle || drive.steer) guide.hidden = true
-    aim.textContent = e.active
+    const a = sim.arsenal
+    aim.textContent = pilot
+      ? a.blocked ? (a.craft!.mode === 'jet' ? 'Límite de la zona · virando' : 'Paso bloqueado')
+        : !a.reachable && !orbit.inside ? 'Fuera del arco de tiro · gira o aléjate' : ''
+      : e.active
       ? e.blocked
         ? 'Paso bloqueado'
         : e.aligning
@@ -465,11 +545,11 @@ async function start() {
             Math.round((sim.crane.angle * 180) / Math.PI) +
             '°'
           : ''
-    if (followSun(e.active ? e.x - 10 : sim.crane.x - site.rig.machineX - (arts ? 20 : 0), e.active ? e.z : sim.crane.z))
+    if (pilot ? followSun(a.x - (arts ? 20 : 4), a.z) : followSun(e.active ? e.x - 10 : sim.crane.x - site.rig.machineX - (arts ? 20 : 0), e.active ? e.z : sim.crane.z))
       renderer.shadowMap.needsUpdate = true
     clear()
     scenery?.flow(dt)
-    if (scenery?.trees.update(dt)) renderer.shadowMap.needsUpdate = true
+    if (scenery?.trees.update(dt) && !pilot) renderer.shadowMap.needsUpdate = true
     orbit.update(dt, effects.shake, e, sim.standingEdge, sim.crane)
     renderer.render(scene, orbit.camera)
     readout(real)

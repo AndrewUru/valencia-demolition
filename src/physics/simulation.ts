@@ -5,8 +5,10 @@ import { Crane, type Drive } from './crane.ts'
 import { VARA, type Site } from '../mission/site.ts'
 import { Structure, attached, type Part } from './structure.ts'
 import { materials, type Substance } from './materials.ts'
+import { Arsenal, type CraftId, type Field, type Pilot } from './arsenal.ts'
 
-export type Burst = { at: Point; material: Substance; power: number; hit: boolean }
+export type Burst = { at: Point; material: Substance; power: number; hit: boolean; blast?: { size: number; color: number } }
+export type ToolId = 'crane' | 'excavator' | CraftId
 export type Chip = { body: R.RigidBody; size: Point; material: Substance }
 const rest: Drive = { turn: 0, lift: 0, pull: false }
 export class Simulation {
@@ -19,6 +21,12 @@ export class Simulation {
   private lastHit: Point = { x: 0, y: 0, z: 0 }
   crane: Crane
   excavator: Excavator
+  arsenal: Arsenal
+  tool: ToolId = 'crane'
+  /** Horizontal direction in which the last impact pushes. The crane works towards -x. */
+  private push = { x: -1, z: 0 }
+  private awake = 0
+  private ticks = 0
   structure: Structure
   bodies: (R.RigidBody | null)[] = []
   chips: Chip[] = []
@@ -45,6 +53,7 @@ export class Simulation {
       zMin: site.area.zMin - 10, zMax: site.area.zMax + 10,
     })
     this.excavator = new Excavator(w, site.area, site.digger)
+    this.arsenal = new Arsenal(site, this.field, Math.max(...this.structure.parts.map((p) => p.pos.x + p.size.x / 2)))
     for (const p of this.structure.parts) {
       const { x, y, z } = p.pos,
         s = p.size
@@ -64,10 +73,96 @@ export class Simulation {
   }
 
   selectExcavator(on: boolean) {
-    if (this.excavator.active === on) return
-    this.crane.enable(!on)
-    this.excavator.enable(on)
+    this.select(on ? 'excavator' : 'crane')
+  }
+  /** Only the machine in use has colliders in the world. */
+  select(tool: ToolId) {
+    if (tool === this.tool) return
+    if (this.tool === 'crane' || tool === 'crane') this.crane.enable(tool === 'crane')
+    if (this.tool === 'excavator' || tool === 'excavator') this.excavator.enable(tool === 'excavator')
+    this.arsenal.select(tool === 'crane' || tool === 'excavator' ? undefined : tool)
+    this.tool = tool
     this.hitDelay = 0
+  }
+
+  private field: Field = {
+    ray: (from, dir, max) => {
+      const hit = this.world.castRay(new R.Ray(from, dir), max, true)
+      if (!hit) return
+      const id = this.ids.get(hit.collider.handle)
+      return { distance: hit.timeOfImpact, part: id !== undefined && attached(this.structure.parts[id]) ? id : undefined }
+    },
+    touch: (at, radius) => {
+      let id: number | undefined
+      this.world.intersectionsWithShape(at, { x: 0, y: 0, z: 0, w: 1 }, new R.Ball(radius), (c) => {
+        const part = this.ids.get(c.handle)
+        if (part === undefined || !attached(this.structure.parts[part])) return true
+        id = part
+        return false
+      }, R.QueryFilterFlags.ONLY_FIXED)
+      return id
+    },
+    height: (x, z, from) => {
+      const hit = this.world.castRay(new R.Ray({ x, y: from, z }, { x: 0, y: -1, z: 0 }), from, true)
+      // Inside a piece of rubble there is no surface to stand on: stay at the present height.
+      return !hit ? 0 : hit.timeOfImpact === 0 ? from - 2.6 : Math.max(0, from - hit.timeOfImpact)
+    },
+    explode: (at, dir, weapon, part) => {
+      const flat = Math.hypot(dir.x, dir.z), radius = weapon.radius * this.site.shock
+      this.lastHit = { ...at }
+      this.push = flat > 0.2 ? { x: dir.x / flat, z: dir.z / flat } : { x: -1, z: 0 }
+      this.contacts++
+      this.structure.impact(part ?? -1, at, weapon.energy, radius)
+      const quiet = weapon.kind === 'round' || weapon.kind === 'beam' || weapon.kind === 'ram'
+      this.bursts.push({
+        at: this.lastHit, material: part === undefined ? 'concrete' : this.structure.parts[part].material,
+        power: quiet ? 0.5 : 1, hit: !quiet,
+        blast: weapon.kind === 'beam' || weapon.kind === 'ram' ? undefined : { size: radius * Math.min(1, 0.3 + weapon.energy * 0.12), color: weapon.color },
+      })
+      if (!quiet) this.shove(at, radius * 1.1, weapon.energy)
+    },
+    lift: (from, to, radius, dt) => {
+      const x = to.x - from.x, y = to.y - from.y, z = to.z - from.z, l2 = x * x + y * y + z * z || 1
+      this.debris((b) => {
+        const p = b.translation()
+        const t = clamp(((p.x - from.x) * x + (p.y - from.y) * y + (p.z - from.z) * z) / l2, 0, 1)
+        const dx = from.x + x * t - p.x, dy = from.y + y * t - p.y, dz = from.z + z * t - p.z
+        if (Math.hypot(dx, dy, dz) > radius || t < 0.12) return
+        const v = b.linvel(), k = Math.min(1, dt * 4)
+        // Drawn towards the axis of the beam and up to the hull, where it lets go.
+        b.setLinvel({ x: v.x + (dx * 0.8 - v.x) * k, y: v.y + (13 - v.y) * k, z: v.z + (dz * 0.8 - v.z) * k }, true)
+      })
+    },
+  }
+  /** First thing seen along a line, skipping what lies in front of the machine. */
+  sight(from: Point, dir: Point, skip = 0): Point {
+    const at = (d: number) => ({ x: from.x + dir.x * d, y: from.y + dir.y * d, z: from.z + dir.z * d })
+    return at(skip + (this.field.ray(at(skip), dir, 700)?.distance ?? 400))
+  }
+  /** Standing part that suits the machine best: near, ahead and, if possible, holding up others. */
+  nearestTarget() {
+    const a = this.arsenal, fx = -Math.cos(a.heading), fz = Math.sin(a.heading)
+    let best = -1, score = Infinity
+    for (const p of this.structure.parts) {
+      if (!attached(p)) continue
+      const x = p.pos.x - a.x, z = p.pos.z - a.z, d = Math.hypot(x, z) || 1
+      const s = d * (1.7 - (x * fx + z * fz) / d) * (p.needed ? 1.5 : 1)
+      if (s < score) { score = s; best = p.id }
+    }
+    return best
+  }
+  private debris(visit: (b: R.RigidBody) => void) {
+    for (const b of this.bodies) if (b?.isDynamic()) visit(b)
+    for (const c of this.chips) visit(c.body)
+  }
+  /** Explosions also throw what has already fallen. */
+  private shove(at: Point, radius: number, energy: number) {
+    this.debris((b) => {
+      const p = b.translation(), x = p.x - at.x, y = p.y - at.y + 1.5, z = p.z - at.z, d = Math.hypot(x, y, z)
+      if (d > radius) return
+      const k = (1 - d / radius) * (3 + energy * 2.4) / Math.max(1, d), v = b.linvel()
+      b.setLinvel({ x: v.x + x * k, y: Math.min(14, v.y + Math.abs(y) * k + energy), z: v.z + z * k }, true)
+    })
   }
 
   /** Front of the standing structure in the strip the crane needs to work in. */
@@ -119,7 +214,10 @@ export class Simulation {
     const d = Math.hypot(p.pos.x - this.lastHit.x, p.pos.y - this.lastHit.y, p.pos.z - this.lastHit.z)
     const power = clamp(1 - d / 6, 0.14, 1)
     this.bursts.push({ at: p.pos, material: p.material, power, hit: false })
-    if (p.material === 'glass' || (p.material === 'brick' && power > 0.4 && this.fragment(p))) {
+    // Explosives bring down far more than the crane. Past the budget, small pieces turn to dust.
+    const dusted = this.arsenal.active && this.awake > g.maxAwake && Math.max(p.size.x, p.size.y, p.size.z) < 14
+    if (dusted) this.bursts.push({ at: p.pos, material: p.material, power: 1, hit: false })
+    if (dusted || p.material === 'glass' || (p.material === 'brick' && power > 0.4 && this.fragment(p))) {
       this.ids.delete(b.collider(0).handle)
       this.world.removeRigidBody(b)
       this.bodies[p.id] = null
@@ -134,8 +232,10 @@ export class Simulation {
     if (p.solid) b.setLinearDamping(0.35)
     const rnd = this.rand
     const foot = p.kind === 'column' && p.level === 0
+    const f = this.push
+    const along = power * (2 + rnd() * 4), up = power * (rnd() * 2 + 0.5), across = (rnd() - 0.5) * (power * 5 + 1)
     b.setLinvel(
-      { x: -power * (2 + rnd() * 4), y: power * (rnd() * 2 + 0.5), z: (rnd() - 0.5) * (power * 5 + 1) },
+      { x: along * f.x - across * f.z, y: up, z: along * f.z - across * f.x },
       true,
     )
     b.setAngvel(
@@ -156,6 +256,7 @@ export class Simulation {
       z: near(ball.z, p.pos.z, p.size.z),
     }
     const tool = this.excavator.active
+    this.push = { x: -1, z: 0 }
     this.hitDelay = tool ? DIGGER.cooldown : 0.13
     this.contacts++
     this.structure.impact(
@@ -271,10 +372,17 @@ export class Simulation {
     }
   }
 
-  step(input: Drive = rest, digInput: DigDrive = neutral) {
+  step(input: Drive = rest, digInput: DigDrive = neutral, pilot?: Pilot) {
     this.hitDelay -= g.step
     const digging = this.excavator.active
     if (digging) this.excavator.step(digInput, this.structure.parts)
+    else if (this.arsenal.active) {
+      this.arsenal.step(pilot, !!pilot)
+      if (this.ticks++ % 12 === 0) {
+        this.awake = 0
+        this.debris((b) => { if (!b.isSleeping()) this.awake++ })
+      }
+    }
     else this.crane.step(input, this.laneEdge)
     const ball = this.crane.ball,
       handle = ball.collider(0).handle
@@ -286,7 +394,7 @@ export class Simulation {
       if (started) events.push([a, b])
     })
     for (const [a, b] of events) {
-      if (!digging && (a === handle || b === handle)) {
+      if (this.tool === 'crane' && (a === handle || b === handle)) {
         const id = this.ids.get(a === handle ? b : a)
         const direction = this.crane.attackDirection
         if (id === undefined || this.hitDelay > 0 || speed < 3.25 || v.x * direction.x + v.z * direction.z < 0.8) continue
@@ -311,7 +419,7 @@ export class Simulation {
     const before = this.structure.detached
     this.structure.tick(g.step, (p) => this.release(p))
     // Lift the ball out of the pile at completion, without teleporting it.
-    if (!digging && before < this.structure.parts.length && this.structure.progress === 100)
+    if (this.tool === 'crane' && before < this.structure.parts.length && this.structure.progress === 100)
       this.crane.aimAt(this.crane.rig.top - 8.5, this.crane.z, 0, false)
   }
   drain() {

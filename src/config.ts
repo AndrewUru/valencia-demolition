@@ -23,6 +23,7 @@ export const GAME = {
   shock: 4.65,
   gravity: 13.5,
   maxChips: 68,
+  maxAwake: 110,
   maxParticles: 440,
 } as const
 export type Point = { x: number; y: number; z: number }

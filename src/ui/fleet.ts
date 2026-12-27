@@ -1,19 +1,55 @@
 import { icon } from './icons.ts'
 import type { Crane } from '../physics/crane.ts'
 import type { Excavator } from '../physics/excavator.ts'
+import { CRAFTS, CRAFT_IDS, type Arsenal, type Craft } from '../physics/arsenal.ts'
+import type { ToolId } from '../physics/simulation.ts'
+
+export const TOOLS: ToolId[] = ['crane', 'excavator', ...CRAFT_IDS]
+const about = (id: ToolId) =>
+  id === 'crane' ? { name: 'Grúa', about: 'Bola de demolición con ayuda de puntería.' }
+    : id === 'excavator' ? { name: 'Excavadora', about: 'Cazo y brazo articulado, de cerca.' } : CRAFTS[id]
+/** Panel with every machine. Returns a function that opens, closes or toggles it. */
+export function hangar(pick: (id: ToolId) => void) {
+  const panel = node('hangar')
+  const toggle = (open = panel.hidden, active?: ToolId) => {
+    panel.hidden = !open
+    node('vehicle').setAttribute('aria-expanded', String(open))
+    if (active) panel.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(TOOLS[i] === active)))
+  }
+  TOOLS.forEach((id, i) => {
+    const { name, about: text } = about(id), b = document.createElement('button')
+    b.innerHTML = `<i>${icon(id)}</i><b>${name}</b><kbd>${(i + 1) % 10}</kbd><small>${text}</small>`
+    b.onclick = () => {
+      toggle(false)
+      b.blur()
+      pick(id)
+    }
+    panel.append(b)
+  })
+  return toggle
+}
 
 const node = (id: string) => document.getElementById(id)!
 export function changeTool(active: boolean, inside: boolean) {
   node('hud').classList.toggle('digging', active)
-  node('vehicleIcon').innerHTML = icon(active ? 'crane' : 'excavator')
-  node('vehicleName').textContent = active ? 'Grúa' : 'Excavadora'
-  node('vehicle').title = active ? 'Cambiar a la grúa (V)' : 'Cambiar a la excavadora (V)'
+  node('hud').classList.remove('combat', 'airborne', 'hovering')
+  node('special').hidden = node('reticle').hidden = node('craftHelp').hidden = true
+  node('speedLabel').textContent = 'ORUGAS'
+  node('headingLabel').textContent = 'TORRETA'
+  node('slewLabel').textContent = 'Torreta'
+  node('vehicleIcon').innerHTML = icon(active ? 'excavator' : 'crane')
+  node('vehicleName').textContent = active ? 'Excavadora' : 'Grúa'
   node('align').hidden = false
   node('alignName').textContent = active ? 'Alinear' : 'Apuntar'
   node('align').title = active ? 'Alinear la torreta y recoger el brazo (G)' : 'Colocar la grúa y apuntar (G)'
   node('heightLabel').textContent = active ? 'CAZO' : 'BOLA'
   node('boomLabel').textContent = active ? 'Pluma' : 'Cable'
   node('hydraulics').setAttribute('aria-label', active ? 'Mandos de excavadora' : 'Mandos de grúa')
+  for (const [key, side] of [['KeyQ', 'izquierda'], ['KeyE', 'derecha']]) {
+    const button = document.querySelector<HTMLElement>(`#hydraulics [data-key=${key}]`)!
+    button.setAttribute('aria-label', `Girar torreta a la ${side}`)
+    button.title = `Girar torreta a la ${side} (${key.slice(-1)})`
+  }
   for (const [key, verb] of [['KeyI', 'Subir'], ['KeyK', 'Bajar']]) {
     const button = document.querySelector<HTMLElement>(`#hydraulics [data-key=${key}]`)!
     const label = `${verb} ${active ? 'pluma' : 'bola'}`
@@ -60,4 +96,49 @@ export function craneInstruments(c: Crane) {
   put('gear', c.blocked ? 'LÍMITE' : c.aiming ? 'GUÍA' : c.speed < -0.01 ? 'R' : c.speed > 0.01 ? 'D' : 'N')
   put('heading', (angle === 0 ? '' : angle > 0 ? '← ' : '→ ') + Math.abs(angle) + '°')
   put('bucketHeight', Math.max(0, c.ball.translation().y - c.rig.radius).toFixed(1) + ' m')
+}
+
+export function changeCraft(c: Craft, inside: boolean) {
+  changeTool(false, inside)
+  const air = c.mode !== 'ground', hover = c.mode === 'hover'
+  node('hud').classList.add('combat')
+  node('hud').classList.toggle('airborne', air)
+  node('hud').classList.toggle('hovering', hover)
+  for (const e of document.querySelectorAll<HTMLElement>('#craftHelp .airborne')) e.hidden = !air
+  for (const e of document.querySelectorAll<HTMLElement>('#craftHelp .hovering')) e.hidden = !hover
+  node('vehicleIcon').innerHTML = icon(c.id)
+  node('vehicleName').textContent = c.name
+  node('alignName').textContent = 'Fijar blanco'
+  node('align').title = 'Apuntar a la pieza en pie más cercana (G)'
+  node('camera').hidden = false
+  node('speedLabel').textContent = 'VELOCIDAD'
+  node('headingLabel').textContent = air ? 'ALTURA' : 'TORRETA'
+  node('heightLabel').textContent = 'ESPECIAL'
+  node('slewLabel').textContent = 'Lateral'
+  node('boomLabel').textContent = 'Altura'
+  for (const [key, label] of [['KeyI', 'Subir'], ['KeyK', 'Bajar'], ['KeyQ', 'Ir a la izquierda'], ['KeyE', 'Ir a la derecha']]) {
+    const button = document.querySelector<HTMLElement>(`#hydraulics [data-key=${key}]`)!
+    button.setAttribute('aria-label', label)
+    button.title = `${label} (${key.slice(-1)})`
+  }
+  node('hydraulics').setAttribute('aria-label', 'Mandos de ' + c.name)
+  node('hitIcon').innerHTML = icon('crosshair')
+  node('hitLabel').textContent = c.weapons[0].name.toUpperCase()
+  node('hit').title = `${c.weapons[0].name} (Espacio)`
+  node('special').hidden = node('reticle').hidden = node('craftHelp').hidden = false
+  node('specialLabel').textContent = c.weapons[1].name
+  node('special').title = `${c.weapons[1].name} (F)`
+  node('view').setAttribute('aria-label', `${c.name}. Mueve el ratón para apuntar, arrastra para mirar y pulsa Espacio para disparar.`)
+  node('craneHelp').hidden = node('digHelp').hidden = true
+  node('pauseText').textContent = `${c.name}. ${c.about} Apunta con el ratón; Espacio dispara y F usa el arma especial. G fija la pieza en pie más cercana.`
+}
+export function craftInstruments(a: Arsenal) {
+  const c = a.craft!, put = (id: string, s: string) => { if (node(id).textContent !== s) node(id).textContent = s }
+  const angle = Math.round((a.yaw * 180) / Math.PI), wait = a.timers[1], w = c.weapons[1]
+  put('kmh', (Math.hypot(a.speed, a.side) * 3.6).toFixed(0))
+  put('gear', a.blocked ? 'LÍMITE' : a.speed < -0.05 ? 'R' : a.speed > 0.05 ? 'D' : 'N')
+  put('heading', c.mode === 'ground' ? (angle === 0 ? '' : angle > 0 ? '← ' : '→ ') + Math.abs(angle) + '°' : a.altitude.toFixed(0) + ' m')
+  put('bucketHeight', wait > 0 ? wait.toFixed(1) + ' s' : 'Lista')
+  node('special').classList.toggle('busy', wait > 0)
+  node('special').style.setProperty('--ready', 100 * (1 - wait / w.cooldown) + '%')
 }

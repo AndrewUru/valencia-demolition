@@ -177,7 +177,8 @@ export class Structure {
     }
   }
   impact(id: number, point: Point, energy: number, shock = this.shock) {
-    if (!attached(this.parts[id])) return
+    // Explosions may go off on the ground or on rubble, without a part of their own.
+    if (id >= 0 && !attached(this.parts[id])) return
     for (const p of this.parts) {
       if (!attached(p)) continue
       const dx = Math.max(0, Math.abs(p.pos.x - point.x) - p.size.x * 0.5)

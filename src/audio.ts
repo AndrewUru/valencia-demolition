@@ -1,4 +1,5 @@
 import type { Burst } from './physics/simulation.ts'
+import type { Weapon } from './physics/arsenal.ts'
 
 export class AudioFX {
   enabled = true
@@ -102,6 +103,19 @@ export class AudioFX {
   swing() {
     this.play(326, 0.55, 0.09)
     this.play(1200, 0.32, 0.073, true)
+  }
+  private lastShot = 0
+  fire({ kind, energy }: Weapon) {
+    const t = this.ctx?.currentTime ?? 0, quick = kind === 'round' || kind === 'beam'
+    if (quick && t - this.lastShot < 0.075) return
+    this.lastShot = t
+    if (kind === 'shell') { this.play(92, 0.7, 0.42); this.play(300, 0.5, 0.5, true) }
+    else if (kind === 'round') this.play(620, 0.09, 0.2, true)
+    else if (kind === 'rocket') this.play(900, 0.6, 0.2, true)
+    else if (kind === 'bolt') { this.play(energy > 3 ? 520 : 1500, energy > 3 ? 0.7 : 0.2, 0.12); this.play(energy > 3 ? 260 : 2100, 0.16, 0.05) }
+    else if (kind === 'bomb') this.play(1100, 0.8, 0.05)
+    else if (kind === 'beam') this.play(230, 0.2, 0.06)
+    else { this.play(180, 1.2, 0.35); this.play(1400, 0.9, 0.07) }
   }
   impact(e: Burst) {
     const t = this.ctx?.currentTime ?? 0

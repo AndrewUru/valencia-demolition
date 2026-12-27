@@ -2,14 +2,20 @@ import * as T from 'three'
 import { clamp } from '../config.ts'
 import { localPoint, type Excavator } from '../physics/excavator.ts'
 import { Orbit } from './orbit.ts'
+import { Chase } from './chase.ts'
+import type { Arsenal } from '../physics/arsenal.ts'
 import type { Site } from '../mission/site.ts'
 
 export class Operator {
   private crane: Orbit
   private site?: Site['view']
+  private chase: Chase
+  /** War machine at the controls, if any. */
+  private pilot?: Arsenal
   constructor(site?: Site['view']) {
     this.site = site
     this.crane = new Orbit(site)
+    this.chase = new Chase(site ? 1800 : 500)
     if (site)
       for (const camera of [this.exterior, this.cabin]) {
         camera.near = 0.12
@@ -29,10 +35,12 @@ export class Operator {
   digging = false
   inside = false
   get camera() {
+    if (this.pilot) return this.chase.camera
     return !this.digging ? this.crane.camera : this.inside ? this.cabin : this.exterior
   }
   fit(w: number, h: number) {
     this.crane.fit(w, h)
+    this.chase.fit(w, h)
     const a = w / h
     this.cabin.aspect = this.exterior.aspect = a
     this.exterior.fov = (2 * Math.atan(Math.max(0.441, 0.395 / a)) * 180) / Math.PI
@@ -47,12 +55,20 @@ export class Operator {
     this.crane.look(site)
     this.home()
   }
-  select(on: boolean) {
+  select(on: boolean, pilot?: Arsenal) {
+    this.pilot = pilot
+    this.chase.inside = false
+    this.chase.home()
     this.digging = on
     this.inside = false
     this.snap = true
   }
   changeCamera() {
+    if (this.pilot) {
+      this.inside = this.chase.inside = !this.inside
+      this.chase.home()
+      return
+    }
     if (!this.digging) {
       this.home()
       return
@@ -69,9 +85,11 @@ export class Operator {
     this.glance = 0
     this.tilt = -0.314
     this.crane.home()
+    this.chase.home()
     this.snap = true
   }
   rotate(x: number, y: number) {
+    if (this.pilot) return this.chase.rotate(x, y)
     if (!this.digging) return this.crane.rotate(x, y)
     if (this.inside) {
       this.glance = clamp(this.glance - x * 0.004, -1, 1)
@@ -82,10 +100,12 @@ export class Operator {
     }
   }
   dolly(delta: number) {
+    if (this.pilot) return this.chase.dolly(delta)
     if (!this.digging) this.crane.dolly(delta)
     else if (!this.inside) this.zoom = clamp(this.zoom * Math.exp(delta * 0.001), 0.64, 1.64)
   }
   update(dt: number, shake: number, e: Excavator, edge = 0, crane?: { x: number; z: number; yaw?: number }) {
+    if (this.pilot) return this.chase.update(dt, shake, this.pilot)
     if (crane) this.crane.follow(crane)
     if (!this.digging) return this.crane.update(dt, shake)
     const eye = this.camera

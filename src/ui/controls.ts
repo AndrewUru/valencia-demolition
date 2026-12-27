@@ -1,6 +1,7 @@
 import type { Operator } from '../view/operator.ts'
 import type { DigDrive } from '../physics/excavator.ts'
 import type { Drive } from '../physics/crane.ts'
+import type { Pilot } from '../physics/arsenal.ts'
 import { icon, renderIcons } from './icons.ts'
 
 export const el = (id: string) => document.getElementById(id)!
@@ -16,6 +17,8 @@ export class Controls {
   paused = false
   slow = false
   hit = false
+  /** Pointer over the scene, in CSS pixels, and whether it has moved since it was last read. */
+  pointer = { x: innerWidth / 2, y: innerHeight * 0.42, moved: false }
   constructor(
     view: HTMLCanvasElement,
     orbit: Operator,
@@ -28,6 +31,9 @@ export class Controls {
       map: () => void
       mapAvailable?: boolean
       vehicle: () => void
+      /** Number keys choose a machine directly. */
+      pick?: (index: number) => void
+      special?: () => void
       objective?: () => void
       camera: () => void
       silence: () => void
@@ -120,9 +126,14 @@ export class Controls {
       if (this.paused) return
       actions.unlock()
       this.keys.add(e.code)
+      const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code)
+      if (digit) actions.pick?.((Number(digit[1]) + 9) % 10)
       switch (e.code) {
         case 'Space':
           actions.swing()
+          break
+        case 'KeyF':
+          actions.special?.()
           break
         case 'KeyH':
           el('hud').hidden = !el('hud').hidden
@@ -193,14 +204,17 @@ export class Controls {
       if (this.paused) return
       actions.unlock()
       view.setPointerCapture(e.pointerId)
+      this.point(e)
       if (e.button === 2) {
         this.pulling = true
+        actions.special?.()
         return
       }
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       this.drag = this.pointers.size > 1 ? 10 : 0
     }
     view.onpointermove = (e) => {
+      this.point(e)
       const prev = this.pointers.get(e.pointerId)
       if (!prev || this.paused) return
       const x = e.clientX,
@@ -249,6 +263,14 @@ export class Controls {
       for (const node of this.pads.values()) if (node.dataset.key === code) return 1
     }
     return 0
+  }
+  private point(e: PointerEvent) {
+    if (Math.hypot(e.clientX - this.pointer.x, e.clientY - this.pointer.y) < 2) return
+    this.pointer = { x: e.clientX, y: e.clientY, moved: true }
+  }
+  pilot(): Pilot {
+    const { throttle, steer, slew, boom } = this.digDrive()
+    return { throttle, steer, strafe: slew, lift: boom, fire: !!this.held('Space'), special: this.pulling || !!this.held('KeyF') }
   }
   digDrive(): DigDrive {
     return {

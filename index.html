@@ -12,7 +12,7 @@
     <div class="start-content">
       <p class="start-brand">VALÈNCIA <em>DEMOLITION</em></p>
       <h1 id="startTitle">Elige tu escenario.</h1>
-      <p class="start-intro">Dos zonas de trabajo. Una grúa, una excavadora y todo por derribar.</p>
+      <p class="start-intro">Dos zonas de trabajo. Diez máquinas, de la grúa al platillo volante, y todo por derribar.</p>
       <div class="scenario-grid">
         <a class="scenario-card" href="?mission=vara">
           <div class="scenario-drawing" aria-hidden="true">
@@ -47,7 +47,7 @@
         <h1><svg viewBox="0 0 54 42" aria-hidden="true"><path fill="currentColor" d="M1 39 15 3h10L11 39zm15 0L30 3h10L26 39zm15 0L45 3h9L40 39Z"/></svg><span>VALÈNCIA <em>DEMOLITION</em></span></h1>
         <div class="location"><i data-icon="pin"></i> VARA DE QUART <span></span> ZONA INDUSTRIAL</div>
         <div class="fleet">
-          <button id="vehicle" title="Cambiar a la excavadora (V)"><i id="vehicleIcon" data-icon="excavator"></i><span id="vehicleName">Excavadora</span><kbd>V</kbd></button>
+          <button id="vehicle" title="Elegir máquina (V)" aria-haspopup="true" aria-expanded="false" aria-controls="hangar"><i id="vehicleIcon" data-icon="crane"></i><span id="vehicleName">Grúa</span><kbd>V</kbd></button>
           <button id="objective" hidden title="Cambiar de objetivo (N)"><i data-icon="pin"></i><span id="objectiveName"></span><kbd>N</kbd></button>
           <button id="align" title="Colocar la grúa y apuntar (G)"><i data-icon="crosshair"></i><span id="alignName">Apuntar</span><kbd>G</kbd></button>
           <button id="camera" hidden title="Cámara de cabina (C)"><i data-icon="camera"></i><span id="cameraName">Cabina</span><kbd>C</kbd></button>
@@ -62,10 +62,12 @@
       </nav>
     </header>
     <div id="telemetry">
-      <div><small>ORUGAS</small><span><b id="gear">N</b> <strong id="kmh">0.0</strong> km/h</span></div>
-      <div><small>TORRETA</small><strong id="heading">0°</strong></div>
+      <div><small id="speedLabel">ORUGAS</small><span><b id="gear">N</b> <strong id="kmh">0.0</strong> km/h</span></div>
+      <div><small id="headingLabel">TORRETA</small><strong id="heading">0°</strong></div>
       <div><small id="heightLabel">BOLA</small><strong id="bucketHeight">0.8 m</strong></div>
     </div>
+    <section id="hangar" hidden aria-label="Hangar: elige máquina"></section>
+    <div id="reticle" hidden aria-hidden="true"><i></i></div>
     <output id="message" aria-live="polite"></output>
     <div id="bottom">
       <section id="progress" aria-label="Progreso de demolición">
@@ -77,6 +79,7 @@
         <div id="aim"></div>
         <button id="guide" title="Apuntar al siguiente tramo (G)" hidden><i data-icon="crosshair"></i>Apuntar a otro tramo <kbd>G</kbd></button>
         <button id="hit" title="Golpear con la bola (Espacio)"><i id="hitIcon" data-icon="ball"></i><span id="hitLabel">GOLPEAR</span><kbd>ESPACIO</kbd></button>
+        <button id="special" hidden title="Arma especial (F)"><i data-icon="blast"></i><span id="specialLabel"></span><kbd>F</kbd></button>
       </div>
       <div id="tools">
         <button id="slow" aria-label="Cámara lenta" aria-pressed="false" title="Alternar cámara lenta (T)"><i data-icon="slow"></i><span>Cámara lenta</span><kbd>T</kbd></button>
@@ -91,8 +94,8 @@
     <div id="hydraulics" role="group" aria-label="Mandos de grúa">
       <div><span>Marcha</span><button data-key="KeyW" aria-label="Avanzar" title="Avanzar (W)"><b>W</b><i>↑</i></button><button data-key="KeyS" aria-label="Retroceder" title="Retroceder (S)"><b>S</b><i>↓</i></button></div>
       <div><span>Dirección</span><button data-key="KeyA" aria-label="Girar a la izquierda" title="Girar a la izquierda (A)"><b>A</b><i>←</i></button><button data-key="KeyD" aria-label="Girar a la derecha" title="Girar a la derecha (D)"><b>D</b><i>→</i></button></div>
-      <div><span>Torreta</span><button data-key="KeyQ" aria-label="Girar torreta a la izquierda" title="Girar torreta a la izquierda (Q)"><b>Q</b><i>↶</i></button><button data-key="KeyE" aria-label="Girar torreta a la derecha" title="Girar torreta a la derecha (E)"><b>E</b><i>↷</i></button></div>
-      <div><span id="boomLabel">Cable</span><button data-key="KeyI" aria-label="Subir bola" title="Subir bola (I)"><b>I</b><i>↑</i></button><button data-key="KeyK" aria-label="Bajar bola" title="Bajar bola (K)"><b>K</b><i>↓</i></button></div>
+      <div class="lateral"><span id="slewLabel">Torreta</span><button data-key="KeyQ" aria-label="Girar torreta a la izquierda" title="Girar torreta a la izquierda (Q)"><b>Q</b><i>↶</i></button><button data-key="KeyE" aria-label="Girar torreta a la derecha" title="Girar torreta a la derecha (E)"><b>E</b><i>↷</i></button></div>
+      <div class="vertical"><span id="boomLabel">Cable</span><button data-key="KeyI" aria-label="Subir bola" title="Subir bola (I)"><b>I</b><i>↑</i></button><button data-key="KeyK" aria-label="Bajar bola" title="Bajar bola (K)"><b>K</b><i>↓</i></button></div>
       <div class="excavator-only"><span>Brazo</span><button data-key="KeyJ" aria-label="Recoger brazo" title="Recoger brazo (J)"><b>J</b><i>−</i></button><button data-key="KeyL" aria-label="Extender brazo" title="Extender brazo (L)"><b>L</b><i>+</i></button></div>
       <div class="excavator-only"><span>Cazo</span><button data-key="KeyU" aria-label="Cerrar cazo" title="Cerrar cazo (U)"><b>U</b><i>↶</i></button><button data-key="KeyO" aria-label="Abrir cazo" title="Abrir cazo (O)"><b>O</b><i>↷</i></button></div>
     </div>
@@ -133,8 +136,19 @@
       <dt>Alinear y recoger</dt><dd>G</dd>
       <dt>Cabina / exterior</dt><dd>C</dd>
     </dl>
+    <dl id="craftHelp" hidden>
+      <dt>Apuntar</dt><dd>Mover el ratón</dd>
+      <dt>Disparar</dt><dd>Clic o Espacio</dd>
+      <dt>Arma especial</dt><dd>F / botón derecho</dd>
+      <dt>Avanzar / retroceder</dt><dd>W / S</dd>
+      <dt>Girar</dt><dd>A / D</dd>
+      <dt class="airborne">Subir / bajar</dt><dd class="airborne">I / K</dd>
+      <dt class="hovering">Desplazarse de lado</dt><dd class="hovering">Q / E</dd>
+      <dt>Fijar un blanco</dt><dd>G</dd>
+      <dt>Cabina / exterior</dt><dd>C</dd>
+    </dl>
     <dl>
-      <dt>Cambiar de máquina</dt><dd>V</dd>
+      <dt>Elegir máquina</dt><dd>V, o 1 a 0</dd>
       <dt>Mirar / zoom exterior</dt><dd>Arrastrar / rueda</dd>
       <dt id="objectiveHelp" hidden>Cambiar de objetivo</dt><dd hidden>N</dd>
       <dt>Explorar sector</dt><dd>M</dd>

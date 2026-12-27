@@ -44,10 +44,10 @@ export class Batch {
       .premultiply(this.frame)
     bin.slots.push({ local, color: new T.Color(color), owner: this.owner })
   }
-  box(color: number, x: number, y: number, z: number, w: number, h: number, d: number, mat = solid, yaw = 0) {
+  box(color: number, x: number, y: number, z: number, w: number, h: number, d: number, mat: T.Material = solid, yaw = 0) {
     this.shape(cube, color, [x, y, z], [w, h, d], mat, yaw)
   }
-  beam(color: number, a: V3, b: V3, r: number, mat = solid, round = false) {
+  beam(color: number, a: V3, b: V3, r: number, mat: T.Material = solid, round = false) {
     const v = new T.Vector3(...b).sub(new T.Vector3(...a))
     const len = v.length()
     this.shape(
