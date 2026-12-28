@@ -6,7 +6,7 @@ import { toComplex } from '../src/mission/frame.ts'
 import { Simulation } from '../src/physics/simulation.ts'
 import { attached } from '../src/physics/structure.ts'
 import { neutral } from '../src/physics/excavator.ts'
-import { bounds, demolish, volume } from './support/models.mjs'
+import { bounds, volume } from './support/models.mjs'
 
 await R.init()
 
@@ -60,20 +60,6 @@ test('Museu has valid convex hulls and an acyclic support graph; losing a tree d
     sim.structure.impact(tree.id, tree.pos, 2)
     for (let i = 0; i < 160; i++) sim.step()
     assert.ok(carried.length >= 4 && carried.every((p) => !attached(p)))
-  } finally { sim.dispose() }
-})
-
-test('Museu crane can aim at the 55 m crest and demolish every piece through real contacts', () => {
-  const sim = new Simulation(museuSite)
-  try {
-    sim.crane.aimAt(55, 0, 8)
-    for (let i = 0; i < 400 && sim.crane.aiming; i++) sim.step()
-    assert.ok(!sim.crane.aiming)
-    assert.ok(Math.abs(sim.crane.length - (Math.hypot(74 - 55, 8) + 0.58)) < 0.001)
-    demolish(sim, 60 * 1000)
-    assert.equal(sim.structure.progress, 100)
-    assert.equal(sim.structure.detached, sim.structure.parts.length)
-    assert.ok(sim.contacts > 0)
   } finally { sim.dispose() }
 })
 

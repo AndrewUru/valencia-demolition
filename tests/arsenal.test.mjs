@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
-import { VARA } from '../src/mission/site.ts'
+import { BLOCK } from './support/block.mjs'
 import { hemisfericSite } from '../src/mission/hemisferic.ts'
 import { CRAFTS, CRAFT_IDS, idle } from '../src/physics/arsenal.ts'
 import { Simulation } from '../src/physics/simulation.ts'
@@ -17,7 +17,7 @@ const run = (sim, steps, pilot = idle, each = () => {}) => {
 }
 
 test('selecting a machine leaves only its own colliders, and coming back restores the crane', () => {
-  const sim = new Simulation(VARA)
+  const sim = new Simulation(BLOCK)
   try {
     const bodies = sim.world.bodies.len()
     for (const id of CRAFT_IDS) {
@@ -55,7 +55,7 @@ for (const id of CRAFT_IDS)
   })
 
 test('a click waits for the barrel, then fires exactly once', () => {
-  const sim = new Simulation(VARA)
+  const sim = new Simulation(BLOCK)
   try {
     sim.select('tank')
     const a = sim.arsenal
@@ -70,7 +70,7 @@ test('a click waits for the barrel, then fires exactly once', () => {
 })
 
 test('without shots, driving clear of the building causes no damage; ramming does', () => {
-  const sim = new Simulation(VARA)
+  const sim = new Simulation(BLOCK)
   try {
     sim.select('tank')
     const start = sim.arsenal.x
@@ -83,20 +83,18 @@ test('without shots, driving clear of the building causes no damage; ramming doe
   } finally { sim.dispose() }
 })
 
-test('machines stay within the area and the helicopter within its flight levels', () => {
-  const sim = new Simulation(VARA)
+test('machines roam without limits, faster in high gear, and the helicopter keeps to its flight levels', () => {
+  const sim = new Simulation(BLOCK)
   try {
     sim.select('tank')
+    const start = sim.arsenal.x
     run(sim, 900, { ...idle, throttle: -1 })
-    assert.ok(sim.arsenal.x <= VARA.craneArea.xMax && sim.arsenal.blocked)
-    for (const id of ['heli']) {
-      sim.select(id)
-      const c = CRAFTS[id]
-      run(sim, 2400, { ...idle, throttle: 1, lift: 1 }, () => {
-        assert.ok(Math.hypot(sim.arsenal.x, sim.arsenal.z) < 320, id)
-        assert.ok(sim.arsenal.y >= c.low && sim.arsenal.y <= c.high, id)
-      })
-    }
+    assert.ok(sim.arsenal.x > start + 60 && !sim.arsenal.blocked)
+    sim.select('heli')
+    const c = CRAFTS.heli
+    run(sim, 900, { ...idle, throttle: 1, lift: 1, boost: true }, () => assert.ok(sim.arsenal.y >= c.low && sim.arsenal.y <= c.high))
+    assert.ok(sim.arsenal.speed > c.speed * 1.5)
+    assert.ok(Math.hypot(sim.arsenal.x, sim.arsenal.z) > 350)
   } finally { sim.dispose() }
 })
 

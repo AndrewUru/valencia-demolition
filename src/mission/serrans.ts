@@ -102,7 +102,8 @@ export function generateSerrans(): Part[] {
     m.add('sill', 'concrete', box(-28.6, -22.8, 0.02, 9, s * 19.2, s * 25.7), [], 0, { color: 0xbfa67d })
     m.add('sill', 'concrete', box(-25, -22.8, 0.02, 13, s * 8, s * 18.9), [], 0, { color: 0xb59c74 })
   }
-  for (let i = 0; i < 4; i++) m.add('floor', 'concrete', box(-29.7 + i * 1.25, -17.4, 0.02 + i * 0.9, 0.9 + i * 0.9, -5.1, 4.6), [], 0, { color: 0xc9b48d })
+  let step: number[] = []
+  for (let i = 0; i < 4; i++) step = [m.add('floor', 'concrete', box(-29.7 + i * 1.25, -17.4, 0.02 + i * 0.9, 0.9 + i * 0.9, -5.1, 4.6), step, step.length, { color: 0xc9b48d })]
   return m.parts
 }
 const rev = ([z, y]: [number, number]): [number, number] => [y, z]

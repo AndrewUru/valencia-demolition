@@ -13,33 +13,6 @@ export function surface(w: number, h: number, draw: (ctx: CanvasRenderingContext
   return map
 }
 const rnd = random(803)
-export const masonry = surface(512, 512, (c) => {
-  c.fillStyle = '#be9072'
-  c.fillRect(0, 0, 512, 512)
-  const reds = ['#bc5940', '#c06546', '#b15239', '#c66a49', '#aa4b34', '#bd6147', '#c56140', '#d47a55']
-  for (let j = 0; j < 20; j++)
-    for (let i = -1; i < 10; i++) {
-      c.fillStyle = reds[Math.floor(rnd() * reds.length)]
-      c.fillRect((i + (j % 2) * 0.5) * 51.2, j * 25.6, 49.8, 24)
-      c.fillStyle = '#562b233f'
-      c.fillRect((i + (j % 2) * 0.5) * 51.2, j * 25.6, 49.8, 1.8)
-    }
-  for (let i = 0; i < 22000; i++) {
-    c.fillStyle = i % 2 ? '#341a151a' : '#ffe6c119'
-    c.fillRect(rnd() * 512, rnd() * 512, rnd() * 5 + 1, 2)
-  }
-})
-const cache = new Map<string, T.MeshStandardMaterial>()
-export function bricks(w: number, h: number) {
-  const id = w + '-' + h
-  if (!cache.has(id)) {
-    const map = masonry.clone()
-    map.repeat.set(w / 3.05, h / 3.05)
-    map.needsUpdate = true
-    cache.set(id, new T.MeshStandardMaterial({ map, roughness: 0.94 }))
-  }
-  return cache.get(id)!
-}
 export const hazard = new T.MeshStandardMaterial({
   map: surface(256, 64, (c) => {
     c.fillStyle = '#ffb416'

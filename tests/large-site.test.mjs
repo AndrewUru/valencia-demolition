@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
 import { assutSite } from '../src/mission/assut.ts'
 import { hemisfericSite } from '../src/mission/hemisferic.ts'
-import { VARA } from '../src/mission/site.ts'
+import { BLOCK } from './support/block.mjs'
 import { neutral } from '../src/physics/excavator.ts'
 import { Simulation } from '../src/physics/simulation.ts'
 
@@ -14,7 +14,7 @@ const using = (site, run) => {
 }
 
 test('turning the upper carriage never drives either crane sideways', () => {
-  for (const site of [VARA, hemisfericSite]) using(site, (sim) => {
+  for (const site of [BLOCK, hemisfericSite]) using(site, (sim) => {
     for (let i = 0; i < 700; i++) sim.step({ turn: 1, lift: 0, pull: false })
     assert.equal(sim.crane.z, 0)
     assert.equal(sim.crane.x, site.rig.machineX)

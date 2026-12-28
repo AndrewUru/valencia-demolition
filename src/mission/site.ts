@@ -31,6 +31,8 @@ export type Site = {
   /** Camera preset. It follows the crane. */
   view: { distance: number; height: number; ahead: number; roof?: number; under?: number; halfWidth: number; azimuth?: number }
   generate: () => Part[]
+  /** Drawn on the ground, but neither solid nor a target. */
+  ground?: () => Part[]
 }
 
 /** Fictional heavy crawler crane, proportioned for structures up to about 30 m. */

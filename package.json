@@ -1,6 +1,6 @@
 {
   "name": "valencia-demolition",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,7 +12,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/*.test.mjs",
     "test:memory": "node --expose-gc scripts/stress.mjs",
-    "import:osm": "node scripts/import-osm.ts"
+    "import:city": "node scripts/import-city.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

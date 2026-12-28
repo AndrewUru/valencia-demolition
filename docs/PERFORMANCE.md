@@ -1,6 +1,6 @@
 # Rendimiento y validación
 
-El juego usa instancias, un máximo de 68 fragmentos físicos adicionales por simulación, 440 partículas visuales y una densidad de renderizado máxima de 1,5. En Vara se simulan las piezas del edificio, la máquina activa y el suelo. En el complejo se crean los mundos de los objetivos modelados y se avanza el activo, más el anterior durante doce segundos; los otros permanecen en reposo. El resto del entorno es decorativo.
+El juego usa instancias, un máximo de 68 fragmentos físicos adicionales por simulación, 440 partículas visuales y una densidad de renderizado máxima de 1,5. Cada monumento tiene su mundo físico: avanza el activo, más los dañados o abandonados en los últimos doce segundos. La ciudad no crea cuerpos físicos. Los apartados siguientes son históricos: las cifras corresponden a la versión de cada fecha, incluido el primer escenario, ya retirado.
 
 ## Pruebas del prototipo
 
@@ -33,7 +33,7 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 - Node 24.15.0 en Windows: `npm test` pasa 61/61 pruebas; `npm run build` pasa la comprobación de TypeScript, Vite y el empaquetado autónomo. El HTML autónomo ocupa 5 285 124 bytes. Se mantiene el aviso de Vite por el tamaño del paquete que incluye Rapier.
 - Museu: 188 piezas físicas, dentro de un límite de 200 comprobado por prueba. Las piezas y sus detalles comparten 28 grupos de instancias, más la malla de fragmentos. Esta cifra describe la escena de Three.js, no las llamadas finales de GPU con sombras y transparencias.
 - Las geometrías repetidas se comparten dentro del lote de cada edificio, manteniendo transformaciones y daño independientes. También reduce los grupos de Montolivet. No se ha utilizado `BatchedMesh`.
-- `npm run test:memory` cubre ahora Vara y los cuatro objetivos del complejo: 60 ciclos por escenario, 300 mundos. Entre las muestras 20 y 60, el heap pasó de 19 430 992 a 10 738 160 bytes y la memoria externa de 16 802 022 a 16 987 052 bytes. Los ArrayBuffer se mantuvieron en 31 871 bytes. No se detectó crecimiento sostenido de varios MiB. Se fuerza un impacto en los ensayos de ciclo de vida de los escenarios grandes; las partidas completas con contactos reales se comprueban por separado en los tests de cada edificio.
+- `npm run test:memory` cubría el escenario inicial y los cuatro objetivos del complejo: 60 ciclos por escenario, 300 mundos. Entre las muestras 20 y 60, el heap pasó de 19 430 992 a 10 738 160 bytes y la memoria externa de 16 802 022 a 16 987 052 bytes. Los ArrayBuffer se mantuvieron en 31 871 bytes. No se detectó crecimiento sostenido de varios MiB. Se fuerza un impacto en los ensayos de ciclo de vida de los escenarios grandes; las partidas completas con contactos reales se comprueban por separado en los tests de cada edificio.
 - La prueba de grúa completa alcanza el 100 % del Museu y la excavadora llega conduciendo a la arquería sur y causa daño con el cazo. Las pruebas de cambio de pluma comprueban que las variantes se reutilizan tras múltiples visitas.
 - Se revisaron proyecciones por CPU de las fachadas. El acceso al navegador falló tanto por la conexión de ventanas nativas como por el servicio de navegador; la inspección de materiales, sombras, selector de entrada y controles reales en WebGL sigue pendiente. La memoria de GPU no está medida.
 - No se declara una cifra nueva de FPS ni una mejora de velocidad. Las lecturas anteriores de 25 FPS en Hemisfèric y 49 en Montolivet se hicieron con otros programas abiertos. Se solicitó al usuario repetir con F3 y el resto cerrado. Si baja de 40 FPS, optimizar antes de añadir otro edificio. Sigue pendiente medir el parón de carga.
@@ -61,3 +61,11 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 - Chrome sin pantalla en el equipo del usuario, servidor de desarrollo, vista inicial del Museu: 47-54 FPS con la grúa; 38-42 con el tanque. Durante explosiones se han visto lecturas de 12 a 23. Son muestras cortas y muy sensibles a otros programas que usen la gráfica.
 - Con las máquinas de combate las sombras se renuevan uno de cada cinco fotogramas. `Building.sync` solo reescribe las piezas que cambian.
 - `npm test`: 88/88. El HTML autónomo ocupa 5 723 193 bytes.
+
+## Ciudad abierta · revisión del 28 de diciembre de 2026
+
+- 101/101 pruebas. Incluyen un trayecto conducido del Hemisfèric a la plaça de l'Ajuntament sin saltos (135 s de juego) y la demolición completa con grúa de seis monumentos. En Mestalla y Nou Mestalla se probó una partida de 12 minutos de juego, que llegó al 60 % y al 43 %, sin terminarla.
+- `npm run test:memory`: 600 mundos. Entre los ciclos 20 y 60 el heap pasó de 17,8 a 12,7 MB y la memoria externa se mantuvo en 18,2 MB.
+- Crear los diez mundos físicos cuesta unos 2,4 s y preparar la cuadrícula de la ciudad, 0,3 s, medidos en Node.
+- Chrome sin pantalla, con otra partida abierta en el mismo equipo: 13-20 FPS en el Museu con la versión anterior y 16 con esta, en tandas alternas. Las lecturas absolutas de ese momento no son representativas. Con la gráfica más libre se leyeron entre 42 y 49 FPS en Ajuntament, Serrans y Mestalla.
+- El HTML autónomo ocupa 6 807 225 bytes; la cartografía aporta 1,1 MB.

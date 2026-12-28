@@ -4,7 +4,7 @@ El bucle de `src/main.ts` acumula tiempo y entrega pasos fijos de 1/60 s a la si
 
 ## Destrucción
 
-El generador produce 403 piezas en cuatro plantas. Las columnas, forjados y elementos de fachada forman un grafo dirigido. Cada pieza recibe identificadores de soporte anteriores al suyo para propagar una pérdida de apoyo en orden. Los ajustes generales están en `src/config.ts` y los materiales en `src/physics/materials.ts`.
+Cada monumento genera sus piezas en `src/mission`. Pilares, forjados y fachadas forman un grafo dirigido. Cada pieza recibe identificadores de soporte anteriores al suyo para propagar una pérdida de apoyo en orden. Los ajustes generales están en `src/config.ts` y los materiales en `src/physics/materials.ts`.
 
 Cada pieza comienza con un cuerpo fijo de Rapier. Una colisión de la bola con una pieza unida genera daño local. Las piezas que pierden soporte entran en una cola con retardo. Las de vidrio pasan a partículas, parte de la fábrica se divide en fragmentos y el resto pasa a cuerpos dinámicos. Los escombros interactúan entre sí y con el suelo. La bola atraviesa los restos sueltos para que el retorno permanezca libre.
 
@@ -12,9 +12,9 @@ Cada pieza comienza con un cuerpo fijo de Rapier. Una colisión de la bola con u
 
 Una unión de cuerda conecta la masa dinámica y la punta cinemática. Al cambiar la longitud se reemplaza la unión. El cable se dibuja entre sus extremos y no colisiona por separado. La ayuda para apuntar usa los mismos límites de giro y recogida que el mando manual.
 
-El chasis cinemático se conduce con W/S y A/D, con aceleración, frenada y giro sobre el sitio. Q/E orienta la torreta 360° respecto a las orugas e I/K regula el cable. La dirección global de la pluma combina ambos ángulos y determina el lanzamiento, la recuperación y el filtro de impactos de la bola. Dos colisionadores de orugas empujan los restos; una consulta con la caja girada del chasis impide atravesar piezas fijas. Los límites incluyen todo el chasis, no solo su centro. No se simulan desniveles ni estabilidad de la grúa.
+El chasis cinemático se conduce con W/S y A/D, con aceleración, frenada y giro sobre el sitio. Q/E orienta la torreta 360° respecto a las orugas e I/K regula el cable. La dirección global de la pluma combina ambos ángulos y determina el lanzamiento, la recuperación y el filtro de impactos de la bola. Dos colisionadores de orugas empujan los restos; una consulta con la caja girada del chasis impide atravesar piezas fijas. No se simulan desniveles ni estabilidad de la grúa.
 
-No hay avance automático al derribar piezas. G solicita una colocación y un apuntado: devuelve el chasis a la orientación de trabajo, busca una franja delante del edificio y ajusta la torreta y el cable. Comprueba los obstáculos y cancela la ayuda si se bloquea, sin teletransporte ni búsqueda de rutas. Cualquier mando manual la cancela. `Rig.travel` limita las franjas de esta ayuda, mientras que `Site.craneArea` limita la conducción manual; si se omite se amplía `Site.area` para el chasis pesado.
+No hay avance automático al derribar piezas. G solicita una colocación y un apuntado: devuelve el chasis a la orientación de trabajo, busca una franja delante del edificio y ajusta la torreta y el cable. Comprueba los obstáculos y cancela la ayuda si se bloquea, sin teletransporte ni búsqueda de rutas. Cualquier mando manual la cancela. `Rig.travel` limita las franjas de esta ayuda, mientras que la conducción manual no tiene límites.
 
 ## Representación
 
@@ -26,17 +26,19 @@ La reconstrucción libera la cola de eventos y el mundo de Rapier, crea una simu
 
 Vite genera los archivos web. Después, `scripts/offline.mjs` integra JavaScript, CSS, Inter y licencias en un HTML autónomo. Rapier incorpora WebAssembly. El empaquetador comprueba que no queden rutas a los recursos de Vite y falla si cambia la estructura de salida.
 
-## Sector y vistas
+## Mundo
 
-El importador de `scripts/import-osm.ts` funciona fuera del juego. Vite incorpora el GeoJSON como texto. La proyección, el generador determinista de decoración y la representación del suelo están en `src/geo`. El cargador transforma cada posición de longitud y latitud en un desplazamiento al este y al sur. Se aplica una única rotación al grupo urbano para orientar el solar según los ejes existentes de la simulación.
+`src/mission/world.ts` reúne la ciudad. Cada monumento de `landmarks.ts` tiene su propio mundo de Rapier, en coordenadas locales y con el frente mirando a +x. La máquina pertenece siempre a uno. `World.roam()` la entrega a otro cuando el punto de trabajo (la punta de la pluma, el cazo o lo que hay delante) queda al menos 8 m más cerca de él, convirtiendo posición, rumbo, velocidad y proyectiles; nunca durante un golpe. Así la física conserva precisión a varios kilómetros del origen y solo avanza el monumento activo, más los que hayan recibido daño en los últimos doce segundos.
 
-Las fachadas y cubiertas irregulares comparten una geometría con colores por vértice. Cada grupo de detalle reutiliza instancias de piezas repetidas. El grupo exterior de detalles se activa al renderizar la cámara aérea. Las sombras del entorno distante forman parte de la textura de suelo.
+`Simulation` recibe un `Outside`: rayos, empujes, contactos y explosiones que salen de su zona. Los resuelven `src/physics/town.ts`, que guarda los bloques de la ciudad en una cuadrícula de 40 m sin crear colisionadores, y los demás monumentos. Los escombros de un monumento no chocan con los edificios corrientes ni con otro monumento.
 
-La vista de sector detiene el bucle de simulación y usa un render bajo demanda. La cámara ortográfica usa la misma escala y centro que el plano 2D. La proyección de las etiquetas tiene en cuenta el acortamiento del eje norte-sur por la inclinación de cámara. Al regresar se libera el lienzo de pantalla completa, se conserva la textura de plano para posteriores aperturas y se restablece el reloj del bucle.
+La escena usa coordenadas del mapa. Las máquinas y las cámaras viven en un grupo `stage` colocado en el marco del monumento activo. En cada entrega se mueve ese grupo y se convierte la cámara, por lo que el cambio no se ve. Efectos, huellas, sombras y árboles trabajan en coordenadas del mapa.
+
+`src/view/city.ts` construye teselas de 240 m alrededor de la máquina, como mucho una por fotograma, y libera las lejanas. Ventanas, bajos comerciales y líneas de la calzada se calculan en el sombreador. La niebla oculta el borde. `src/ui/map.ts` dibuja la ciudad una vez en un lienzo que comparten el minimapa y el mapa grande. `src/view/reveal.ts` abre los árboles que quedan entre la cámara y la máquina.
 
 ## Maquinaria y cambio de herramienta
 
-`Simulation.selectExcavator` habilita los cuerpos de la máquina activa y deshabilita los de la otra. Se conservan el mundo, las piezas, los escombros y las posiciones y orientaciones de ambas máquinas, incluida la posición de la bola. Al recuperar la grúa se anulan las velocidades de la bola y los mandos pendientes, sin recolocarla sobre el frente de trabajo. Al abandonar un objetivo se detienen la conducción y la ayuda de su grúa; los restos pueden seguir asentándose.
+`Simulation.selectExcavator` habilita los cuerpos de la máquina activa y deshabilita los de la otra. `World.swap` coloca la máquina nueva en el sitio de la anterior.
 
 `src/physics/excavator.ts` usa un chasis y un cazo cinemáticos. La tracción diferencial y la torreta mantienen rumbos independientes. La pluma, el balancín y el cazo comparten pivotes y límites de `src/config.ts`. Un ajuste de elevación mantiene los bordes del cazo sobre el suelo. El perfil del cazo se representa con cinco placas en Rapier. El contacto con los restos se resuelve en el motor. Para causar daño a elementos fijos se comprueba la intersección de las placas, la velocidad y el intervalo entre impactos.
 
@@ -44,28 +46,26 @@ La vista de sector detiene el bucle de simulación y usa un render bajo demanda.
 
 El modelo es una simplificación para el juego. La pluma y los cilindros son visuales. No se simulan presión real, suspensión, vuelco ni deformación del suelo. La protección de cámara exterior es aproximada y puede producir oclusión al girar cerca de una fachada.
 
-## Escenarios y piezas con malla
+## Monumentos y piezas con malla
 
-`src/mission/site.ts` define cada escenario: grúa, radio de daño, límites de conducción, cámara y generador de piezas. `VARA` conserva las dimensiones originales de `src/config.ts`; el Hemisfèric y el puente usan la grúa `HEAVY`. `Simulation` calcula el frente de lo que queda en pie para la ayuda opcional de colocación.
+`src/mission/site.ts` define cada monumento: grúa, radio de daño, cámara, generador de piezas y suelo decorativo. La mayoría usa variantes de la grúa `HEAVY`. `src/mission/stadium.ts` genera los dos estadios. `Simulation` calcula el frente de lo que queda en pie para la ayuda opcional de colocación.
 
 `src/mission/solid.ts` genera placas curvas y barras barridas. La malla resultante se dibuja en `src/view/solids.ts` y su envolvente convexa es el colisionador de Rapier, de modo que ambas comparten vértices. Las piezas muy curvas deben dividirse, porque la envolvente convexa rellena su concavidad. El daño sigue usando la caja que contiene cada pieza.
 
-La ayuda para apuntar compensa la altura que gana la bola a lo largo de su arco. La cámara, la niebla y la zona con sombras siguen a la máquina en estos escenarios.
+La ayuda para apuntar compensa la altura que gana la bola a lo largo de su arco. La cámara, la niebla y la zona con sombras siguen a la máquina.
 
-## Escenario común
+## Entrada y grúas
 
-`src/mission/complex.ts` coloca cada objetivo en el sistema de coordenadas del complejo. Cada uno tiene su propio mundo de Rapier y trabaja en coordenadas locales. La orientación inicial y la ayuda de la grúa trabajan hacia −x; la conducción y los golpes manuales pueden orientarse en cualquier dirección. Al cambiar de objetivo se mueve y gira el entorno (`src/view/complex.ts`) y se recupera la maquinaria de ese objetivo. Así la física no pierde precisión y solo se simula la zona activa, más los escombros del objetivo anterior durante doce segundos. Los escombros de un objetivo no pueden tocar otro; tampoco hay conducción continua entre sus mundos. La dirección del sol es fija respecto a la zona de trabajo, por lo que las sombras cambian de orientación al cambiar de objetivo.
-
-`src/ui/start.ts` resuelve la entrada: sin una misión válida se muestra el selector y `start()` retorna antes de crear mundos de Rapier o el renderizador. `?mission=vara` inicia el escenario original, `?mission=arts` el complejo y el identificador de un objetivo modelado permite abrirlo directamente. Volver a elegir escenario recarga la página; no hay persistencia de la partida.
+`src/ui/start.ts` resuelve la entrada: sin un monumento válido en `?mission=` se muestra la pantalla de inicio y no se crea ningún mundo ni el renderizador. Elegir otro punto de partida recarga la página; no hay persistencia.
 
 El Museu, el Palau y l'Àgora usan variantes ficticias de `HEAVY` con pluma más alta. `Machine` reutiliza las variantes visuales según altura, alcance, chasis y radio de bola, evitando conservar la pluma incorrecta al cambiar de objetivo.
 
-`drawSolid` comparte geometrías locales repetidas dentro de un mismo `Batch`. La clave redondea coordenadas a 0,1 mm para ignorar ruido de coma flotante; los colisionadores siguen recibiendo los vértices originales. Cada instancia conserva su propietario, transformación, tinte y visibilidad. El caché está asociado débilmente al lote, no a una lista global de escenas. No se utiliza `BatchedMesh`.
+`drawSolid` comparte geometrías locales repetidas dentro de un mismo `Batch`. La clave redondea coordenadas a 0,1 mm para ignorar ruido de coma flotante; los colisionadores siguen recibiendo los vértices originales. Cada instancia conserva su propietario, transformación, tinte y visibilidad. El caché está asociado débilmente al lote, no a una lista global de escenas. Las formas que se repiten menos de cuatro veces se unen por material en un `BatchedMesh`.
 
 ## Arsenal
 
 `src/physics/arsenal.ts` contiene los datos de las tres máquinas de combate (`CRAFTS`) y un único modelo de conducción, puntería y disparo. No crea cuerpos en Rapier: se mueve por cálculo directo y consulta el mundo con rayos y esferas a través de la interfaz `Field`, que implementa `Simulation`. Los proyectiles también son datos y cada paso traza un rayo entre su posición anterior y la siguiente, de modo que no atraviesan piezas finas.
 
-`Simulation.select(tool)` deja activos solo los colisionadores de la máquina en uso. Las explosiones pasan por el mismo `Structure.impact` que la bola y el cazo, con el radio escalado por la onda de cada escenario. Cuando hay más de `maxAwake` escombros en movimiento, las piezas pequeñas derribadas con explosivos se convierten en polvo. La grúa y la excavadora no tienen ese límite.
+`Simulation.select(tool)` deja activos solo los colisionadores de la máquina en uso. Las explosiones pasan por el mismo `Structure.impact` que la bola y el cazo, con el radio escalado por la onda de cada monumento. Cuando hay más de `maxAwake` escombros en movimiento, las piezas pequeñas derribadas con explosivos se convierten en polvo. La grúa y la excavadora no tienen ese límite.
 
 `src/view/crafts.ts` define los modelos con las herramientas de `src/view/kit.ts`, que funden las piezas por material y animan las orugas según el recorrido de cada lado. Son diseños propios con proporciones genéricas. `src/view/arsenal.ts` los dibuja una vez tras la pantalla de carga, para que elegir una máquina no detenga el juego, y `src/view/chase.ts` es su cámara. `Building.sync` reescribe solo las piezas que se mueven o acaban de cambiar.

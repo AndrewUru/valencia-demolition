@@ -1,27 +1,29 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { enterScenario, scenarioFrom } from '../src/ui/start.ts'
-import { PLACEMENTS } from '../src/mission/complex.ts'
+import { readFileSync } from 'node:fs'
+import { enter, placeFrom } from '../src/ui/start.ts'
+import { PLACEMENTS } from '../src/mission/landmarks.ts'
 
-test('default and unknown URLs show the selector; explicit URLs open the requested playable site', () => {
-  assert.equal(scenarioFrom(''), undefined)
-  assert.equal(scenarioFrom('?mission=unknown'), undefined)
-  assert.equal(scenarioFrom('?mission=umbracle'), undefined)
-  assert.deepEqual(scenarioFrom('?mission=vara'), { arts: false, index: 0 })
-  assert.deepEqual(scenarioFrom('?mission=arts'), { arts: true, index: 0 })
-  for (const [index, p] of PLACEMENTS.entries())
-    assert.deepEqual(scenarioFrom('?mission=' + p.id), { arts: true, index })
+test('default, unknown and retired URLs show the start screen; explicit ones choose where to start', () => {
+  for (const search of ['', '?mission=unknown', '?mission=vara', '?mission=umbracle']) assert.equal(placeFrom(search), undefined)
+  assert.equal(placeFrom('?mission=arts'), 0)
+  for (const [index, p] of PLACEMENTS.entries()) assert.equal(placeFrom('?mission=' + p.id), index)
 })
 
-test('entry hides the game until a scenario is chosen and preserves direct Museu entry', () => {
-  const nodes = Object.fromEntries(['scenarios', 'loading', 'view'].map((id) => [id, { hidden: true }]))
-  globalThis.document = { title: '', getElementById: (id) => nodes[id] }
-  assert.equal(enterScenario(''), undefined)
+test('the start screen offers every landmark and hides the game until one is chosen', () => {
+  const nodes = Object.fromEntries(['scenarios', 'loading', 'view', 'places'].map((id) => [id, { hidden: true, innerHTML: '' }]))
+  globalThis.document = { getElementById: (id) => nodes[id] }
+  assert.equal(enter(''), undefined)
   assert.equal(nodes.scenarios.hidden, false)
   assert.ok(nodes.loading.hidden && nodes.view.hidden)
-  assert.match(document.title, /Elige escenario/)
-  const choice = enterScenario('?mission=museu')
-  assert.equal(PLACEMENTS[choice.index].id, 'museu')
+  for (const p of PLACEMENTS) assert.ok(nodes.places.innerHTML.includes(`?mission=${p.id}"`) && nodes.places.innerHTML.includes(p.name))
+  assert.equal(PLACEMENTS[enter('?mission=museu')].id, 'museu')
   assert.equal(nodes.scenarios.hidden, true)
   assert.ok(!nodes.loading.hidden && !nodes.view.hidden)
+})
+
+test('nothing of the first scenario is left in the page', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  assert.doesNotMatch(page, /Vara de Quart|mission=vara/i)
+  assert.match(page, /OpenStreetMap contributors/)
 })

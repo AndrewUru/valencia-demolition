@@ -15,7 +15,6 @@ const white = 0xf0efe9, orange = 0xe88336, dark = 0x3a4145
 export function generateNouMestalla(): Part[] {
   const m = new Model()
   const N = NOU.columns
-  pitch(m, middle)
   const { at, angle, sector, frames } = bowl(m, {
     at: middle, sectors: N,
     inner: { depth: 41, length: 60, power: 5 }, outer: { depth: NOU.depth / 2 - 6, length: NOU.length / 2 - 6, power: 2.15 },
@@ -59,7 +58,8 @@ export function generateNouMestalla(): Part[] {
 }
 export const nouSite: Site = {
   rig: { ...HEAVY, top: 74, reach: 34, machineX: 42, minCable: 16, maxCable: 71.5, startCable: 52, travel: 118 },
-  shock: 12,
+  shock: 18,
   view: { distance: 225, height: 28, ahead: 100, roof: 58, halfWidth: 130, azimuth: 0.6 },
   generate: generateNouMestalla,
+  ground: () => pitch(middle),
 }

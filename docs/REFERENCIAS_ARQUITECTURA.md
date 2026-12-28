@@ -185,3 +185,26 @@ El edificio se modela simétrico y alineado con el eje del complejo. No se han m
 | Salas y auditorio | Cuatro cilindros y una plataforma | Simplificación; no reproducen el interior de CaixaForum |
 
 El edificio se modela simétrico. No se han modelado el movimiento de las lamas, los accesos ni la estructura interior de acero.
+
+## Ajuntament de València
+
+Fuentes: [folleto municipal de la Casa Consistorial](https://www.valencia.es/documents/d/guest/folleto-casa-consistorial-turismo-cast) y contorno de OpenStreetMap (relación 11174923).
+
+| Elemento | Valor del modelo | Origen / precisión |
+| --- | --- | --- |
+| Fachada | 88 m | Publicada |
+| Planta, patios y cuerpo central | — | OpenStreetMap, simplificados en alas rectas |
+| Cornisa, cúpulas y torre del reloj | 22, 35 y 45 m | Estimadas: no se ha encontrado una altura publicada |
+| Huecos, balcón, estatuas y colores | — | Estimados sobre fotografías |
+
+## Torres de Serrans
+
+Fuentes: [Ajuntament de València](https://www.valencia.es/es/-/infociudad-torres-de-serranos) y [guía de Barceló](https://www.barcelo.com/guia-turismo/es/espana/valencia/que-ver/torres-de-serranos/). Altura de 33 m publicada; planta de OpenStreetMap. El arco, la tracería y las salas abiertas a la ciudad son estimados.
+
+## Mestalla
+
+Planta y rampas de OpenStreetMap; [campo de 105 × 68 m](https://football.fandom.com/wiki/Mestalla_Stadium). La altura de 37 m, las gradas, la cubierta y los colores de asientos son estimados: no se ha encontrado una altura publicada.
+
+## Nou Mestalla
+
+Fuentes: [Valencia CF, explicaciones técnicas](https://www.valenciacf.com/en-technical-explanations-of-the-new-stadium-2022-06-23) y [StadiumDB](https://stadiumdb.com/constructions/esp/nou_mestalla). Se representa terminado, aunque sigue en obras. Los 50 pilares de 38 m son publicados y la planta procede de OpenStreetMap. La altura total, la sección de las gradas, las lamas y la cubierta son estimadas.

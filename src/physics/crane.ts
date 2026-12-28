@@ -217,7 +217,7 @@ export class Crane {
         y: (clamp(along * g.launchSpeed / this.length, -5, 5) - v.y) * b.mass(),
         z: (forward.z * g.launchSpeed + side.z * lateral - v.z) * b.mass(),
       }, true)
-    } else if (goal || this.queued || input.boost || Math.abs(this.speed) > CRANE_DRIVE.forward + 0.1 || (input.pull && this.timer <= 0) || (this.assist && this.timer < 0.52)) {
+    } else if (goal || this.queued || input.boost || input.steer || Math.abs(this.speed) > CRANE_DRIVE.forward + 0.1 || (input.pull && this.timer <= 0) || (this.assist && this.timer < 0.52)) {
       const back = this.queued || input.pull, offset = back ? g.back : 0
       const dy = Math.sqrt(Math.max(0, this.length ** 2 - offset ** 2))
       const rate = back ? 6 : 4.7, swift = g.launchSpeed / GAME.launchSpeed

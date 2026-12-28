@@ -85,7 +85,6 @@ async function start() {
   const audio = new AudioFX()
   const track = document.querySelector<HTMLElement>('.track')!
   const hit = el('hit'), aim = el('aim'), stats = el('stats'), guide = el('guide')
-  Object.assign(window, { dbg: { scene, streets, frames, scenery, renderer, orbit, world } })
   let lastProgress = '', time = 0, count = 0, fps = 0, last = 0, lag = 0, checking = false, atSwing = 0, moving = true, shade = 0
   /** Landmark chosen as destination, or none. */
   let goal = -1

@@ -15,7 +15,6 @@ const orange = 0xe2792c, white = 0xeeebe2, dark = 0x2c2e31, grey = 0xb9b6ac
 export function generateMestalla(): Part[] {
   const m = new Model()
   const N = 32
-  pitch(m, middle)
   const { at, sector, upper } = bowl(m, {
     at: middle, sectors: N,
     inner: { depth: 39, length: 57, power: 9 }, outer: { depth: MESTALLA.depth / 2 - 1, length: MESTALLA.length / 2 - 1, power: 5 },
@@ -59,7 +58,8 @@ export function generateMestalla(): Part[] {
 }
 export const mestallaSite: Site = {
   rig: { ...HEAVY, travel: 88, startCable: 38 },
-  shock: 12,
+  shock: 15,
   view: { distance: 175, height: 22, ahead: 74, roof: 46, halfWidth: 95, azimuth: 0.6 },
   generate: generateMestalla,
+  ground: () => pitch(middle),
 }

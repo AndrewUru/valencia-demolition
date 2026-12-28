@@ -1,10 +1,21 @@
 # València Demolition
 
-Versión 0.3.0 · Maquinaria. Alterna entre una excavadora de orugas y una grúa de demolición en una obra ficticia de Vara de Quart, rodeada por un sector de 500 × 500 m basado en OpenStreetMap. El objetivo es desprender las 403 piezas de un edificio de cuatro plantas.
+Versión 0.4.0 · Ciudad abierta. Diez monumentos demolibles de València en un único mundo, unidos por las calles reales de OpenStreetMap. Las cinco máquinas pasan de uno a otro conduciendo o volando, sin cargas ni cortes.
 
-La pantalla de inicio permite elegir **Vara de Quart** o **Ciudad de las Artes y las Ciencias**. El complejo está en desarrollo: Palau de les Arts, Hemisfèric, Museu de les Ciències, Àgora (CaixaForum), Pont de l'Assut de l'Or y Pont de Montolivet ya son demolibles en un escenario común. Sus modelos combinan medidas publicadas y perfiles estimados; no son réplicas exactas. Dentro del complejo, **N** cambia de objetivo y **R** reconstruye el actual. Desde la pausa, **Elegir escenario** vuelve al inicio e inicia una partida nueva al elegir.
+**Monumentos:** Hemisfèric, Pont de l'Assut de l'Or, Pont de Montolivet, Museu de les Ciències, Palau de les Arts, Àgora (CaixaForum), Ajuntament, Torres de Serrans, Mestalla y Nou Mestalla. Los modelos combinan medidas publicadas y perfiles estimados; no son réplicas exactas. Los edificios corrientes son sólidos, frenan máquinas y disparos, pero no se pueden derribar.
 
-Enlaces directos: `?mission=vara`, `?mission=arts`, `?mission=museu`, `?mission=palau` o `?mission=agora`. Consulta el [estado de la misión](docs/MISION_CIUDAD_ARTES.md) y sus [referencias arquitectónicas](docs/REFERENCIAS_ARQUITECTURA.md).
+La pantalla de inicio permite elegir por dónde empezar. Enlace directo: `?mission=` y el identificador `hemisferic`, `assut`, `montolivet`, `museu`, `palau`, `agora`, `ajuntament`, `serrans`, `mestalla` o `nou-mestalla`. Consulta [la ciudad y sus datos](docs/CIUDAD.md) y las [referencias arquitectónicas](docs/REFERENCIAS_ARQUITECTURA.md).
+
+## Moverse por la ciudad
+
+| Control | Acción |
+| --- | --- |
+| Mayús | Marcha rápida, mientras se conduce o se vuela |
+| M, o el minimapa | Mapa de la ciudad: elegir destino o viajar a él |
+| N | Marcar el siguiente monumento como destino |
+| B | Viaje rápido al destino marcado |
+
+El destino se señala con una columna de luz, una línea en el minimapa y la distancia. El progreso se cuenta por monumento y para toda la ciudad. **R** reconstruye el monumento más cercano; el menú de pausa, la ciudad entera. No hay guardado entre recargas.
 
 ## Probar la excavadora
 
@@ -30,7 +41,7 @@ Los mandos inferiores se pueden mantener pulsados y combinar. Mover la pluma, el
 
 ## Arsenal
 
-Pulsa **V** para abrir el hangar, o una tecla de **1** a **5**. Además de la grúa (1) y la excavadora (2) hay tres máquinas de combate ficticias, disponibles en los dos escenarios:
+Pulsa **V** para abrir el hangar, o una tecla de **1** a **5**. Además de la grúa (1) y la excavadora (2) hay tres máquinas de combate ficticias, disponibles en toda la ciudad:
 
 | Tecla | Máquina | Arma principal | Arma especial |
 | --- | --- | --- | --- |
@@ -38,13 +49,7 @@ Pulsa **V** para abrir el hangar, o una tecla de **1** a **5**. Además de la gr
 | 4 | Torreta de asedio | Cañón rotatorio | Salva de seis misiles |
 | 5 | Helicóptero de ataque | Cohetes | Misil guiado |
 
-Apunta con el ratón. **Espacio** o clic dispara; **F** o el botón derecho usa el arma especial. **W / S** y **A / D** conducen, **I / K** cambian la altura y **Q / E** desplazan de lado al helicóptero. **G** fija la pieza en pie más cercana y **C** pasa a la cabina. Todas embisten lo que tocan. El daño solo afecta al objetivo activo. Son diseños propios.
-
-## Explorar el sector
-
-Pulsa **M** o el botón **Sector** del encabezado. La simulación se detiene mientras miras el barrio. Alterna **Vista 3D** y **Plano**, arrastra para desplazarte y usa la rueda, los botones de zoom o la pinza con dos dedos. Pulsa **Obra** para acercarte a la grúa, la mira para encuadrar todo el sector y **Aa** para ocultar o mostrar las calles. **M**, **Esc** y **Volver a la obra** reanudan la partida desde el mismo punto.
-
-Sin WebGL 2 queda disponible el plano interactivo, con descarga de los datos. La demolición y la vista aérea 3D sí necesitan WebGL 2.
+Apunta con el ratón. **Espacio** o clic dispara; **F** o el botón derecho usa el arma especial. **W / S** y **A / D** conducen, **I / K** cambian la altura y **Q / E** desplazan de lado al helicóptero. **G** fija la pieza en pie más cercana y **C** pasa a la cabina. Todas embisten lo que tocan. Son diseños propios.
 
 ## Jugar sin instalar nada
 
@@ -69,14 +74,13 @@ Abre **Valencia-Demolition.html** con doble clic en un navegador de escritorio c
 | G | Colocar la grúa y apuntar hacia un tramo en pie |
 | Botón derecho | Tensar y soltar para balancear |
 | Arrastrar y rueda | Orbitar y acercar |
-| M | Explorar el sector o volver a la obra |
 | C | Centrar la vista |
 | T | Cámara lenta |
 | R / F5 | Reconstruir al instante / con confirmación |
 | P o Esc | Pausa y ayuda |
 | H / F3 | Interfaz / estadísticas |
 
-El desplazamiento se limita al recinto del objetivo activo. El chasis no atraviesa sus piezas fijas y las orugas empujan escombros; el entorno decorativo no tiene colisiones. G se detiene si encuentra un obstáculo: maniobra manualmente y vuelve a solicitar la ayuda. Para pasar a otro objetivo del complejo usa N o el plano. Al cambiar de máquina se conserva la posición y orientación de ambas.
+Las máquinas no atraviesan edificios ni piezas fijas y las orugas empujan escombros; los árboles ceden a su paso. G solo funciona cerca de un monumento y se detiene si encuentra un obstáculo: maniobra a mano y vuelve a pedir la ayuda. Al cambiar de máquina, la nueva aparece en el mismo sitio.
 
 En pantallas táctiles hay mandos de marcha, dirección, torreta y cable, toque para golpear, arrastre para orbitar y gesto de pinza para cambiar el zoom. Se recomienda la orientación horizontal. El audio se activa tras el primer gesto.
 
@@ -93,17 +97,19 @@ Abre la URL que imprime Vite. Con las dependencias instaladas basta con el segun
 
 | Comando | Resultado |
 | --- | --- |
-| `npm test` | Pruebas de física, estructura, cámaras, maquinaria, cartografía, controles y entrada a escenarios |
-| `npm run test:memory` | Sesenta reconstrucciones por escenario: Vara y los seis objetivos del complejo, 420 mundos en total |
+| `npm test` | Pruebas de física, monumentos, ciudad, trayectos, cámaras, maquinaria y controles |
+| `npm run test:memory` | Sesenta reconstrucciones de cada monumento, 600 mundos en total |
+| `npm run import:city` | Regenera `src/geo/city.json` desde OpenStreetMap |
 | `npm run build` | Valida TypeScript y genera la versión web y el HTML autónomo en `dist` |
 | `npm run preview` | Sirve la compilación local |
 
 ## Documentación
 
 - [Diseño de juego](docs/GAME_DESIGN.md)
-- [Sector, importación y licencia](docs/SECTOR.md)
+- [Ciudad, datos y licencia](docs/CIUDAD.md)
+- [Ciudad de las Artes y las Ciencias](docs/MISION_CIUDAD_ARTES.md)
 - [Arquitectura](docs/ARCHITECTURE.md)
 - [Plan de desarrollo](docs/ROADMAP.md)
 - [Rendimiento y validación](docs/PERFORMANCE.md)
 
-La versión autónoma incluye las licencias de Three.js, Rapier e Inter. Datos del sector y del complejo de [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Parte del arbolado del complejo es obra derivada de PNOA CC-BY 4.0 scne.es. El juego funciona sin consultas a servicios de mapas.
+La versión autónoma incluye las licencias de Three.js, Rapier e Inter. Datos de la ciudad de [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Parte del arbolado del complejo es obra derivada de PNOA CC-BY 4.0 scne.es. El juego funciona sin consultas a servicios de mapas.

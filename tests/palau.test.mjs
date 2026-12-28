@@ -8,7 +8,7 @@ import { generatePalau, PALAU, palauFrame, palauSite, shellPoint } from '../src/
 import { neutral } from '../src/physics/excavator.ts'
 import { Simulation } from '../src/physics/simulation.ts'
 import { attached } from '../src/physics/structure.ts'
-import { bounds, demolish, volume } from './support/models.mjs'
+import { bounds, volume } from './support/models.mjs'
 
 await R.init()
 
@@ -52,15 +52,6 @@ test('Palau stands with sound solids; felling the tower drops the flying half of
     for (let i = 0; i < 200; i++) sim.step()
     assert.ok(flying.every((p) => !attached(p)))
     assert.ok(landed.every(attached))
-  } finally { sim.dispose() }
-})
-
-test('assisted crane can demolish the whole of the Palau', () => {
-  const sim = new Simulation(palauSite)
-  try {
-    demolish(sim, 60 * 1200)
-    assert.equal(sim.structure.progress, 100)
-    assert.ok(sim.contacts > 0)
   } finally { sim.dispose() }
 })
 

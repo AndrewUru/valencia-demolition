@@ -70,8 +70,8 @@ export function bowl(m: Model, s: Stadium) {
   }
   return { at, angle, sector, frames, upper }
 }
-/** Grass with its markings, laid as a thin piece that can be broken like the rest. */
-export function pitch(m: Model, [x, z]: [number, number], alongZ = true) {
+/** Grass with its markings. It is ground: drawn with the landmark, but no target. */
+export function pitch([x, z]: [number, number], alongZ = true) {
   const place = (u: number, v: number): P3 => (alongZ ? [x + v, 0.16, z + u] : [x + u, 0.16, z + v])
   const line = (a: [number, number], b: [number, number]) => ({ a: place(...a), b: place(...b), r: 0.14 })
   const rect = (u0: number, u1: number, v: number) => [line([u0, -v], [u1, -v]), line([u0, v], [u1, v]), line([u0, -v], [u0, v]), line([u1, -v], [u1, v])]
@@ -80,12 +80,14 @@ export function pitch(m: Model, [x, z]: [number, number], alongZ = true) {
     return line(p(i), p(i + 1))
   })
   const field = (u0: number, u1: number, y: number) => alongZ ? box(x - 36, x + 36, 0.02, y, z + u0, z + u1) : box(x + u0, x + u1, 0.02, y, z - 36, z + 36)
-  return m.add('floor', 'plaster', field(-55, 55, 0.12), [], 0, {
+  const m = new Model()
+  m.add('floor', 'plaster', field(-55, 55, 0.12), [], 0, {
     color: 0x4e8a3c,
     skins: Array.from({ length: 10 }, (_, i) => ({ color: i % 2 ? 0x4e8a3c : 0x5c9a46, solid: field(-52.5 + i * 10.5, -42 + i * 10.5, 0.14) })),
     lines: [...rect(-52.5, 52.5, 34), line([0, -34], [0, 34]), ...rect(-52.5, -36, 20.2), ...rect(36, 52.5, 20.2), ...rect(-52.5, -47, 9.2), ...rect(47, 52.5, 9.2), ...round],
     lineColor: 0xf3f4ec,
   })
+  return m.parts
 }
 export { bars, box, extrude, mix, mix3, Model, plate, regular, sweep }
 export type { P3, Part }

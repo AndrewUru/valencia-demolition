@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
 import { Simulation } from '../src/physics/simulation.ts'
-import { VARA } from '../src/mission/site.ts'
-import { PLACEMENTS } from '../src/mission/complex.ts'
+import { PLACEMENTS } from '../src/mission/landmarks.ts'
 import { CRAFT_IDS, idle } from '../src/physics/arsenal.ts'
 
 await R.init()
 if (!global.gc) throw new Error('Use npm run test:memory')
 const samples = []
 const cycles = 60
-const sites = [{ id: 'vara', site: VARA }, ...PLACEMENTS]
+const sites = PLACEMENTS
 for (let round = 1; round <= cycles; round++) {
   for (const { id, site } of sites) {
     const sim = new Simulation(site)
@@ -26,11 +25,9 @@ for (let round = 1; round <= cycles; round++) {
       sim.excavator.scoop()
     } else sim.crane.swing()
     // The full crane playthroughs live in tests. Here force a support impact on
-    // large sites so every lifecycle also exercises detached hulls and cleanup.
-    if (site !== VARA || craft) {
-      const foot = sim.structure.parts.find((p) => !p.needed)
-      sim.structure.impact(foot.id, foot.pos, 3)
-    }
+    // each site so every lifecycle also exercises detached hulls and cleanup.
+    const foot = sim.structure.parts.find((p) => !p.needed)
+    sim.structure.impact(foot.id, foot.pos, 3)
     for (let i = 0; i < 100; i++) {
       sim.step(undefined, undefined, craft ? { ...idle, fire: true, special: true } : undefined)
       sim.drain()

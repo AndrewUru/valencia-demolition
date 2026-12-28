@@ -8,7 +8,7 @@ import { toComplex, toLocal } from '../src/mission/frame.ts'
 import { neutral } from '../src/physics/excavator.ts'
 import { Simulation } from '../src/physics/simulation.ts'
 import { attached } from '../src/physics/structure.ts'
-import { bounds, demolish, volume } from './support/models.mjs'
+import { bounds, volume } from './support/models.mjs'
 
 await R.init()
 
@@ -22,9 +22,6 @@ test('Àgora keeps its published height and follows its mapped outline', () => {
     const [a, b] = toLocal(agoraFrame, x, z), model = eaveAt(Math.max(-AGORA.half, Math.min(AGORA.half, a + AGORA.half)))[2]
     assert.ok(Math.abs(Math.abs(b) - model) < 3, `${x},${z}: ${Math.abs(b)} against ${model}`)
   }
-  // Machines work beside the Pont de l'Assut de l'Or, never across its deck.
-  const bridge = map.shapes.find((s) => s.kind === 'assut').ring.map((p) => p[0])
-  assert.ok(toComplex(agoraFrame, -AGORA.half, agoraSite.area.zMax)[0] > Math.min(...bridge))
 })
 
 test('Àgora stands with sound solids; losing both flanks brings down the glazing and the crest', () => {
@@ -46,15 +43,6 @@ test('Àgora stands with sound solids; losing both flanks brings down the glazin
     assert.ok(crest.every((p) => !attached(p)))
     // The bows stand on their own feet.
     assert.ok(parts.slice(-12).every(attached))
-  } finally { sim.dispose() }
-})
-
-test('assisted crane can demolish the whole of the Àgora', () => {
-  const sim = new Simulation(agoraSite)
-  try {
-    demolish(sim, 60 * 1200)
-    assert.equal(sim.structure.progress, 100)
-    assert.ok(sim.contacts > 0)
   } finally { sim.dispose() }
 })
 

@@ -27,6 +27,13 @@ export class Building {
       b.owner = p.id
       drawSolid(b, p)
     }
+    for (const p of sim.site.ground?.() ?? []) {
+      const still = new Batch()
+      drawSolid(still, p)
+      const group = still.build()
+      group.position.copy(p.pos as T.Vector3)
+      scene.add(group)
+    }
     scene.add(b.build(true, true), this.chips)
     this.chips.castShadow = this.chips.receiveShadow = true
     this.chips.frustumCulled = false

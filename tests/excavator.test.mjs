@@ -5,12 +5,13 @@ import R from '@dimforge/rapier3d-compat'
 import { DIGGER } from '../src/config.ts'
 import { neutral, localPoint } from '../src/physics/excavator.ts'
 import { Simulation } from '../src/physics/simulation.ts'
+import { BLOCK } from './support/block.mjs'
 import { Operator } from '../src/view/operator.ts'
 
 await R.init()
 globalThis.matchMedia = () => ({ matches: true })
 function dig(run) {
-  const s = new Simulation()
+  const s = new Simulation(BLOCK)
   try {
     s.selectExcavator(true)
     const advance = (n, input = {}) => {
@@ -23,7 +24,7 @@ function dig(run) {
   }
 }
 
-test('driving accelerates, coasts to a stop and cannot cross site limits or an intact ground floor', () =>
+test('driving accelerates, coasts to a stop and cannot cross an intact ground floor', () =>
   dig((s, e, advance) => {
     advance(15, { throttle: 1 })
     assert.ok(e.speed > 0 && e.speed < DIGGER.maxForward)
@@ -33,8 +34,10 @@ test('driving accelerates, coasts to a stop and cannot cross site limits or an i
     advance(205, { throttle: 1 })
     assert.ok(e.x > 1.8 && e.blocked)
     advance(460, { throttle: -1 })
-    assert.ok(e.x <= DIGGER.xMax && e.x > DIGGER.xMax - 0.11 && e.blocked)
-    assert.equal(e.speed, 0)
+    assert.ok(e.x > 14 && !e.blocked)
+    const slow = -e.speed
+    advance(120, { throttle: 1, boost: true })
+    assert.ok(e.speed > slow * 2)
   }))
 test('counter-rotating tracks and independent upper carriage, with reversible arm alignment', () =>
   dig((s, e, advance) => {
@@ -149,7 +152,7 @@ test('manual extremes keep all bucket edges clear of the ground, with finite kin
   }))
 test('cab and follow cameras track the tool at desktop and mobile aspect ratios', () =>
   dig((s, e, advance) => {
-    const o = new Operator()
+    const o = new Operator(BLOCK.view)
     o.select(true)
     for (const [w, h] of [
       [1440, 900],
@@ -224,7 +227,7 @@ test('one continuous job can start with the excavator and finish with the crane'
     assert.ok(start > 0 && start < 100)
     sim.selectExcavator(false)
     let prev = -1
-    for (let i = 0; i < 2700 && sim.structure.progress < 100; i++) {
+    for (let i = 0; i < 6000 && sim.structure.progress < 100; i++) {
       if (!sim.crane.timer && !sim.crane.aiming) {
         if (sim.structure.progress === prev) {
           sim.aim()

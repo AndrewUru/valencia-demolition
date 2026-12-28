@@ -4,7 +4,8 @@ import * as T from 'three'
 import { Batch, nullPose } from '../src/view/batch.ts'
 import { drawSolid } from '../src/view/solids.ts'
 import { generateMuseu, museuSite } from '../src/mission/museu.ts'
-import { VARA, HEAVY } from '../src/mission/site.ts'
+import { HEAVY } from '../src/mission/site.ts'
+import { BLOCK } from './support/block.mjs'
 
 test('repeated Museu modules share geometry while keeping their own poses, damage and visibility', () => {
   const parts = generateMuseu(), batch = new Batch()
@@ -41,13 +42,13 @@ test('switching rigs changes the visible boom and reuses it on subsequent visits
   const ctx = new Proxy({}, { get: (_, k) => k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {} })
   globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
   const { Machine } = await import('../src/view/machine.ts')
-  const scene = new T.Scene(), machine = new Machine(scene), original = machine.cab
+  const scene = new T.Scene(), machine = new Machine(scene, BLOCK.rig), original = machine.cab
   const sync = (rig) => machine.sync({
     rig, x: rig.machineX, z: 0, angle: 0, heading: 0, yaw: 0,
     tip: { x: rig.machineX - rig.reach, y: rig.top, z: 0 },
     ball: { translation: () => ({ x: rig.machineX - rig.reach, y: rig.top - rig.startCable, z: 0 }) },
   })
-  const rigs = [VARA.rig, HEAVY, museuSite.rig]
+  const rigs = [BLOCK.rig, HEAVY, museuSite.rig]
   for (const rig of rigs) {
     sync(rig)
     const box = new T.Box3().setFromObject(machine.cab)
@@ -60,7 +61,7 @@ test('switching rigs changes the visible boom and reuses it on subsequent visits
     for (const rig of rigs) sync(rig)
     assert.ok(scene.children.every((o) => !o.visible))
     machine.show(true)
-    sync(VARA.rig)
+    sync(BLOCK.rig)
     assert.equal(machine.cab, original)
     assert.ok(original.visible)
     assert.equal(scene.children.length, count)

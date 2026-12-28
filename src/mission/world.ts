@@ -35,6 +35,14 @@ export class World {
     const d = this.sim.driver, [x, z] = toComplex(this.place, d.x, d.z)
     return { x, z, heading: d.heading + this.place.yaw }
   }
+  /** Where the machine works: under its boom, at its bucket or some way ahead. */
+  private get reach() {
+    const { sim } = this, { crane: c, excavator: e, arsenal: a } = sim
+    const [x, z] = sim.tool === 'crane' ? [c.tip.x, c.tip.z]
+      : sim.tool === 'excavator' ? [e.x - 6 * Math.cos(e.yaw), e.z + 6 * Math.sin(e.yaw)]
+        : [a.x - 20 * Math.cos(a.heading), a.z + 20 * Math.sin(a.heading)]
+    return toComplex(this.place, x, z)
+  }
   private build(i: number) {
     const sim = new Simulation(this.places[i].site, this.outside(i))
     const parts = sim.structure.parts, edge = (f: (p: (typeof parts)[number]) => number) => Math.max(...parts.map(f))
@@ -97,9 +105,9 @@ export class World {
       },
     }
   }
-  /** Hand the machine over when another landmark becomes nearer. Returns the previous one. */
+  /** Hand the machine over when it turns to another landmark. Returns the previous one. */
   roam(): { from: number; move: (p: Point) => Point; turn: number } | undefined {
-    const { x, z } = this.driver, sim = this.sim
+    const [x, z] = this.reach, sim = this.sim
     // Never in the middle of a blow.
     if (sim.crane.timer > 0 || sim.crane.aiming || (sim.excavator.active && sim.excavator.timer > 0)) return
     const near = this.places.map((_, i) => this.distance(i, x, z)), mine = near[this.current]
