@@ -4,7 +4,19 @@ import type { Block, City, Ground, Street } from '../geo/city.ts'
 import { contains, pointDistance, type XY } from '../geo/projection.ts'
 import { triangles } from './garden.ts'
 import { grain } from './grain.ts'
+import { asphaltPhoto, grassPhoto, pavingPhoto } from './photo-surfaces.ts'
 import { reveal } from './reveal.ts'
+
+// The source photographs are embedded so the standalone build works offline.
+const photo = (url: string) => {
+  if (typeof document === 'undefined') return grain.value
+  const map = new T.TextureLoader().load(url)
+  map.colorSpace = T.SRGBColorSpace
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.anisotropy = 4
+  return map
+}
+const grassMap = { value: photo(grassPhoto) }, asphaltMap = { value: photo(asphaltPhoto) }, pavingMap = { value: photo(pavingPhoto) }
 
 const TILE = 240
 /** Distances at which a tile is built, drops its trees and is discarded. Fog hides the edge. */
@@ -69,15 +81,21 @@ facade.onBeforeCompile = (s) => {
 const asphalt = new T.MeshLambertMaterial({ vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })
 asphalt.onBeforeCompile = (s) => {
   s.uniforms.grain = grain
+  s.uniforms.asphaltPhoto = asphaltMap
+  s.uniforms.pavingPhoto = pavingMap
   s.vertexShader = s.vertexShader
     .replace('#include <common>', '#include <common>\nattribute vec4 lane; varying vec4 vLane; varying vec2 vPlan; varying float vFar;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvLane = lane; vPlan = position.xz; vFar = -mvPosition.z;')
   s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec4 vLane; varying vec2 vPlan; varying float vFar; uniform sampler2D grain;')
+    .replace('#include <common>', '#include <common>\nvarying vec4 vLane; varying vec2 vPlan; varying float vFar; uniform sampler2D grain; uniform sampler2D asphaltPhoto; uniform sampler2D pavingPhoto;')
     .replace('#include <color_fragment>', `#include <color_fragment>
       float broad = texture2D(grain, vPlan * .018).r;
       float fine = texture2D(grain, vPlan * .16).g;
-      diffuseColor.rgb *= .91 + broad * .14 + (fine - .5) * .1 * (1. - smoothstep(60., 250., vFar));
+      vec3 photoColor = vLane.w > .5 ? texture2D(asphaltPhoto, vPlan * .20).rgb : texture2D(pavingPhoto, vPlan * .18).rgb;
+      float textureValue = dot(photoColor, vec3(.2126, .7152, .0722));
+      float closeDetail = 1. - smoothstep(100., 550., vFar);
+      diffuseColor.rgb *= .91 + broad * .14 + (fine - .5) * .1 * closeDetail;
+      diffuseColor.rgb *= mix(1., clamp(.65 + textureValue * 1.35, .65, 1.25), closeDetail);
       if (vLane.w > .5) {
         float lanes = max(1., floor((vLane.z * 2. - 1.) / 3.3 + .5)), pace = (vLane.z * 2. - 1.) / lanes;
         float across = (vLane.x + vLane.z - .5) / pace, aa = fwidth(across) + .02;
@@ -91,22 +109,25 @@ asphalt.onBeforeCompile = (s) => {
 const flat = new T.MeshLambertMaterial({ vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })
 flat.onBeforeCompile = (s) => {
   s.uniforms.grain = grain
+  s.uniforms.grassPhoto = grassMap
   s.vertexShader = s.vertexShader
     .replace('#include <common>', '#include <common>\nattribute float cover; varying float vCover; varying vec2 vPlan;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvCover = cover; vPlan = position.xz;')
   s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying float vCover; varying vec2 vPlan; uniform sampler2D grain;')
+    .replace('#include <common>', '#include <common>\nvarying float vCover; varying vec2 vPlan; uniform sampler2D grain; uniform sampler2D grassPhoto;')
     .replace('#include <color_fragment>', `#include <color_fragment>
-      float patch = texture2D(grain, vPlan * .012).r;
+      float variation = texture2D(grain, vPlan * .012).r;
       float detail = texture2D(grain, vPlan * .09).g;
       if (vCover < 2.5) {
-        diffuseColor.rgb *= .84 + patch * .23 + detail * .1;
+        vec3 grass = texture2D(grassPhoto, vPlan * .16).rgb;
+        float textureValue = dot(grass, vec3(.2126, .7152, .0722));
+        diffuseColor.rgb *= (.84 + variation * .23 + detail * .1) * clamp(.72 + textureValue * 1.3, .72, 1.25);
         // Mown bands help distinguish sports fields from ordinary lawns.
         if (vCover > 1.5) diffuseColor.rgb *= .96 + .04 * sin(vPlan.x * .22);
-        if (vCover < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.43, .35, .23), smoothstep(.65, .9, patch) * .25);
-      } else diffuseColor.rgb *= .94 + patch * .12;`)
+        if (vCover < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.43, .35, .23), smoothstep(.65, .9, variation) * .25);
+      } else diffuseColor.rgb *= .94 + variation * .12;`)
 }
-const greens: Record<Ground, number> = { park: 0x92986a, grass: 0x7b9a51, pitch: 0x4f8a56, water: 0x4c8d95 }
+const greens: Record<Ground, number> = { park: 0x71894c, grass: 0x648e41, pitch: 0x4f8a56, water: 0x4c8d95 }
 
 const crown = new T.IcosahedronGeometry(1, 1), trunk = new T.CylinderGeometry(0.7, 1, 1, 5).translate(0, 0.5, 0)
 const leaf = new T.MeshLambertMaterial({ flatShading: true }), bark = new T.MeshLambertMaterial({ color: 0x6d573f })

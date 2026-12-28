@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import * as T from 'three'
 import { Packer } from '../src/geo/city.ts'
 import { contains } from '../src/geo/projection.ts'
 import { PLACEMENTS } from '../src/mission/landmarks.ts'
@@ -91,4 +92,20 @@ test('estimated Turia walks reach several sections and have finite upward-facing
       }
     }
   }
+})
+
+test('city ground material has its cover attribute and a valid non-reserved variation name', () => {
+  const view = new CityView(city)
+  view.update(-3085, -650, true)
+  let ground
+  view.group.traverse((object) => {
+    if (!ground && object.isMesh && object.geometry.getAttribute('cover')) ground = object
+  })
+  assert.ok(ground, 'mapped green areas must have renderable geometry')
+  assert.equal(ground.geometry.getAttribute('cover').count, ground.geometry.getAttribute('position').count)
+  const shader = { uniforms: {}, vertexShader: T.ShaderLib.lambert.vertexShader, fragmentShader: T.ShaderLib.lambert.fragmentShader }
+  ground.material.onBeforeCompile(shader)
+  assert.ok(shader.uniforms.grassPhoto)
+  assert.match(shader.fragmentShader, /float variation\s*=/)
+  assert.doesNotMatch(shader.fragmentShader, /\bfloat\s+patch\b/, 'patch is a reserved GLSL keyword')
 })
