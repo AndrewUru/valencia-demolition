@@ -64,7 +64,7 @@ El Museu, el Palau y l'Àgora usan variantes ficticias de `HEAVY` con pluma más
 
 ## Arsenal
 
-`src/physics/arsenal.ts` contiene los datos de las ocho máquinas de combate (`CRAFTS`) y un único modelo de conducción, puntería y disparo. No crea cuerpos en Rapier: se mueve por cálculo directo y consulta el mundo con rayos y esferas a través de la interfaz `Field`, que implementa `Simulation`. Los proyectiles también son datos y cada paso traza un rayo entre su posición anterior y la siguiente, de modo que no atraviesan piezas finas.
+`src/physics/arsenal.ts` contiene los datos de las tres máquinas de combate (`CRAFTS`) y un único modelo de conducción, puntería y disparo. No crea cuerpos en Rapier: se mueve por cálculo directo y consulta el mundo con rayos y esferas a través de la interfaz `Field`, que implementa `Simulation`. Los proyectiles también son datos y cada paso traza un rayo entre su posición anterior y la siguiente, de modo que no atraviesan piezas finas.
 
 `Simulation.select(tool)` deja activos solo los colisionadores de la máquina en uso. Las explosiones pasan por el mismo `Structure.impact` que la bola y el cazo, con el radio escalado por la onda de cada escenario. Cuando hay más de `maxAwake` escombros en movimiento, las piezas pequeñas derribadas con explosivos se convierten en polvo. La grúa y la excavadora no tienen ese límite.
 
