@@ -18,7 +18,7 @@ export function hangar(pick: (id: ToolId) => void) {
   }
   TOOLS.forEach((id, i) => {
     const { name, about: text } = about(id), b = document.createElement('button')
-    b.innerHTML = `<i>${icon(id)}</i><b>${name}</b><kbd>${(i + 1) % 10}</kbd><small>${text}</small>`
+    b.innerHTML = `<i>${icon(id)}</i><b>${name}</b><kbd>${i + 1}</kbd><small>${text}</small>`
     b.onclick = () => {
       toggle(false)
       b.blur()

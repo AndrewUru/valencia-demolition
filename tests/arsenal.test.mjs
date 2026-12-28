@@ -43,11 +43,10 @@ for (const id of CRAFT_IDS)
       const sim = new Simulation(hemisfericSite)
       try {
         sim.select(id)
-        const a = sim.arsenal, jet = a.craft.mode === 'jet'
+        const a = sim.arsenal
         run(sim, 60 * 14, () => {
-          const e = Math.atan2(a.aim.z - a.z, a.x - a.aim.x) - a.heading, d = Math.hypot(a.aim.x - a.x, a.aim.z - a.z)
-          const on = a.impactPoint ? Math.hypot(a.impactPoint.x - a.aim.x, a.impactPoint.z - a.aim.z) < 30 : true
-          return { ...idle, steer: jet && d < 90 ? 0 : Math.max(-1, Math.min(1, Math.atan2(Math.sin(e), Math.cos(e)) * 2)), fire: !slot, special: !!slot && on }
+          const e = Math.atan2(a.aim.z - a.z, a.x - a.aim.x) - a.heading
+          return { ...idle, steer: Math.max(-1, Math.min(1, Math.atan2(Math.sin(e), Math.cos(e)) * 2)), fire: !slot, special: !!slot }
         }, () => { a.aim = { ...sim.structure.parts[Math.max(0, sim.nearestTarget())].pos } })
         assert.ok(sim.structure.detached > 3, `${a.craft.weapons[slot].name}: ${sim.structure.detached}`)
         assert.ok([a.x, a.y, a.z, a.heading].every(Number.isFinite))
@@ -84,13 +83,13 @@ test('without shots, driving clear of the building causes no damage; ramming doe
   } finally { sim.dispose() }
 })
 
-test('ground machines stay on the plot and aircraft return to it by themselves', () => {
+test('machines stay within the area and the helicopter within its flight levels', () => {
   const sim = new Simulation(VARA)
   try {
-    sim.select('mech')
+    sim.select('tank')
     run(sim, 900, { ...idle, throttle: -1 })
     assert.ok(sim.arsenal.x <= VARA.craneArea.xMax && sim.arsenal.blocked)
-    for (const id of ['jet', 'star', 'heli', 'ufo']) {
+    for (const id of ['heli']) {
       sim.select(id)
       const c = CRAFTS[id]
       run(sim, 2400, { ...idle, throttle: 1, lift: 1 }, () => {
@@ -101,28 +100,10 @@ test('ground machines stay on the plot and aircraft return to it by themselves',
   } finally { sim.dispose() }
 })
 
-test('tractor beam lifts fallen pieces', () => {
-  const sim = new Simulation(VARA)
-  try {
-    for (const p of sim.structure.parts.slice(0, 40)) sim.structure.impact(p.id, p.pos, 3)
-    run(sim, 300)
-    const loose = sim.bodies.filter((b) => b?.isDynamic())
-    assert.ok(loose.length > 5)
-    const height = () => Math.max(...loose.filter((b) => b.isValid()).map((b) => b.translation().y))
-    const target = loose[0].translation()
-    sim.select('ufo')
-    Object.assign(sim.arsenal, { x: target.x, z: target.z, y: 34 })
-    const before = height()
-    let top = 0
-    run(sim, 200, { ...idle, fire: true }, () => { sim.arsenal.aim = { x: target.x, y: 0, z: target.z }; top = Math.max(top, height()) })
-    assert.ok(top > before + 3, `${before} → ${top}`)
-  } finally { sim.dispose() }
-})
-
 test('leaving an objective stops its machine; targets are always standing pieces', () => {
   const sim = new Simulation(hemisfericSite)
   try {
-    sim.select('jet')
+    sim.select('heli')
     run(sim, 30, { ...idle, fire: true })
     sim.arsenal.halt()
     const { x, z, count } = sim.arsenal

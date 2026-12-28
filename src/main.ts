@@ -328,7 +328,7 @@ async function start() {
     map: () => { if (!arts) openMap() },
     mapAvailable: !arts,
     vehicle: () => showHangar(undefined, sim.tool),
-    pick: (i) => changeMachine(TOOLS[i]),
+    pick: (i) => { if (TOOLS[i]) changeMachine(TOOLS[i]) },
     special: () => { if (sim.arsenal.active) sim.arsenal.trigger(1) },
     objective: () => select((current + 1) % PLACEMENTS.length),
     silence: () => audio.motor(-1, 0),
@@ -522,7 +522,7 @@ async function start() {
     if (drive.lift || drive.turn || drive.throttle || drive.steer) guide.hidden = true
     const a = sim.arsenal
     aim.textContent = pilot
-      ? a.blocked ? (a.craft!.mode === 'jet' ? 'Límite de la zona · virando' : 'Paso bloqueado')
+      ? a.blocked ? 'Paso bloqueado'
         : !a.reachable && !orbit.inside ? 'Fuera del arco de tiro · gira o aléjate' : ''
       : e.active
       ? e.blocked

@@ -5,12 +5,12 @@ import type { Site } from '../mission/site.ts'
  * Fictional war machines. They are data plus one arcade model: no ammunition,
  * ballistics or armour of any real vehicle is reproduced.
  */
-export type CraftId = 'tank' | 'turret' | 'heli' | 'jet' | 'mech' | 'walker' | 'ufo' | 'star'
+export type CraftId = 'tank' | 'turret' | 'heli'
 export type Weapon = {
   name: string
-  kind: 'shell' | 'round' | 'rocket' | 'bolt' | 'bomb' | 'beam' | 'pulse'
+  kind: 'shell' | 'round' | 'rocket'
   cooldown: number
-  /** Metres per second. Beams and pulses arrive at once. */
+  /** Metres per second. */
   speed: number
   energy: number
   /** Relative to the shock radius of the site, so that it suits both small and large buildings. */
@@ -28,7 +28,7 @@ export type Craft = {
   id: CraftId
   name: string
   about: string
-  mode: 'ground' | 'hover' | 'jet'
+  mode: 'ground' | 'hover'
   speed: number
   reverse: number
   accel: number
@@ -77,58 +77,8 @@ export const CRAFTS: Record<CraftId, Craft> = {
     pivot: [1.2, -0.9], barrel: 1.6, aim: { yaw: 1, up: 0.35, down: 1.2, rate: 2.8 }, ram: 0.7,
     camera: { distance: 29, height: 0.28, eye: [4.2, 0.6] },
     weapons: [
-      { name: 'Cohetes', kind: 'rocket', cooldown: 0.27, speed: 100, energy: 0.95, radius: 0.6, color: 0xffb04d, spread: 0.014, muzzles: [2.4, -2.4] },
-      { name: 'Misil guiado', kind: 'rocket', cooldown: 7, speed: 75, energy: 3.2, radius: 1.4, color: 0xff6a35, homing: true, muzzles: [2.9, -2.9] },
-    ],
-  },
-  jet: {
-    id: 'jet', name: 'Avión de ataque', about: 'Pasadas rápidas con cañón y bombas.', mode: 'jet',
-    speed: 82, reverse: 42, accel: 18, turn: 0.72, radius: 4, middle: 0, low: 14, high: 190, start: 70, climb: 26,
-    pivot: [5.6, -0.7], barrel: 2, aim: { yaw: 0.55, up: 0.35, down: 0.9, rate: 4 }, ram: 2.2,
-    camera: { distance: 35, height: 0.2, eye: [4.6, 1.1] },
-    weapons: [
-      { name: 'Cañón', kind: 'round', cooldown: 0.07, speed: 260, energy: 0.5, radius: 0.36, color: 0xffdf80, spread: 0.009, muzzles: [0.25, -0.25] },
-      { name: 'Bombas', kind: 'bomb', cooldown: 5, speed: 0, energy: 2.4, radius: 1.25, color: 0x5c6468, salvo: 5, pace: 0.16, muzzles: [2, -2, 3.2, -3.2, 0] },
-    ],
-  },
-  mech: {
-    id: 'mech', name: 'Robot de guerra', about: 'Bípedo de 13 m con cañones de plasma.', mode: 'ground',
-    speed: 10, reverse: 6, accel: 11, turn: 1.4, radius: 3.4, middle: 5.4, low: 0, high: 0, start: 0, climb: 0,
-    pivot: [0, 9.2], barrel: 5.4, aim: { yaw: 1.9, up: 1.1, down: 0.8, rate: 2.4 }, ram: 1.7,
-    camera: { distance: 33, height: 0.24, eye: [2.6, 11.6] },
-    weapons: [
-      { name: 'Plasma', kind: 'bolt', cooldown: 0.55, speed: 135, energy: 1.45, radius: 0.75, color: 0x55c8ff, muzzles: [4.1, -4.1] },
-      { name: 'Enjambre', kind: 'rocket', cooldown: 8, speed: 62, energy: 0.95, radius: 0.7, color: 0xffa347, salvo: 10, pace: 0.09, homing: true, spread: 0.2, muzzles: [2.3, -2.3, 2.9, -2.9] },
-    ],
-  },
-  walker: {
-    id: 'walker', name: 'Caminante acorazado', about: 'Cuatro patas, 20 m de altura y rayo pesado.', mode: 'ground',
-    speed: 7.5, reverse: 4, accel: 5, turn: 0.55, radius: 4.6, middle: 9, low: 0, high: 0, start: 0, climb: 0,
-    pivot: [9.4, 14.4], barrel: 5.6, aim: { yaw: 0.95, up: 0.55, down: 0.75, rate: 1.3 }, ram: 2.4,
-    camera: { distance: 52, height: 0.24, eye: [12, 16.4] },
-    weapons: [
-      { name: 'Láser doble', kind: 'bolt', cooldown: 0.42, speed: 210, energy: 1.2, radius: 0.6, color: 0xff4a3d, muzzles: [1.3, -1.3] },
-      { name: 'Rayo pesado', kind: 'bolt', cooldown: 8, speed: 230, energy: 4, radius: 1.9, color: 0xff2a55, muzzles: [0] },
-    ],
-  },
-  ufo: {
-    id: 'ufo', name: 'Platillo volante', about: 'Rayo tractor que arranca piezas y pulso gravitatorio.', mode: 'hover',
-    speed: 46, reverse: 46, accel: 46, turn: 1.8, radius: 5, middle: 0, low: 7, high: 130, start: 72, climb: 26,
-    pivot: [0, -1.8], barrel: 0.4, aim: { yaw: free, up: -0.04, down: 1.57, rate: 5 }, ram: 1.2,
-    camera: { distance: 38, height: 0.42, eye: [6.5, 0.6] },
-    weapons: [
-      { name: 'Rayo tractor', kind: 'beam', cooldown: 0.1, speed: 0, energy: 0.34, radius: 0.55, color: 0x7dffc4, muzzles: [0] },
-      { name: 'Pulso', kind: 'pulse', cooldown: 7, speed: 0, energy: 2.3, radius: 2.5, color: 0xb07bff, muzzles: [0] },
-    ],
-  },
-  star: {
-    id: 'star', name: 'Caza estelar', about: 'Cuatro láseres y torpedo de energía.', mode: 'jet',
-    speed: 105, reverse: 28, accel: 45, turn: 1.15, radius: 3.6, middle: 0, low: 8, high: 210, start: 62, climb: 42,
-    pivot: [0, -0.1], barrel: 6, aim: { yaw: 0.6, up: 0.5, down: 0.95, rate: 5 }, ram: 2,
-    camera: { distance: 31, height: 0.2, eye: [2, 1.5] },
-    weapons: [
-      { name: 'Láseres', kind: 'bolt', cooldown: 0.13, speed: 270, energy: 0.72, radius: 0.45, color: 0x6dff5a, muzzles: [4.6, -4.6, 4.4, -4.4] },
-      { name: 'Torpedo', kind: 'bolt', cooldown: 6, speed: 95, energy: 4, radius: 1.8, color: 0x5fd0ff, homing: true, muzzles: [0] },
+      { name: 'Cohetes', kind: 'rocket', cooldown: 0.27, speed: 100, energy: 0.95, radius: 0.6, color: 0xffb04d, spread: 0.014, muzzles: [1.75, -1.75] },
+      { name: 'Misil guiado', kind: 'rocket', cooldown: 7, speed: 75, energy: 3.2, radius: 1.4, color: 0xff6a35, homing: true, muzzles: [2.75, -2.75] },
     ],
   },
 }
@@ -145,7 +95,6 @@ export type Field = {
   /** Top of the ground or rubble under a point, looking down from the given height. */
   height: (x: number, z: number, from: number) => number
   explode: (at: Point, dir: Point, weapon: { energy: number; radius: number; kind: Weapon['kind'] | 'ram'; color: number }, part?: number) => void
-  lift: (from: Point, to: Point, radius: number, dt: number) => void
 }
 const dt = GAME.step
 const approach = (v: number, to: number, rate: number) => v + clamp(to - v, -rate * dt, rate * dt)
@@ -177,10 +126,8 @@ export class Arsenal {
   blocked = false
   shots: Shot[] = []
   timers = [0, 0]
-  beam?: { from: Point; to: Point }
   fired: Weapon[] = []
   count = 0
-  stride = 0
   leftTrack = 0
   rightTrack = 0
   private pending = [0, 0]
@@ -221,17 +168,16 @@ export class Arsenal {
     if (!this.craft) return
     const c = this.craft, air = c.mode !== 'ground'
     const place = this.places.get(c.id) ?? {
-      x: this.home.x + (c.mode === 'jet' ? 110 * this.pace : air ? 4 : Math.max(0, c.pivot[0] + c.barrel - 6)), y: air ? c.start * (this.pace < 1 ? 0.5 : 1) : 0, z: this.home.z, heading: 0,
+      x: this.home.x + (air ? 4 : Math.max(0, c.pivot[0] + c.barrel - 6)), y: air ? c.start * (this.pace < 1 ? 0.5 : 1) : 0, z: this.home.z, heading: 0,
     }
     Object.assign(this, place)
-    if (c.mode === 'jet') this.speed = c.reverse * this.pace
   }
   /** Stop moving and shooting. What is already in the air disappears. */
   halt() {
     this.speed = this.side = this.rise = this.angular = 0
     this.shots.length = this.fired.length = 0
     this.pending = [0, 0]
-    this.queue = this.beam = this.aim = undefined
+    this.queue = this.aim = undefined
   }
   /** One shot, released as soon as the barrel reaches the aim. */
   trigger(slot: 0 | 1 = 0) {
@@ -265,13 +211,7 @@ export class Arsenal {
     const c = this.craft!
     this.fired.push(weapon)
     this.count++
-    if (weapon.kind === 'beam' || weapon.kind === 'pulse') return this.ray(weapon)
     const at = this.muzzle(weapon)
-    if (weapon.kind === 'bomb') {
-      const d = ahead(this.heading), r = () => (this.rand() - 0.5) * 3
-      this.shots.push({ weapon, at: { x: at.x, y: this.y - 2, z: at.z }, v: { x: d.x * this.speed + r(), y: this.rise - 4, z: d.z * this.speed + r() }, life: 14, dead: false })
-      return
-    }
     // Muzzles sit beside the joint: aim each one at the point so that shots converge.
     let d = ahead(this.heading + this.yaw, this.pitch)
     if (this.aim && this.reachable) {
@@ -284,24 +224,15 @@ export class Arsenal {
       v: { x: d.x * weapon.speed + r(), y: d.y * weapon.speed + (weapon.homing ? Math.abs(r()) : r()), z: d.z * weapon.speed + r() },
     })
   }
-  private ray(weapon: Weapon) {
-    const from = this.pivot, d = ahead(this.heading + this.yaw, this.pitch)
-    const hit = this.field.ray(from, d, 320), l = hit?.distance ?? 320
-    const to = { x: from.x + d.x * l, y: from.y + d.y * l, z: from.z + d.z * l }
-    if (weapon.kind === 'beam') this.beam = { from, to }
-    if (hit) this.field.explode(to, d, weapon, hit.part)
-  }
 
   private shoot(c: Craft, input: Pilot) {
-    this.beam = undefined
     const held = [input.fire, input.special]
     for (const i of [1, 0]) {
       this.timers[i] = Math.max(0, this.timers[i] - dt)
       this.pending[i] = Math.max(0, this.pending[i] - dt)
       const weapon = c.weapons[i]
       if (this.timers[i] > 0 || this.queue || !(held[i] || this.pending[i] > 0)) continue
-      // Bombs simply drop. Anything else waits for the barrel.
-      if (weapon.kind !== 'bomb' && !this.ready) continue
+      if (!this.ready) continue
       this.pending[i] = 0
       this.timers[i] = weapon.cooldown
       this.release(weapon)
@@ -312,12 +243,6 @@ export class Arsenal {
       this.queue.wait = this.queue.weapon.pace ?? 0.1
       if (--this.queue.left <= 0) this.queue = undefined
     }
-    // A held beam stays visible between two of its pulses.
-    if (c.weapons[0].kind === 'beam' && this.timers[0] > 0) {
-      const from = this.pivot, d = ahead(this.heading + this.yaw, this.pitch), l = this.field.ray(from, d, 320)?.distance ?? 320
-      this.beam = { from, to: { x: from.x + d.x * l, y: from.y + d.y * l, z: from.z + d.z * l } }
-      this.field.lift(this.beam.from, this.beam.to, 7 * this.pace, dt)
-    }
   }
 
   private fly() {
@@ -325,8 +250,7 @@ export class Arsenal {
       s.life -= dt
       if (s.life <= 0) { s.dead = true; continue }
       const { v, at, weapon } = s
-      if (weapon.kind === 'bomb') v.y -= GAME.gravity * 1.6 * dt
-      else if (s.target) {
+      if (s.target) {
         // Steer towards the target without changing speed.
         const x = s.target.x - at.x, y = s.target.y - at.y, z = s.target.z - at.z, l = Math.hypot(x, y, z)
         if (l < 4) s.target = undefined
@@ -350,27 +274,14 @@ export class Arsenal {
   }
 
   private move(c: Craft, input: Pilot) {
-    const top = c.speed * this.pace, jet = c.mode === 'jet', ground = c.mode === 'ground', box = this.bounds[ground ? 'ground' : 'air']
-    let steer = input.steer
-    if (jet) {
-      const cruise = c.reverse * this.pace
-      this.speed = approach(this.speed, input.throttle > 0 ? top : input.throttle < 0 ? cruise * 0.7 : (top + cruise) / 2, c.accel)
-      // Past the edge of the area the aircraft turns back on its own.
-      const out = this.x < box.xMin || this.x > box.xMax || this.z < box.zMin || this.z > box.zMax
-      if (out) {
-        const home = Math.atan2((box.zMin + box.zMax) / 2 - this.z, this.x - (box.xMin + box.xMax) / 2)
-        steer = clamp(wrap(home - this.heading) * 2, -1, 1)
-      }
-      this.blocked = out
-    } else {
-      const want = input.throttle * (input.throttle > 0 ? top : c.reverse * this.pace)
-      this.speed = approach(this.speed, want, c.accel * (want ? 1 : 1.4))
-      this.side = approach(this.side, c.mode === 'hover' ? input.strafe * top * 0.6 : 0, c.accel)
-      this.blocked = false
-    }
-    this.angular = approach(this.angular, steer * c.turn, c.turn * 4)
+    const top = c.speed * this.pace, ground = c.mode === 'ground', box = this.bounds[ground ? 'ground' : 'air']
+    const want = input.throttle * (input.throttle > 0 ? top : c.reverse * this.pace)
+    this.speed = approach(this.speed, want, c.accel * (want ? 1 : 1.4))
+    this.side = approach(this.side, c.mode === 'hover' ? input.strafe * top * 0.6 : 0, c.accel)
+    this.blocked = false
+    this.angular = approach(this.angular, input.steer * c.turn, c.turn * 4)
     this.heading = wrap(this.heading + this.angular * dt)
-    this.bank += (clamp(this.angular / c.turn, -1, 1) * (jet ? 0.85 : 0.14) - this.bank) * Math.min(1, dt * 4)
+    this.bank += (clamp(this.angular / c.turn, -1, 1) * 0.14 - this.bank) * Math.min(1, dt * 4)
 
     const d = ahead(this.heading), sx = Math.sin(this.heading), sz = Math.cos(this.heading)
     // Q strafes to the left, which is +z when looking along -x.
@@ -384,10 +295,8 @@ export class Arsenal {
       y = clamp(y + this.rise * dt, c.low, c.high)
       if (y === c.low || y === c.high) this.rise = 0
     }
-    if (!jet) {
-      const cx = clamp(x, box.xMin, box.xMax), cz = clamp(z, box.zMin, box.zMax)
-      if (cx !== x || cz !== z) { this.blocked = true; x = cx; z = cz }
-    }
+    const cx = clamp(x, box.xMin, box.xMax), cz = clamp(z, box.zMin, box.zMax)
+    if (cx !== x || cz !== z) { this.blocked = true; x = cx; z = cz }
     this.ramming = Math.max(0, this.ramming - dt)
     const here = { x: this.x, y: this.y + c.middle, z: this.z }, next = { x, y: y + c.middle, z }
     const part = this.field.touch(next, c.radius)
@@ -400,15 +309,14 @@ export class Arsenal {
         this.field.explode({ x: next.x + way.x * reach, y: Math.max(0.3, next.y + way.y * reach), z: next.z + way.z * reach },
           { x: way.x / n, y: way.y / n, z: way.z / n }, { energy: c.ram, radius: 0.45, kind: 'ram', color: 0 }, part)
       }
-      // Aeroplanes tear through; the rest stop, unless they were already inside.
-      if (!jet && this.field.touch(here, c.radius) === undefined) {
+      // Stop, unless it was already inside.
+      if (this.field.touch(here, c.radius) === undefined) {
         this.speed *= -0.15; this.side *= -0.15; this.rise *= -0.15
         this.blocked = true
         x = this.x; y = this.y; z = this.z
       }
     }
     const travelled = (x - this.x) * d.x + (z - this.z) * d.z
-    this.stride += Math.abs(travelled) + Math.abs(this.angular) * dt * 2.5
     this.leftTrack += travelled - this.angular * 1.7 * dt
     this.rightTrack += travelled + this.angular * 1.7 * dt
     this.x = x; this.y = y; this.z = z
@@ -422,14 +330,7 @@ export class Arsenal {
       this.move(c, input)
       this.turnBarrel(c)
       this.shoot(c, input)
-    } else this.beam = undefined
+    }
     this.fly()
-  }
-  /** Where a bomb released now would land. */
-  get impactPoint(): Point | undefined {
-    if (!this.craft || this.craft.weapons[1].kind !== 'bomb') return
-    const g = GAME.gravity * 1.6, v = 4 - this.rise, h = Math.max(0, this.y - 2)
-    const t = (-v + Math.sqrt(Math.max(0, v * v + 2 * g * h))) / g, d = ahead(this.heading)
-    return { x: this.x + d.x * this.speed * t, y: 0, z: this.z + d.z * this.speed * t }
   }
 }

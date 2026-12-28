@@ -30,20 +30,15 @@ Los mandos inferiores se pueden mantener pulsados y combinar. Mover la pluma, el
 
 ## Arsenal
 
-Pulsa **V** para abrir el hangar, o una tecla de **1** a **0**. Además de la grúa (1) y la excavadora (2) hay ocho máquinas de combate ficticias, disponibles en los dos escenarios:
+Pulsa **V** para abrir el hangar, o una tecla de **1** a **5**. Además de la grúa (1) y la excavadora (2) hay tres máquinas de combate ficticias, disponibles en los dos escenarios:
 
 | Tecla | Máquina | Arma principal | Arma especial |
 | --- | --- | --- | --- |
 | 3 | Tanque pesado | Cañón | Demoledor |
 | 4 | Torreta de asedio | Cañón rotatorio | Salva de seis misiles |
 | 5 | Helicóptero de ataque | Cohetes | Misil guiado |
-| 6 | Avión de ataque | Cañón | Cinco bombas; el aro marca dónde caen |
-| 7 | Robot de guerra | Plasma | Enjambre de diez misiles |
-| 8 | Caminante acorazado | Láser doble | Rayo pesado |
-| 9 | Platillo volante | Rayo tractor, que levanta los escombros | Pulso gravitatorio |
-| 0 | Caza estelar | Láseres | Torpedo de energía |
 
-Apunta con el ratón. **Espacio** o clic dispara; **F** o el botón derecho usa el arma especial. **W / S** y **A / D** conducen, **I / K** cambian la altura y **Q / E** desplazan de lado al helicóptero y al platillo. **G** fija la pieza en pie más cercana y **C** pasa a la cabina. Todas embisten lo que tocan. El daño solo afecta al objetivo activo. Son diseños propios: los de ciencia ficción se inspiran en el género y no reproducen vehículos de ninguna película.
+Apunta con el ratón. **Espacio** o clic dispara; **F** o el botón derecho usa el arma especial. **W / S** y **A / D** conducen, **I / K** cambian la altura y **Q / E** desplazan de lado al helicóptero. **G** fija la pieza en pie más cercana y **C** pasa a la cabina. Todas embisten lo que tocan. El daño solo afecta al objetivo activo. Son diseños propios.
 
 ## Explorar el sector
 

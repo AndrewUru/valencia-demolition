@@ -113,25 +113,13 @@ export class Simulation {
       this.push = flat > 0.2 ? { x: dir.x / flat, z: dir.z / flat } : { x: -1, z: 0 }
       this.contacts++
       this.structure.impact(part ?? -1, at, weapon.energy, radius)
-      const quiet = weapon.kind === 'round' || weapon.kind === 'beam' || weapon.kind === 'ram'
+      const quiet = weapon.kind === 'round' || weapon.kind === 'ram'
       this.bursts.push({
         at: this.lastHit, material: part === undefined ? 'concrete' : this.structure.parts[part].material,
         power: quiet ? 0.5 : 1, hit: !quiet,
-        blast: weapon.kind === 'beam' || weapon.kind === 'ram' ? undefined : { size: radius * Math.min(1, 0.3 + weapon.energy * 0.12), color: weapon.color },
+        blast: weapon.kind === 'ram' ? undefined : { size: radius * Math.min(1, 0.3 + weapon.energy * 0.12), color: weapon.color },
       })
       if (!quiet) this.shove(at, radius * 1.1, weapon.energy)
-    },
-    lift: (from, to, radius, dt) => {
-      const x = to.x - from.x, y = to.y - from.y, z = to.z - from.z, l2 = x * x + y * y + z * z || 1
-      this.debris((b) => {
-        const p = b.translation()
-        const t = clamp(((p.x - from.x) * x + (p.y - from.y) * y + (p.z - from.z) * z) / l2, 0, 1)
-        const dx = from.x + x * t - p.x, dy = from.y + y * t - p.y, dz = from.z + z * t - p.z
-        if (Math.hypot(dx, dy, dz) > radius || t < 0.12) return
-        const v = b.linvel(), k = Math.min(1, dt * 4)
-        // Drawn towards the axis of the beam and up to the hull, where it lets go.
-        b.setLinvel({ x: v.x + (dx * 0.8 - v.x) * k, y: v.y + (13 - v.y) * k, z: v.z + (dz * 0.8 - v.z) * k }, true)
-      })
     },
   }
   /** First thing seen along a line, skipping what lies in front of the machine. */
