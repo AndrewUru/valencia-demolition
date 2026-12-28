@@ -73,3 +73,22 @@ test('tiles appear around the machine, are dropped behind it and give trees back
   while (view.update(x - 4000, z)) assert.ok(++builds < 300)
   assert.ok(view.group.children.length < 130)
 })
+
+test('estimated Turia walks reach several sections and have finite upward-facing geometry', () => {
+  const view = new CityView(city)
+  for (const [x, z] of [[-1200, -400], [-2800, -800], [-4000, 300], [-5000, 1400]]) {
+    view.update(x, z, true)
+    const walks = []
+    view.group.traverse((object) => { if (object.name === 'turia-estimated-walks') walks.push(object) })
+    assert.ok(walks.length > 0, `no walks near ${x},${z}`)
+    for (const mesh of walks) {
+      const p = mesh.geometry.getAttribute('position'), indices = mesh.geometry.index
+      assert.ok(Array.from(p.array).every(Number.isFinite))
+      for (let i = 0; i < indices.count; i += 3) {
+        const a = indices.getX(i), b = indices.getX(i + 1), c = indices.getX(i + 2)
+        const up = (p.getZ(b) - p.getZ(a)) * (p.getX(c) - p.getX(a)) - (p.getX(b) - p.getX(a)) * (p.getZ(c) - p.getZ(a))
+        assert.ok(up > 0)
+      }
+    }
+  }
+})

@@ -1,8 +1,9 @@
 import * as T from 'three'
 import { random } from '../config.ts'
 import type { Block, City, Ground, Street } from '../geo/city.ts'
-import type { XY } from '../geo/projection.ts'
+import { contains, pointDistance, type XY } from '../geo/projection.ts'
 import { triangles } from './garden.ts'
+import { grain } from './grain.ts'
 import { reveal } from './reveal.ts'
 
 const TILE = 240
@@ -15,18 +16,21 @@ const roofs = [0xb7aea0, 0xa8543c, 0xb56a4c, 0xc2b9aa, 0x9f9a90, 0xb2604a]
 /** Windows, balconies and shop fronts are worked out in the shader from the position on each wall. */
 const facade = new T.MeshLambertMaterial({ vertexColors: true })
 facade.onBeforeCompile = (s) => {
+  s.uniforms.grain = grain
   s.vertexShader = s.vertexShader
     .replace('#include <common>', '#include <common>\nattribute vec4 wall; varying vec4 vWall; varying float vFar;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvWall = wall; vFar = -mvPosition.z;')
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', `#include <common>
-      varying vec4 vWall; varying float vFar;
+      varying vec4 vWall; varying float vFar; uniform sampler2D grain;
       float band(float v, float a, float b) { float w = fwidth(v) * .7 + .004; return smoothstep(a - w, a + w, v) * (1. - smoothstep(b - w, b + w, v)); }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
       // u along the wall, height, height of the building and a number of its own.
       if (vWall.x > -.5) {
         float top = vWall.z, seed = vWall.w, y = vWall.y;
-        float fade = smoothstep(520., 140., vFar);
+        float fade = 1. - smoothstep(140., 520., vFar);
+        float weather = texture2D(grain, vec2(vWall.x, y) * .035 + seed).r;
+        diffuseColor.rgb *= .91 + weather * .18;
         if (y < 3.9 && top > 7.) {
           // Ground floor: stone plinth, shop windows and doors.
           vec3 stone = mix(diffuseColor.rgb * .72, vec3(.36, .34, .31), .35);
@@ -44,38 +48,64 @@ facade.onBeforeCompile = (s) => {
           float frame = band(u, narrow - .05, 1.05 - narrow) * band(v, .02, .82);
           float blind = step(.55, id) * step(.76 - (id - .5) * .9, v);
           vec3 pane = mix(vec3(.09, .13, .16) + .07 * id, vec3(.5, .45, .37), blind);
+          // Recessed windows and horizontal stone bands give the wall depth.
           diffuseColor.rgb *= 1. - .1 * band(v, .93, 1.) * fade;
+          diffuseColor.rgb *= 1. - .13 * band(u, narrow - .08, 1.08 - narrow) * band(v, .0, .87) * fade;
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.16, frame * fade * .8);
           diffuseColor.rgb = mix(diffuseColor.rgb, pane, glass * mix(.62, .94, fade));
           // Railings in front of the windows of about half the buildings.
           if (fract(seed * 9.7) > .45) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.13), band(u, narrow - .1, 1.1 - narrow) * band(v, .0, .3) * (.35 + .4 * step(.5, fract(vWall.x * 7.))) * fade);
           diffuseColor.rgb *= 1. - .22 * smoothstep(top - .5, top - .3, y) * fade;
         }
-      } else {
-        vec2 p = vWall.yz; float a = abs(sin(p.x * .9 + p.y * .4)) * abs(sin(p.y * .7 - p.x * .3));
-        diffuseColor.rgb *= .86 + .18 * a;
+      } else if (vWall.x > -1.5) {
+        // Fine roof seams and broad weathering remain subtle from the air.
+        vec2 p = vWall.yz;
+        float weather = texture2D(grain, p * .025).r;
+        float seam = 1. - smoothstep(.015, .015 + fwidth(p.x * .4), abs(fract(p.x * .4) - .5));
+        diffuseColor.rgb *= .88 + .2 * weather - .09 * seam * (1. - smoothstep(100., 350., vFar));
       }`)
 }
 /** Streets: `lane` holds metres from the middle, metres along, half width and whether cars use it. */
 const asphalt = new T.MeshLambertMaterial({ vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })
 asphalt.onBeforeCompile = (s) => {
+  s.uniforms.grain = grain
   s.vertexShader = s.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute vec4 lane; varying vec4 vLane; varying float vFar;')
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvLane = lane; vFar = -mvPosition.z;')
+    .replace('#include <common>', '#include <common>\nattribute vec4 lane; varying vec4 vLane; varying vec2 vPlan; varying float vFar;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvLane = lane; vPlan = position.xz; vFar = -mvPosition.z;')
   s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec4 vLane; varying float vFar;')
+    .replace('#include <common>', '#include <common>\nvarying vec4 vLane; varying vec2 vPlan; varying float vFar; uniform sampler2D grain;')
     .replace('#include <color_fragment>', `#include <color_fragment>
+      float broad = texture2D(grain, vPlan * .018).r;
+      float fine = texture2D(grain, vPlan * .16).g;
+      diffuseColor.rgb *= .91 + broad * .14 + (fine - .5) * .1 * (1. - smoothstep(60., 250., vFar));
       if (vLane.w > .5) {
         float lanes = max(1., floor((vLane.z * 2. - 1.) / 3.3 + .5)), pace = (vLane.z * 2. - 1.) / lanes;
         float across = (vLane.x + vLane.z - .5) / pace, aa = fwidth(across) + .02;
         float line = 1. - smoothstep(.025, .025 + aa, abs(fract(across + .5) - .5));
         float inner = step(.5, across) * step(across, lanes - .5);
         float dash = step(fract(vLane.y / 8.), .42);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .71, .66), line * inner * dash * .8 * smoothstep(420., 60., vFar));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .71, .66), line * inner * dash * .8 * (1. - smoothstep(60., 420., vFar)));
         diffuseColor.rgb *= 1. - .12 * smoothstep(vLane.z - .6, vLane.z - .1, abs(vLane.x));
       }`)
 }
 const flat = new T.MeshLambertMaterial({ vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })
+flat.onBeforeCompile = (s) => {
+  s.uniforms.grain = grain
+  s.vertexShader = s.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute float cover; varying float vCover; varying vec2 vPlan;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvCover = cover; vPlan = position.xz;')
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vCover; varying vec2 vPlan; uniform sampler2D grain;')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      float patch = texture2D(grain, vPlan * .012).r;
+      float detail = texture2D(grain, vPlan * .09).g;
+      if (vCover < 2.5) {
+        diffuseColor.rgb *= .84 + patch * .23 + detail * .1;
+        // Mown bands help distinguish sports fields from ordinary lawns.
+        if (vCover > 1.5) diffuseColor.rgb *= .96 + .04 * sin(vPlan.x * .22);
+        if (vCover < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.43, .35, .23), smoothstep(.65, .9, patch) * .25);
+      } else diffuseColor.rgb *= .94 + patch * .12;`)
+}
 const greens: Record<Ground, number> = { park: 0x92986a, grass: 0x7b9a51, pitch: 0x4f8a56, water: 0x4c8d95 }
 
 const crown = new T.IcosahedronGeometry(1, 1), trunk = new T.CylinderGeometry(0.7, 1, 1, 5).translate(0, 0.5, 0)
@@ -100,7 +130,9 @@ export class CityView {
   readonly group = new T.Group()
   private tiles = new Map<string, Tile>()
   private pose = new T.Matrix4()
+  private pitches: { ring: XY[]; centre: XY }[]
   constructor(city: City) {
+    this.pitches = city.grounds.filter((g) => g.kind === 'pitch').map((g) => ({ ring: [...g.ring, g.ring[0]], centre: middle(g.ring) }))
     const at = (x: number, z: number) => {
       const i = Math.floor(x / TILE), j = Math.floor(z / TILE), key = i + ',' + j
       let t = this.tiles.get(key)
@@ -162,7 +194,11 @@ export class CityView {
   private make(t: Tile, near: boolean) {
     const g = (t.group = new T.Group())
     if (t.blocks.length) g.add(blocks(t.blocks))
-    if (t.grounds.length) g.add(lawns(t.grounds))
+    if (t.grounds.length) {
+      g.add(lawns(t.grounds))
+      const paths = turiaPaths(t.grounds, this.pitches)
+      if (paths) g.add(paths)
+    }
     if (t.streets.length) g.add(roads(t.streets))
     t.woods = woods(t.trees, t.down)
     for (const m of t.woods) { m.visible = near; g.add(m) }
@@ -185,8 +221,8 @@ function blocks(list: Block[]) {
       position.push(a[0], -0.1, a[1], b[0], -0.1, b[1], b[0], height, b[1], a[0], height, a[1])
       for (let j = 0; j < 4; j++) { normal.push((b[1] - a[1]) / l, 0, (a[0] - b[0]) / l); color.push(tint.r, tint.g, tint.b) }
       // Short walls stay blank: centre the windows on the rest.
-      const u = l < 2 ? 0 : run
-      wall.push(u, 0, height, own, u + (l < 2 ? 0 : l), 0, height, own, u + (l < 2 ? 0 : l), height, height, own, u, height, height, own)
+      const u = l < 2 ? -2 : run, end = l < 2 ? -2 : run + l
+      wall.push(u, 0, height, own, end, 0, height, own, end, height, height, own, u, height, height, own)
       index.push(k, k + 2, k + 1, k, k + 3, k + 2)
       run += l
     }
@@ -211,15 +247,63 @@ function geometry(position: number[], normal: number[], color: number[], index: 
 }
 const upwards = (n: number) => Array.from({ length: n * 3 }, (_, i) => Number(i % 3 === 1))
 function lawns(list: Tile['grounds']) {
-  const position: number[] = [], color: number[] = [], index: number[] = []
+  const position: number[] = [], color: number[] = [], index: number[] = [], cover: number[] = []
   // Parks first, then what lies on them.
   for (const { kind, ring } of [...list].sort((a, b) => Number(b.kind === 'park') - Number(a.kind === 'park'))) {
     tint.setHex(greens[kind])
-    for (const [x, z] of triangles(ring)) { index.push(position.length / 3); position.push(x, -0.07, z); color.push(tint.r, tint.g, tint.b) }
+    for (const [x, z] of triangles(ring)) { index.push(position.length / 3); position.push(x, -0.07, z); color.push(tint.r, tint.g, tint.b); cover.push(['park', 'grass', 'pitch', 'water'].indexOf(kind)) }
   }
-  const mesh = new T.Mesh(geometry(position, upwards(position.length / 3), color, index), flat)
+  const g = geometry(position, upwards(position.length / 3), color, index)
+  g.setAttribute('cover', new T.Float32BufferAttribute(cover, 1))
+  const mesh = new T.Mesh(g, flat)
   mesh.receiveShadow = true
   mesh.renderOrder = 1.2
+  return mesh
+}
+/** Approximate centre line of the mapped garden, outside the detailed Arts sector. */
+const turia: XY[] = [[-650, -130], [-1150, -350], [-1700, -600], [-2200, -760], [-2650, -800], [-3100, -800], [-3400, -730], [-3650, -450], [-3800, -100], [-4000, 400], [-4300, 900], [-4850, 1350], [-5300, 1450]]
+
+/**
+ * The city extract has park outlines but not footpaths. Add restrained, estimated
+ * walks inside large Turia polygons; they are not surveyed OSM paths. Sampling
+ * both edges keeps them inside irregular outlines and out of the detailed sector.
+ */
+function turiaPaths(grounds: Tile['grounds'], pitches: { ring: XY[]; centre: XY }[]) {
+  const position: number[] = [], color: number[] = [], lane: number[] = [], index: number[] = []
+  tint.setHex(0xc9baa1)
+  for (const { kind, ring } of grounds) {
+    if (kind !== 'park' || ring.length < 3) continue
+    const closed = [...ring, ring[0]], centre = middle(ring)
+    if (centre[0] > -700 || !turia.some((p, i) => i > 0 && pointDistance(centre, turia[i - 1], p) < 150)) continue
+    const nearbyPitches = pitches.filter((p) => Math.hypot(p.centre[0] - centre[0], p.centre[1] - centre[1]) < 600)
+    const area = Math.abs(ring.reduce((sum, p, i) => { const q = ring[(i + 1) % ring.length]; return sum + p[0] * q[1] - q[0] * p[1] }, 0)) / 2
+    if (area < 15000) continue
+    // Principal axis adapts the pair of walks to each mapped park outline.
+    let xx = 0, zz = 0, xz = 0
+    for (const p of ring) { const x = p[0] - centre[0], z = p[1] - centre[1]; xx += x * x; zz += z * z; xz += x * z }
+    const angle = .5 * Math.atan2(2 * xz, xx - zz), along: XY = [Math.cos(angle), Math.sin(angle)], side: XY = [-along[1], along[0]]
+    const projected = ring.map((p) => [(p[0] - centre[0]) * along[0] + (p[1] - centre[1]) * along[1], (p[0] - centre[0]) * side[0] + (p[1] - centre[1]) * side[1]])
+    const lo = Math.min(...projected.map((p) => p[0])), hi = Math.max(...projected.map((p) => p[0]))
+    const width = Math.max(...projected.map((p) => p[1])) - Math.min(...projected.map((p) => p[1]))
+    const at = (u: number, v: number): XY => [centre[0] + u * along[0] + v * side[0], centre[1] + u * along[1] + v * side[1]]
+    for (const offset of [-1, 1]) {
+      const v = offset * Math.min(24, width * .16), half = 1.35, step = 4
+      for (let u = lo; u < hi; u += step) {
+        const end = Math.min(u + step, hi), corners = [at(u, v - half), at(u, v + half), at(end, v - half), at(end, v + half)]
+        if (!corners.every((p) => contains(closed, p)) || corners.some((p) => nearbyPitches.some((pitch) => contains(pitch.ring, p)))) continue
+        const k = position.length / 3
+        for (const [x, z] of corners) { position.push(x, -0.045, z); color.push(tint.r, tint.g, tint.b); lane.push(0, 0, 0, 0) }
+        index.push(k, k + 1, k + 2, k + 2, k + 1, k + 3)
+      }
+    }
+  }
+  if (!index.length) return undefined
+  const g = geometry(position, upwards(position.length / 3), color, index)
+  g.setAttribute('lane', new T.Float32BufferAttribute(lane, 4))
+  const mesh = new T.Mesh(g, asphalt)
+  mesh.name = 'turia-estimated-walks'
+  mesh.receiveShadow = true
+  mesh.renderOrder = 1.3
   return mesh
 }
 function roads(list: Tile['streets']) {
