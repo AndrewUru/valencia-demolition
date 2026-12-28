@@ -1,13 +1,13 @@
-﻿import R from '@dimforge/rapier3d-compat'
+import R from '@dimforge/rapier3d-compat'
 import { GAME, clamp } from '../config.ts'
-import { VARA, type Rig, type Site } from '../mission/site.ts'
+import type { Rig } from '../mission/site.ts'
 
 const zero = { x: 0, y: 0, z: 0 }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 const rotation = (yaw: number) => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })
 const approach = (a: number, b: number, step: number) => a + clamp(b - a, -step, step)
 export const CRANE_DRIVE = { forward: 3.1, reverse: 2.3, accel: 1.8, brake: 4, steering: 0.6 } as const
-export type Drive = { turn: number; lift: number; pull: boolean; throttle?: number; steer?: number }
+export type Drive = { turn: number; lift: number; pull: boolean; throttle?: number; steer?: number; boost?: boolean }
 type Target = { angle: number; length: number; z: number; position: boolean; advance: number }
 
 export class Crane {
@@ -17,7 +17,8 @@ export class Crane {
   chassis: R.RigidBody
   cable: R.ImpulseJoint
   readonly rig: Rig
-  readonly area: Site['area']
+  /** Whether something outside this site is in the way of a circle on the ground. */
+  obstructed?: (x: number, z: number, radius: number) => boolean
   private clearance: R.Cuboid
   length: number
   x: number
@@ -65,10 +66,9 @@ export class Crane {
       z: this.z + this.rig.reach * Math.sin(this.yaw),
     }
   }
-  constructor(world: R.World, g: Rig = VARA.rig, area: Site['area'] = VARA.craneArea!) {
+  constructor(world: R.World, g: Rig) {
     this.world = world
     this.rig = g
-    this.area = area
     this.length = g.startCable
     this.x = g.startX ?? g.machineX
     const k = g.chassis
@@ -89,6 +89,22 @@ export class Crane {
   }
   private makeJoint() {
     return this.world.createImpulseJoint(R.JointData.rope(this.length, zero, zero), this.hook, this.ball, true)
+  }
+  /** Put the crane somewhere else with its ball at rest under the tip. */
+  place(x: number, z: number, heading: number, angle = 0, length = this.length) {
+    this.halt()
+    this.x = x; this.z = z; this.heading = wrap(heading); this.angle = angle
+    this.blocked = false
+    this.length = clamp(length, this.rig.minCable, this.rig.maxCable)
+    const tip = this.tip
+    this.chassis.setTranslation({ x, y: 0, z }, true)
+    this.chassis.setRotation(rotation(this.heading), true)
+    this.hook.setTranslation(tip, true)
+    this.world.removeImpulseJoint(this.cable, true)
+    this.ball.setTranslation({ x: tip.x, y: tip.y - this.length, z: tip.z }, true)
+    this.ball.setLinvel(zero, true)
+    this.ball.setAngvel(zero, true)
+    this.cable = this.makeJoint()
   }
   halt() {
     this.speed = this.angular = 0
@@ -120,10 +136,8 @@ export class Crane {
   }
   /** Test the rotated chassis, not just its centre. Dynamic rubble is pushed by the tracks. */
   private canDrive(x: number, z: number, yaw: number) {
-    const k = this.rig.chassis, c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw))
-    const hx = (3.55 * c + 2.26 * s) * k, hz = (3.55 * s + 2.26 * c) * k
-    const a = this.area
-    if (x - hx < a.xMin || x + hx > a.xMax || z - hz < a.zMin || z + hz > a.zMax) return false
+    const k = this.rig.chassis, c = Math.cos(yaw), s = Math.sin(yaw)
+    for (const u of [-1.6, 0, 1.6]) if (this.obstructed?.(x - u * k * c, z + u * k * s, 2.1 * k)) return false
     let clear = true
     this.world.intersectionsWithShape({ x, y: 1.5 * k, z }, rotation(yaw), this.clearance, () => {
       clear = false
@@ -142,8 +156,8 @@ export class Crane {
   }
   private drive(input: Drive) {
     const d = CRANE_DRIVE, dt = GAME.step, throttle = input.throttle ?? 0, steer = input.steer ?? 0
-    const speed = throttle * (throttle < 0 ? d.reverse : d.forward)
-    this.speed = approach(this.speed, speed, dt * (!speed || speed * this.speed < 0 ? d.brake : d.accel))
+    const gear = input.boost ? 4.5 : 1, speed = throttle * (throttle < 0 ? d.reverse : d.forward * gear)
+    this.speed = approach(this.speed, speed, dt * (!speed || speed * this.speed < 0 ? d.brake * (Math.abs(this.speed) > d.forward ? 2 : 1) : d.accel * (gear > 1 ? 3 : 1)))
     this.angular = approach(this.angular, steer * d.steering, dt * 2.4)
     if (this.angular && !this.move(this.x, this.z, wrap(this.heading + this.angular * dt))) this.angular = 0
     if (this.speed && !this.move(this.x - this.speed * dt * Math.cos(this.heading),
@@ -203,7 +217,7 @@ export class Crane {
         y: (clamp(along * g.launchSpeed / this.length, -5, 5) - v.y) * b.mass(),
         z: (forward.z * g.launchSpeed + side.z * lateral - v.z) * b.mass(),
       }, true)
-    } else if (goal || this.queued || (input.pull && this.timer <= 0) || (this.assist && this.timer < 0.52)) {
+    } else if (goal || this.queued || input.boost || Math.abs(this.speed) > CRANE_DRIVE.forward + 0.1 || (input.pull && this.timer <= 0) || (this.assist && this.timer < 0.52)) {
       const back = this.queued || input.pull, offset = back ? g.back : 0
       const dy = Math.sqrt(Math.max(0, this.length ** 2 - offset ** 2))
       const rate = back ? 6 : 4.7, swift = g.launchSpeed / GAME.launchSpeed

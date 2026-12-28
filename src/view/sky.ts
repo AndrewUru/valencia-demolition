@@ -1,10 +1,12 @@
 import * as T from 'three'
 import { random } from '../config.ts'
 
-/** `scale` stretches the horizon and shadow area for sites larger than the city block. */
-export function daylight(scene: T.Scene, scale = 1) {
+/** Sky, hills and lights. The horizon travels with the camera and the shadows with the machine. */
+export function daylight(scene: T.Scene) {
+  const scale = 4, horizon = new T.Group()
+  scene.add(horizon)
   scene.background = new T.Color(0xaccfe4)
-  scene.fog = new T.Fog(0xf1dbc3, 41 * (scale > 1 ? 5 : 1), 171 * scale * (scale > 1 ? 1.9 : 1))
+  scene.fog = new T.Fog(0xf1dbc3, 230, 1320)
   const sky = new T.Mesh(
     new T.SphereGeometry(290 * scale, 48, 28),
     new T.ShaderMaterial({
@@ -13,7 +15,7 @@ export function daylight(scene: T.Scene, scale = 1) {
       vertexShader: `
       varying vec3 v;
       void main(){
-        v=position-cameraPosition;
+        v=position;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
       fragmentShader: `
@@ -41,16 +43,16 @@ export function daylight(scene: T.Scene, scale = 1) {
   )
   sky.name = 'sky'
   // On the large site most of the sky is hidden, so it is painted last.
-  sky.renderOrder = scale > 1 ? 9 : -2
-  scene.add(sky)
+  sky.renderOrder = 9
+  horizon.add(sky)
   const rnd = random(742)
   for (let k = 0; k < 2; k++) {
     const points: number[] = []
     for (let i = 0; i <= 220; i++) {
       const a = (i / 220) * Math.PI * 2
-      const x = Math.sin(a) * (180 - k * 40) * scale,
-        z = Math.cos(a) * (180 - k * 40) * scale
-      const y = 14 + 4 * Math.sin(a * 6 + k) + Math.sin(a * 22) * 2 + rnd() * 2 - k * 3
+      const x = Math.sin(a) * (282 - k * 6) * scale,
+        z = Math.cos(a) * (282 - k * 6) * scale
+      const y = 24 + 7 * Math.sin(a * 6 + k) + Math.sin(a * 22) * 2 + rnd() * 2 - k * 3
       points.push(x, -1, z, x, y, z)
     }
     const geo = new T.BufferGeometry()
@@ -63,20 +65,20 @@ export function daylight(scene: T.Scene, scale = 1) {
       new T.MeshBasicMaterial({ side: T.DoubleSide, color: k ? 0xaca6a3 : 0xcbc1b6, fog: false }),
     )
     hills.name = 'hills'
-    scene.add(hills)
+    horizon.add(hills)
   }
   scene.add(new T.HemisphereLight(0xdceeff, 0xe1b496, 1.72))
   const sun = new T.DirectionalLight(0xffdcab, 3.55)
   sun.position.set(-23, 32, 31)
   sun.castShadow = true
-  const wide = scale > 1 ? 3.4 : 1
+  const wide = 3.4
   sun.position.multiplyScalar(wide)
-  sun.shadow.mapSize.setScalar(scale > 1 ? 4096 : 2048)
+  sun.shadow.mapSize.setScalar(4096)
   Object.assign(sun.shadow.camera, {
     left: -28 * wide, right: 28 * wide, bottom: -23 * wide, top: 25 * wide, near: 1, far: 106 * wide,
   })
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.bias = scale > 1 ? -0.0009 : -0.00022
+  sun.shadow.bias = -0.0009
   sun.shadow.normalBias = 0.027 * wide
   sun.shadow.radius = 2
   scene.add(sun)
@@ -87,7 +89,7 @@ export function daylight(scene: T.Scene, scale = 1) {
   let at = NaN
   let across = NaN
   /** Move the shadowed area with the work front. Coarse steps stop the edges from crawling. */
-  return (x: number, z = 0) => {
+  const follow = (x: number, z = 0) => {
     const next = Math.round(x / 12) * 12, side = Math.round(z / 12) * 12
     if (next === at && side === across) return false
     at = next
@@ -97,4 +99,5 @@ export function daylight(scene: T.Scene, scale = 1) {
     sun.target.updateMatrixWorld()
     return true
   }
+  return { follow, around: (eye: T.Vector3) => { horizon.position.set(eye.x, 0, eye.z) } }
 }

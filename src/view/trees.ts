@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Tree } from '../geo/garden.ts'
 import { grain, shade } from './grain.ts'
+import { reveal } from './reveal.ts'
 
 type P = [number, number, number]
 /** Small closed shapes in one mesh, with a colour and a normal per corner. */
@@ -134,6 +135,8 @@ foliage.onBeforeCompile = fronds.onBeforeCompile = (shader) => {
         diffuseColor.rgb *= mix(1., .62 + leaf * .78, close);
       }`)
 }
+reveal(foliage)
+reveal(fronds)
 const CELL = 130, NEAR = 190
 const UP = new T.Vector3(0, 1, 0)
 

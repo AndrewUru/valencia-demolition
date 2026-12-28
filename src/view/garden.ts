@@ -109,7 +109,7 @@ const covers: Record<Cover, [number, number]> = {
 export function gardenGround(map: GardenMap) {
   const root = new T.Group()
   const floor = new Sheet(), ground = new Sheet()
-  const [x0, x1, z0, z1] = [-1500, 1700, -1600, 1600]
+  const [x0, x1, z0, z1] = [-9000, 4500, -7000, 6500]
   floor.add([[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]], 0xcfc9ba, PAVED, -0.1)
   for (const { kind, ring, holes } of map.areas) ground.add(triangles(ring, holes), ...covers[kind])
   for (const { deep, ring, holes } of map.water) ground.add(triangles(ring, holes), deep ? 0x55614a : 0xc3dfdb, deep ? PLAIN : TILES)
@@ -122,6 +122,7 @@ export function gardenGround(map: GardenMap) {
   const lower = floor.mesh(base), upper = ground.mesh(painted)
   // Solids go first, so that hidden ground is never shaded. Streets and sky follow.
   lower.renderOrder = 1
+  lower.name = 'floor'
   upper.renderOrder = 2
   root.add(lower, upper)
 

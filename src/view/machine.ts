@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { VARA, type Rig } from '../mission/site.ts'
+import type { Rig } from '../mission/site.ts'
 import type { Crane } from '../physics/crane.ts'
 import { Batch, cube, glass, lineBetween, paint, sphere, tube, type V3 } from './batch.ts'
 import { hazard, label, shadow } from './surfaces.ts'
@@ -148,11 +148,11 @@ export class Machine {
   cab!: T.Group
   weight!: T.Group
   cable = new T.Mesh(tube, new T.MeshStandardMaterial({ color: 0x171c23 }))
-  private scene: T.Scene
+  private scene: T.Object3D
   private variants = new Map<string, { cab: T.Group; weight: T.Group }>()
   private key = ''
   private visible = true
-  constructor(scene: T.Scene, rig: Rig = VARA.rig) {
+  constructor(scene: T.Object3D, rig: Rig) {
     this.scene = scene
     const pad = new T.PlaneGeometry(10.3, 3.8)
     for (const z of [-1.72, 1.72]) {

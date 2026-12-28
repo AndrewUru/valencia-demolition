@@ -314,7 +314,7 @@ export class ExcavatorView {
     }),
   )
   private pistons = Array.from({ length: 4 }, () => new Piston(this.body))
-  constructor(scene: T.Scene) {
+  constructor(scene: T.Object3D) {
     this.glazing.position.set(-0.94, 2.71, 0.86)
     this.glazing.scale.set(1.63, 1.43, 1.104)
     this.body.add(this.glazing, this.arm, this.forearm, this.bucket)

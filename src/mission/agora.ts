@@ -172,11 +172,7 @@ export const agoraSite: Site = {
   // Same fictional long boom as the Palau: both crests reach 70 m.
   rig: { ...HEAVY, top: 92, reach: 40, radius: 2.4, machineX: 52, minCable: 18, maxCable: 88.9, startCable: 60, travel: 30 },
   shock: 8,
-  ground: 500,
-  // The western edge stops short of the Pont de l'Assut de l'Or.
-  area: { xMin: -150, xMax: 66, zMin: -44, zMax: 44 },
   digger: { x: 27, z: 0 },
-  slabs: false,
   view: { distance: 205, height: 30, ahead: 98, roof: 72, under: 3, halfWidth: 42, azimuth: 1.95 },
   generate: generateAgora,
 }

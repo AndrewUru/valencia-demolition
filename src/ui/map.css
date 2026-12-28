@@ -1,0 +1,98 @@
+/* Corner map and destination. */
+#route {
+  position: absolute;
+  right: var(--pad);
+  top: calc(clamp(20px, 3.8vh, 44px) + 126px);
+  width: 200px;
+  display: grid;
+  gap: 6px;
+}
+#mini {
+  width: 200px;
+  height: 200px;
+  border-radius: 8px;
+  border: 1px solid #ffffff40;
+  background: #1f2629;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#route button { justify-content: flex-start; padding: 8px 11px; gap: 9px; font-size: 13px; font-weight: 700; background: #12191dec; }
+#route button svg { color: var(--yellow); }
+#route button > span { display: grid; text-align: left; line-height: 1.25; }
+#route small { font-size: 12px; font-weight: 550; color: #c3cdcd; font-variant-numeric: tabular-nums; }
+#route kbd { margin-left: auto; font-size: 11px; }
+#hydraulics .boost { grid-template-columns: 1fr; }
+
+/* City map. */
+#city { color-scheme: dark; position: fixed; inset: 0; z-index: 6; background: #1f2629; }
+#chart { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#chart:active { cursor: grabbing; }
+#markers { position: absolute; inset: 0 0 0 330px; pointer-events: none; }
+.map-mark {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  padding: 0;
+  gap: 6px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  transition: none;
+  text-shadow: 0 0 4px #14191b, 0 0 4px #14191b, 0 1px 2px #14191b;
+}
+.map-mark i { width: 18px; height: 18px; border-radius: 50%; background: var(--yellow); border: 3px solid #14191b; }
+.map-mark:hover { background: none; color: var(--yellow); }
+.map-mark.bare:not(:hover) span { display: none; }
+.map-mark.done i { background: #8d6b52; }
+.map-mark.active { z-index: 1; }
+.map-mark.active i { border-color: #fff; }
+.map-panel {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  bottom: 16px;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  background: #171c1ff5;
+  border: 1px solid #ffffff29;
+  border-radius: 8px;
+}
+.map-panel h2 { font-size: 28px; margin: 0; }
+#placeList { flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 4px; touch-action: pan-y; }
+#placeList button { display: grid; justify-content: start; justify-items: start; gap: 2px; padding: 9px 11px; border-color: transparent; background: none; box-shadow: none; text-align: left; touch-action: pan-y; }
+#placeList button:hover { background: #262e32; transform: none; }
+#placeList button[aria-pressed='true'] { background: #39371f; border-color: var(--yellow); }
+#placeList b { font-size: 14px; font-weight: 700; }
+#placeList span { font-size: 12px; color: #bcc7c7; font-variant-numeric: tabular-nums; }
+.map-actions { display: grid; gap: 6px; }
+.map-actions button { height: 42px; font-weight: 750; }
+#mapGo { background: var(--yellow); color: #151719; }
+.map-panel .source { font-size: 11px; color: #bcc7c7; }
+.map-tools { position: absolute; right: 16px; top: 16px; display: flex; gap: 6px; }
+.map-tools button { min-width: 42px; height: 42px; font-weight: 700; }
+#back { padding: 0 14px; }
+
+@media (max-width: 690px), (max-height: 540px) {
+  #route { top: 104px; width: 104px; }
+  #mini { width: 104px; height: 104px; }
+  #route kbd, #route button i { display: none; }
+  #route button { padding: 6px 8px; font-size: 11px; }
+  #route small { font-size: 10px; }
+}
+@media (max-width: 555px) { #route { top: 148px; } }
+@media (max-width: 690px) {
+  #markers { inset: 60px 0 46vh 0; }
+  .map-panel { left: 8px; right: 8px; bottom: 8px; top: auto; width: auto; height: 45vh; padding: 12px; }
+  .map-panel h2 { display: none; }
+  .map-actions { grid-template-columns: 1fr 1fr; }
+}
+@media (max-height: 540px) and (min-width: 691px) { .map-panel { padding: 10px; gap: 6px; } .map-panel h2 { display: none; } }
+nav #map { width: auto; padding: 0 12px; font-size: 13px; font-weight: 700; }
+nav #map i { color: var(--yellow); }
+@media (max-width: 970px) { nav #map span, nav #map kbd { display: none; } }

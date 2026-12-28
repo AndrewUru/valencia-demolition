@@ -509,22 +509,6 @@ dialog small {
   color: var(--yellow);
   font-weight: 700;
 }
-.next-mission {
-  border: 1px solid #ffffff29;
-  border-radius: 7px;
-  padding: 12px;
-  font-size: 13px;
-}
-.next-mission summary {
-  color: var(--yellow);
-  cursor: pointer;
-  font-weight: 700;
-}
-.next-mission ul {
-  padding-left: 20px;
-  line-height: 1.7;
-  color: #e7e7e2;
-}
 .mission-link {
   display: inline-block;
   color: #ffca45;
@@ -794,23 +778,6 @@ button.mission-link {
   font-weight: 700;
   cursor: pointer;
 }
-#complexPlan svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: #2b3236;
-  border-radius: 4px;
-}
-#complexPlan path { fill: #59636a; }
-#complexPlan .plan-road { fill: none; stroke: #454d52; }
-#complexPlan path.plan-block { fill: #4b5459; }
-#complexPlan .plan-green { fill: #3d4a3c; }
-#complexPlan .plan-water { fill: #3f6f7b; }
-#complexPlan .plan-target { fill: #d9d4c4; cursor: pointer; }
-#complexPlan .plan-target:hover { fill: #fff; }
-#complexPlan .plan-target.active { fill: #ffb90a; }
-#complexPlan .plan-target.done { fill: #7c8a5f; }
-#complexPlan .plan-target:focus-visible { outline: none; stroke: #fff; stroke-width: 5; }
 #overall {
   margin-top: 8px;
   font-size: 11px;

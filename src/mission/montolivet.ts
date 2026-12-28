@@ -153,9 +153,6 @@ export const montolivetSite: Site = {
   // The bridge bends some 30 m off the line between its ends.
   rig: { ...HEAVY, travel: 52, startCable: 41 },
   shock: 8,
-  ground: 480,
-  area: { xMin: -352, xMax: 34, zMin: -62, zMax: 62 },
-  slabs: false,
   view: { distance: 170, height: 24, ahead: 74, under: 3, halfWidth: 60 },
   generate: generateMontolivet,
 }

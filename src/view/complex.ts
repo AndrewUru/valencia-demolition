@@ -14,8 +14,7 @@ const box = ({ ring }: ComplexShape) => {
 
 /**
  * Surroundings of the mission in the frame of the complex. Outlines come from
- * OpenStreetMap. The volumes of objectives that are not modelled yet only show
- * position and footprint: most heights are estimates and they cannot be damaged.
+ * OpenStreetMap. The Umbracle is only a volume and cannot be damaged.
  */
 export function complexScene(map: ComplexMap, garden: GardenMap) {
   const root = new T.Group()
@@ -37,6 +36,8 @@ export function complexScene(map: ComplexMap, garden: GardenMap) {
     }
   }
   const trees = new Trees(garden.trees)
-  root.add(gardenGround(garden), b.build(), streets(map), waterSurface(garden.water), trees.group)
-  return { root, trees, flow }
+  const ground = gardenGround(garden), floor = ground.getObjectByName('floor')!
+  ground.remove(floor)
+  root.add(ground, b.build(), streets(map), waterSurface(garden.water), trees.group)
+  return { root, floor, trees, flow }
 }

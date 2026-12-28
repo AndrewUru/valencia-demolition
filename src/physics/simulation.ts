@@ -2,7 +2,7 @@ import R from '@dimforge/rapier3d-compat'
 import { Excavator, neutral, type DigDrive } from './excavator.ts'
 import { DIGGER, GAME as g, clamp, random, type Point } from '../config.ts'
 import { Crane, type Drive } from './crane.ts'
-import { VARA, type Site } from '../mission/site.ts'
+import type { Site } from '../mission/site.ts'
 import { Structure, attached, type Part } from './structure.ts'
 import { materials, type Substance } from './materials.ts'
 import { Arsenal, type CraftId, type Field, type Pilot } from './arsenal.ts'
@@ -10,6 +10,18 @@ import { Arsenal, type CraftId, type Field, type Pilot } from './arsenal.ts'
 export type Burst = { at: Point; material: Substance; power: number; hit: boolean; blast?: { size: number; color: number } }
 export type ToolId = 'crane' | 'excavator' | CraftId
 export type Chip = { body: R.RigidBody; size: Point; material: Substance }
+/**
+ * What lies beyond a site, in its own coordinates: the city, which cannot be
+ * damaged, and the other landmarks, which can.
+ */
+export type Outside = {
+  ray: (from: Point, dir: Point, max: number) => number | undefined
+  /** Nearest free place for a round body, or nothing when it already fits. */
+  push: (x: number, z: number, radius: number, low: number) => { x: number; z: number } | undefined
+  touch: (at: Point, radius: number) => boolean
+  height: (x: number, z: number, from: number) => number
+  explode: Field['explode']
+}
 const rest: Drive = { turn: 0, lift: 0, pull: false }
 export class Simulation {
   world = new R.World({ x: 0, y: -g.gravity, z: 0 })
@@ -32,28 +44,27 @@ export class Simulation {
   chips: Chip[] = []
   bursts: Burst[] = []
   contacts = 0
-  private edge = 0
-  get standingEdge() {
-    if (!this.site.slabs) return this.edge
-    return this.structure.progress === 100 ? -g.bays * g.pitch : this.edge
-  }
+  private edge: number
+  get standingEdge() { return this.edge }
 
   readonly site: Site
-  constructor(site: Site = VARA) {
+  readonly outside?: Outside
+  constructor(site: Site, outside?: Outside) {
     this.site = site
+    this.outside = outside
     this.structure = new Structure(site.generate(), site.shock)
+    this.edge = Math.max(...this.structure.parts.map((p) => p.pos.x + p.size.x / 2))
     const w = this.world
     w.timestep = g.step
     w.numSolverIterations = 5
     this.floor = w.createCollider(
-      R.ColliderDesc.cuboid(site.ground, 0.5, site.ground).setTranslation(0, -0.5, 0).setFriction(0.84),
+      R.ColliderDesc.cuboid(3000, 0.5, 3000).setTranslation(0, -0.5, 0).setFriction(0.84),
     ).handle
-    this.crane = new Crane(w, site.rig, site.craneArea ?? {
-      xMin: site.area.xMin - 10, xMax: Math.max(site.area.xMax + 20, site.rig.machineX + 20),
-      zMin: site.area.zMin - 10, zMax: site.area.zMax + 10,
-    })
-    this.excavator = new Excavator(w, site.area, site.digger)
-    this.arsenal = new Arsenal(site, this.field, Math.max(...this.structure.parts.map((p) => p.pos.x + p.size.x / 2)))
+    this.crane = new Crane(w, site.rig)
+    this.excavator = new Excavator(w, site.digger)
+    if (outside) this.crane.obstructed = this.excavator.obstructed = (x, z, radius) =>
+      !!outside.push(x, z, radius, 0.5) || outside.touch({ x, y: radius + 0.3, z }, radius)
+    this.arsenal = new Arsenal(site, this.field, this.edge)
     for (const p of this.structure.parts) {
       const { x, y, z } = p.pos,
         s = p.size
@@ -85,9 +96,47 @@ export class Simulation {
     this.hitDelay = 0
   }
 
+  /** Continue with the machine that another site was using. */
+  adopt(from: Simulation, move: (p: Point) => Point, turn: number) {
+    this.select(from.tool)
+    if (from.tool === 'crane') {
+      const c = from.crane, p = move({ x: c.x, y: 0, z: c.z }), { speed, leftTrack, rightTrack, strikes } = c
+      this.crane.place(p.x, p.z, c.heading + turn, c.angle, c.length)
+      Object.assign(this.crane, { speed, leftTrack, rightTrack, strikes })
+    } else if (from.tool === 'excavator') {
+      const e = from.excavator, p = move({ x: e.x, y: 0, z: e.z }), { boom, elbow, wrist, pose, speed, leftTrack, rightTrack, strikes } = e
+      Object.assign(this.excavator, { boom, elbow, wrist, pose, leftTrack, rightTrack, strikes })
+      this.excavator.place(p.x, p.z, e.heading + turn, e.slew)
+      this.excavator.speed = speed
+    } else this.arsenal.adopt(from.arsenal, move, turn)
+  }
+  /** Position and heading of the machine in use. */
+  get driver() {
+    const m = this.tool === 'crane' ? this.crane : this.tool === 'excavator' ? this.excavator : this.arsenal
+    return { x: m.x, z: m.z, heading: m.heading }
+  }
+  /** Move the machine in use, to the nearest free spot. */
+  place(x: number, z: number, heading: number) {
+    const radius = this.tool === 'crane' ? 4.5 * this.site.rig.chassis : this.tool === 'excavator' ? 3 : this.arsenal.craft!.radius + 0.5
+    const low = this.arsenal.craft?.mode === 'hover' ? this.arsenal.y - radius : 0.5
+    const free = this.outside?.push(x, z, radius, low) ?? { x, z }
+    if (this.tool === 'crane') this.crane.place(free.x, free.z, heading)
+    else if (this.tool === 'excavator') this.excavator.place(free.x, free.z, heading)
+    else Object.assign(this.arsenal, { x: free.x, z: free.z, heading })
+  }
+  /** Distance to the nearest piece of this site alone. */
+  cast(from: Point, dir: Point, max: number) {
+    return this.world.castRay(new R.Ray(from, dir), max, true)?.timeOfImpact
+  }
+  touches(at: Point, radius: number) { return this.field.touch(at, radius) !== undefined }
+  /** An explosion that started at another site. */
+  strike: Field['explode'] = (at, dir, weapon) => this.blast(at, dir, weapon, this.field.touch(at, 0.7))
+
   private field: Field = {
     ray: (from, dir, max) => {
       const hit = this.world.castRay(new R.Ray(from, dir), max, true)
+      const far = this.outside?.ray(from, dir, hit?.timeOfImpact ?? max)
+      if (far !== undefined) return { distance: far }
       if (!hit) return
       const id = this.ids.get(hit.collider.handle)
       return { distance: hit.timeOfImpact, part: id !== undefined && attached(this.structure.parts[id]) ? id : undefined }
@@ -105,22 +154,28 @@ export class Simulation {
     height: (x, z, from) => {
       const hit = this.world.castRay(new R.Ray({ x, y: from, z }, { x: 0, y: -1, z: 0 }), from, true)
       // Inside a piece of rubble there is no surface to stand on: stay at the present height.
-      return !hit ? 0 : hit.timeOfImpact === 0 ? from - 2.6 : Math.max(0, from - hit.timeOfImpact)
+      const own = !hit ? 0 : hit.timeOfImpact === 0 ? from - 2.6 : Math.max(0, from - hit.timeOfImpact)
+      return Math.max(own, this.outside?.height(x, z, from) ?? 0)
     },
+    push: (x, z, radius, low) => this.outside?.push(x, z, radius, low),
     explode: (at, dir, weapon, part) => {
-      const flat = Math.hypot(dir.x, dir.z), radius = weapon.radius * this.site.shock
-      this.lastHit = { ...at }
-      this.push = flat > 0.2 ? { x: dir.x / flat, z: dir.z / flat } : { x: -1, z: 0 }
-      this.contacts++
-      this.structure.impact(part ?? -1, at, weapon.energy, radius)
-      const quiet = weapon.kind === 'round' || weapon.kind === 'ram'
-      this.bursts.push({
-        at: this.lastHit, material: part === undefined ? 'concrete' : this.structure.parts[part].material,
-        power: quiet ? 0.5 : 1, hit: !quiet,
-        blast: weapon.kind === 'ram' ? undefined : { size: radius * Math.min(1, 0.3 + weapon.energy * 0.12), color: weapon.color },
-      })
-      if (!quiet) this.shove(at, radius * 1.1, weapon.energy)
+      this.blast(at, dir, weapon, part)
+      this.outside?.explode(at, dir, weapon)
     },
+  }
+  private blast(...[at, dir, weapon, part]: Parameters<Field['explode']>) {
+    const flat = Math.hypot(dir.x, dir.z), radius = weapon.radius * this.site.shock
+    this.lastHit = { ...at }
+    this.push = flat > 0.2 ? { x: dir.x / flat, z: dir.z / flat } : { x: -1, z: 0 }
+    this.contacts++
+    this.structure.impact(part ?? -1, at, weapon.energy, radius)
+    const quiet = weapon.kind === 'round' || weapon.kind === 'ram'
+    this.bursts.push({
+      at: this.lastHit, material: part === undefined ? 'concrete' : this.structure.parts[part].material,
+      power: quiet ? 0.5 : 1, hit: !quiet,
+      blast: weapon.kind === 'ram' ? undefined : { size: radius * Math.min(1, 0.3 + weapon.energy * 0.12), color: weapon.color },
+    })
+    if (!quiet) this.shove(at, radius * 1.1, weapon.energy)
   }
   /** First thing seen along a line, skipping what lies in front of the machine. */
   sight(from: Point, dir: Point, skip = 0): Point {
@@ -155,7 +210,6 @@ export class Simulation {
 
   /** Front of the standing structure in the strip the crane needs to work in. */
   private laneEdge = (from: number, to: number) => {
-    if (this.site.slabs) return this.edge
     const lo = Math.min(from, to) - 7, hi = Math.max(from, to) + 7
     let front = -Infinity, all = -Infinity
     for (const p of this.structure.parts) {
@@ -263,23 +317,8 @@ export class Simulation {
       ballBody.setLinvel({ x: f.x * forward + f.z * side, y: v.y * 0.5, z: f.z * forward - f.x * side }, true)
     }
     const parts = this.structure.parts
-    if (!this.site.slabs) {
-      const left = parts.filter(attached)
-      if (left.length) this.edge = Math.max(...left.map((p) => p.pos.x + p.size.x / 2))
-      return
-    }
-    for (const col of parts) {
-      if (col.kind !== 'column' || !attached(col)) continue
-      if (
-        !parts.some((other) => other.kind === 'floor' && attached(other) && other.supports.includes(col.id))
-      ) {
-        col.state = 'loose'
-        col.delay = 0.22
-      }
-    }
-    this.structure.propagate()
-    const standing = parts.filter((s) => attached(s) && s.kind === 'floor')
-    if (standing.length) this.edge = Math.max(...standing.map((s) => s.pos.x + g.pitch / 2))
+    const left = parts.filter(attached)
+    if (left.length) this.edge = Math.max(...left.map((p) => p.pos.x + p.size.x / 2))
   }
 
   /**
@@ -302,35 +341,21 @@ export class Simulation {
   }
 
   aim() {
-    if (!this.site.slabs) {
-      const { radius, travel, machineX, reach } = this.crane.rig
-      const face = (p: Part) => p.pos.x + p.size.x / 2
-      // Work through the front of the structure, starting with the lane already in use.
-      const left = this.structure.parts.filter(attached)
-      const front = Math.max(...left.map(face))
-      const target = left
-        .filter((p) => face(p) > front - 6)
-        .sort((a, b) => Math.abs(a.pos.z - this.crane.z) - Math.abs(b.pos.z - this.crane.z) || a.pos.y - b.pos.y)[0]
-      if (target) {
-        // The end of a ramp is lower than the ball: bring the crane closer and strike its middle.
-        const low = target.pos.y + target.size.y / 2 < radius + 0.5
-        const spot = this.exposed(target, front + 20, radius + 0.5) ?? { ...target.pos, x: low ? target.pos.x : face(target) }
-        const lane = clamp(spot.z, -travel, travel)
-        const ahead = this.laneEdge(lane, lane) + machineX - reach - radius - spot.x
-        this.crane.aimAt(Math.max(spot.y, radius + 0.5), spot.z, ahead, true, low ? face(target) - spot.x : 0)
-      }
-      return
-    }
-    const z = this.crane.tip.z
-    const panel = this.structure.parts
-      .filter((p) => p.kind === 'floor' && attached(p))
-      .sort(
-        (a, b) => b.pos.x - a.pos.x || a.level - b.level || Math.abs(a.pos.z - z) - Math.abs(b.pos.z - z),
-      )[0]
-    if (panel) {
-      const { machineX, reach, radius } = this.crane.rig
-      const ahead = this.edge + machineX - reach - radius - (panel.pos.x + panel.size.x / 2)
-      this.crane.aimAt(panel.pos.y, panel.pos.z, ahead)
+    const { radius, travel, machineX, reach } = this.crane.rig
+    const face = (p: Part) => p.pos.x + p.size.x / 2
+    // Work through the front of the structure, starting with the lane already in use.
+    const left = this.structure.parts.filter(attached)
+    const front = Math.max(...left.map(face))
+    const target = left
+      .filter((p) => face(p) > front - 6)
+      .sort((a, b) => Math.abs(a.pos.z - this.crane.z) - Math.abs(b.pos.z - this.crane.z) || a.pos.y - b.pos.y)[0]
+    if (target) {
+      // The end of a ramp is lower than the ball: bring the crane closer and strike its middle.
+      const low = target.pos.y + target.size.y / 2 < radius + 0.5
+      const spot = this.exposed(target, front + 20, radius + 0.5) ?? { ...target.pos, x: low ? target.pos.x : face(target) }
+      const lane = clamp(spot.z, -travel, travel)
+      const ahead = this.laneEdge(lane, lane) + machineX - reach - radius - spot.x
+      this.crane.aimAt(Math.max(spot.y, radius + 0.5), spot.z, ahead, true, low ? face(target) - spot.x : 0)
     }
   }
 

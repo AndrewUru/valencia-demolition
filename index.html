@@ -4,58 +4,37 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
   <meta name="theme-color" content="#151719">
-  <title>València Demolition · Elige escenario</title>
+  <title>València Demolition</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffb800' d='M1 27L9 5h6L7 27zm9 0 8-22h6l-8 22zm9 0 8-22h5l-8 22z'/%3E%3C/svg%3E">
 </head>
 <body>
   <main id="scenarios" aria-labelledby="startTitle">
     <div class="start-content">
       <p class="start-brand">VALÈNCIA <em>DEMOLITION</em></p>
-      <h1 id="startTitle">Elige tu escenario.</h1>
-      <p class="start-intro">Dos zonas de trabajo. Cinco máquinas, de la grúa al helicóptero de ataque, y todo por derribar.</p>
-      <div class="scenario-grid">
-        <a class="scenario-card" href="?mission=vara">
-          <div class="scenario-drawing" aria-hidden="true">
-            <svg viewBox="0 0 440 190" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20 169h400M66 159V51l130-25 78 35v98M66 51l78 35 130-25M144 86v73M66 77l78 35 130-25M66 103l78 35 130-25M66 129l78 35 130-25M94 42v116M120 37v122M177 80v79M208 74v85M241 67v92"/>
-              <path d="m300 156 14-84 50-52 10 5-49 57-10 74m49-136v92m-60 44h36v12h-42z" stroke="#ffbd0b"/>
-              <circle cx="364" cy="126" r="15" fill="#ffbd0b" stroke="none"/>
-            </svg>
-          </div>
-          <div class="scenario-copy"><small>01 / ZONA INDUSTRIAL</small><h2>Vara de Quart</h2><p>El escenario original: derriba un edificio de cuatro plantas y explora su entorno.</p><span class="scenario-open">Entrar en la obra <span aria-hidden="true">↗</span></span></div>
-        </a>
-        <a class="scenario-card" href="?mission=arts">
-          <div class="scenario-drawing" aria-hidden="true">
-            <svg viewBox="0 0 440 190" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20 169h400M36 153q35-62 70 0M28 153h86M46 153q25-40 50 0M120 151l20-48 13 38 20-48 13 38 20-48 13 38 20-48 13 38 20-48 13 38M140 103l114-53 18 13M173 93l81-43M206 83l66-20M239 73l51-23M272 63l18-13M120 151l165-40M130 148v15m32-23v23m32-30v30m32-38v38m32-46v46"/>
-              <path d="M290 151h124M390 152Q386 57 372 22l-5 128M372 22l-70 129m70-129-52 129m52-129-34 129m34-129-16 129" stroke="#ffbd0b"/>
-            </svg>
-          </div>
-          <div class="scenario-copy"><small>02 / EN DESARROLLO</small><h2>Ciudad de las Artes<br>y las Ciencias</h2><p>Un escenario común con el Palau de les Arts, el Hemisfèric, el Museu, l’Àgora y los puentes de l’Assut de l’Or y Montolivet. Seis objetivos demolibles.</p><span class="scenario-open">Entrar en el complejo <span aria-hidden="true">↗</span></span></div>
-        </a>
-      </div>
-      <p class="start-note">Obras ficticias. El complejo combina medidas publicadas y formas estimadas; aún faltan tres objetivos por modelar.</p>
+      <h1 id="startTitle">Diez monumentos, una ciudad abierta.</h1>
+      <p class="start-intro">Elige dónde empezar. Después conduce o vuela de un monumento a otro por las calles de València, sin cortes.</p>
+      <nav id="places" aria-label="Punto de partida"></nav>
+      <p class="start-note">Los edificios corrientes son sólidos: hay que rodearlos o sobrevolarlos. Los monumentos combinan medidas publicadas y perfiles estimados.</p>
       <a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Cartografía © OpenStreetMap contributors · ODbL</a>
-      <span class="source">Arbolado: obra derivada de PNOA CC-BY 4.0 scne.es</span>
+      <span class="source">Parte del arbolado: obra derivada de PNOA CC-BY 4.0 scne.es</span>
     </div>
   </main>
-  <canvas id="view" hidden aria-label="Obra de Vara de Quart. Arrastra para orbitar y pulsa Espacio para golpear."></canvas>
-  <div id="loading" hidden role="status"><b>VALÈNCIA <em>DEMOLITION</em></b><small>Preparando la obra…</small><a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a></div>
+  <canvas id="view" hidden aria-label="València. Arrastra para orbitar y pulsa Espacio para golpear."></canvas>
+  <div id="loading" hidden role="status"><b>VALÈNCIA <em>DEMOLITION</em></b><small>Levantando la ciudad…</small><a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a></div>
   <main id="hud" hidden>
     <header>
       <div class="brand">
         <h1><svg viewBox="0 0 54 42" aria-hidden="true"><path fill="currentColor" d="M1 39 15 3h10L11 39zm15 0L30 3h10L26 39zm15 0L45 3h9L40 39Z"/></svg><span>VALÈNCIA <em>DEMOLITION</em></span></h1>
-        <div class="location"><i data-icon="pin"></i> VARA DE QUART <span></span> ZONA INDUSTRIAL</div>
+        <div class="location"><i data-icon="pin"></i> VALÈNCIA <span></span> MUNDO ABIERTO</div>
         <div class="fleet">
           <button id="vehicle" title="Elegir máquina (V)" aria-haspopup="true" aria-expanded="false" aria-controls="hangar"><i id="vehicleIcon" data-icon="crane"></i><span id="vehicleName">Grúa</span><kbd>V</kbd></button>
-          <button id="objective" hidden title="Cambiar de objetivo (N)"><i data-icon="pin"></i><span id="objectiveName"></span><kbd>N</kbd></button>
           <button id="align" title="Colocar la grúa y apuntar (G)"><i data-icon="crosshair"></i><span id="alignName">Apuntar</span><kbd>G</kbd></button>
           <button id="camera" hidden title="Cámara de cabina (C)"><i data-icon="camera"></i><span id="cameraName">Cabina</span><kbd>C</kbd></button>
         </div>
       </div>
       <nav aria-label="Opciones">
         <span class="fps"><i data-icon="signal"></i><span id="fps">—</span> FPS</span>
-        <button id="map" aria-label="Explorar sector" title="Explorar sector (M)"><i data-icon="map"></i><span>Sector</span><kbd>M</kbd></button>
+        <button id="map" aria-label="Mapa de la ciudad" title="Mapa de la ciudad (M)"><i data-icon="map"></i><span>Mapa</span><kbd>M</kbd></button>
         <button id="audio" data-icon="volume" title="Sonido" aria-label="Sonido" aria-pressed="true"></button>
         <button id="full" data-icon="full" title="Pantalla completa" aria-label="Pantalla completa"></button>
         <button id="pause" data-icon="pause" title="Pausa y controles (P)" aria-label="Pausa y controles"></button>
@@ -66,6 +45,11 @@
       <div><small id="headingLabel">TORRETA</small><strong id="heading">0°</strong></div>
       <div><small id="heightLabel">BOLA</small><strong id="bucketHeight">0.8 m</strong></div>
     </div>
+    <section id="route" aria-label="Destino">
+      <canvas id="mini" role="img" aria-label="Minimapa, con el norte arriba" title="Abrir el mapa (M)"></canvas>
+      <button id="objective" title="Elegir el siguiente destino (N)"><i data-icon="pin"></i><span><b id="objectiveName"></b><small id="goalDistance"></small></span><kbd>N</kbd></button>
+      <button id="travel" hidden title="Ir al destino sin conducir (B)"><i data-icon="blast"></i><span>Viaje rápido</span><kbd>B</kbd></button>
+    </section>
     <section id="hangar" hidden aria-label="Hangar: elige máquina"></section>
     <div id="reticle" hidden aria-hidden="true"><i></i></div>
     <output id="message" aria-live="polite"></output>
@@ -73,7 +57,7 @@
       <section id="progress" aria-label="Progreso de demolición">
         <div class="reading"><span>DEMOLICIÓN</span><strong><span id="number">0</span><em>%</em></strong></div>
         <div class="track" role="progressbar" aria-label="Demolición" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
-        <div id="overall" hidden></div>
+        <div id="overall"></div>
       </section>
       <div class="middle">
         <div id="aim"></div>
@@ -83,7 +67,7 @@
       </div>
       <div id="tools">
         <button id="slow" aria-label="Cámara lenta" aria-pressed="false" title="Alternar cámara lenta (T)"><i data-icon="slow"></i><span>Cámara lenta</span><kbd>T</kbd></button>
-        <button id="reset" aria-label="Reconstruir" title="Reconstruir el edificio (R)"><i data-icon="reset"></i><span>Reconstruir</span><kbd>R</kbd></button>
+        <button id="reset" aria-label="Reconstruir" title="Reconstruir este monumento (R)"><i data-icon="reset"></i><span>Reconstruir</span><kbd>R</kbd></button>
       </div>
     </div>
     <footer>
@@ -94,6 +78,7 @@
     <div id="hydraulics" role="group" aria-label="Mandos de grúa">
       <div><span>Marcha</span><button data-key="KeyW" aria-label="Avanzar" title="Avanzar (W)"><b>W</b><i>↑</i></button><button data-key="KeyS" aria-label="Retroceder" title="Retroceder (S)"><b>S</b><i>↓</i></button></div>
       <div><span>Dirección</span><button data-key="KeyA" aria-label="Girar a la izquierda" title="Girar a la izquierda (A)"><b>A</b><i>←</i></button><button data-key="KeyD" aria-label="Girar a la derecha" title="Girar a la derecha (D)"><b>D</b><i>→</i></button></div>
+      <div class="boost"><span>Rápido</span><button data-key="ShiftLeft" aria-label="Marcha rápida" title="Marcha rápida (Mayús)"><b>⇧</b><i>»</i></button></div>
       <div class="lateral"><span id="slewLabel">Torreta</span><button data-key="KeyQ" aria-label="Girar torreta a la izquierda" title="Girar torreta a la izquierda (Q)"><b>Q</b><i>↶</i></button><button data-key="KeyE" aria-label="Girar torreta a la derecha" title="Girar torreta a la derecha (E)"><b>E</b><i>↷</i></button></div>
       <div class="vertical"><span id="boomLabel">Cable</span><button data-key="KeyI" aria-label="Subir bola" title="Subir bola (I)"><b>I</b><i>↑</i></button><button data-key="KeyK" aria-label="Bajar bola" title="Bajar bola (K)"><b>K</b><i>↓</i></button></div>
       <div class="excavator-only"><span>Brazo</span><button data-key="KeyJ" aria-label="Recoger brazo" title="Recoger brazo (J)"><b>J</b><i>−</i></button><button data-key="KeyL" aria-label="Extender brazo" title="Extender brazo (L)"><b>L</b><i>+</i></button></div>
@@ -103,18 +88,10 @@
   <aside id="stats" hidden></aside>
   <dialog id="menu">
     <div class="line"></div>
-    <small>VARA DE QUART  /  01</small>
+    <small>VALÈNCIA</small>
     <h2>En pausa</h2>
     <p id="pauseText">Conduce con W/S y A/D. Gira la torreta con Q/E y sube o baja la bola con I/K. G coloca la grúa y apunta; cualquier mando manual cancela la ayuda.</p>
-    <details class="next-mission">
-      <summary>Ciudad de las Artes y las Ciencias · en desarrollo</summary>
-      <p>Demuele el complejo y sus puentes. Hay seis objetivos demolibles situados según la cartografía. Los modelos combinan medidas publicadas y perfiles estimados; faltan tres objetivos por modelar.</p>
-      <div id="complexPlan"></div>
-      <ul id="artsObjectives" aria-label="Objetivos de la misión"></ul>
-      <div class="mission-links"><a class="mission-link" href="?mission=arts">Hemisfèric</a><a class="mission-link" href="?mission=assut">Puente de l'Assut de l'Or</a><a class="mission-link" href="?mission=montolivet">Puente de Montolivet</a><a class="mission-link" href="?mission=museu">Museu de les Ciències</a><a class="mission-link" href="?mission=palau">Palau de les Arts</a><a class="mission-link" href="?mission=agora">Àgora · CaixaForum</a></div>
-    </details>
-    <p id="returnVara" class="mission-links" hidden><button id="rebuildAll" class="mission-link">Reconstruir toda la misión</button><a class="mission-link" href="?mission=vara">Volver a Vara de Quart</a></p>
-    <a class="scenario-menu" href="?">Elegir escenario</a>
+    <p class="mission-links"><button id="rebuildAll" class="mission-link">Reconstruir toda la ciudad</button><a class="mission-link" href="?">Elegir otro punto de partida</a></p>
     <dl id="craneHelp">
       <dt>Golpear</dt><dd>Clic o Espacio</dd>
       <dt>Avanzar / retroceder</dt><dd>W / S</dd>
@@ -150,38 +127,37 @@
     <dl>
       <dt>Elegir máquina</dt><dd>V, o 1 a 5</dd>
       <dt>Mirar / zoom exterior</dt><dd>Arrastrar / rueda</dd>
-      <dt id="objectiveHelp" hidden>Cambiar de objetivo</dt><dd hidden>N</dd>
-      <dt>Explorar sector</dt><dd>M</dd>
+      <dt>Marcha rápida</dt><dd>Mayús</dd>
+      <dt>Mapa de la ciudad</dt><dd>M</dd>
+      <dt>Siguiente destino</dt><dd>N</dd>
+      <dt>Viaje rápido al destino</dt><dd>B</dd>
       <dt>Cámara lenta</dt><dd>T</dd>
       <dt>Reconstruir</dt><dd>R</dd>
       <dt>Ocultar interfaz</dt><dd>H</dd>
       <dt>Rendimiento</dt><dd>F3</dd>
       <dt>Pausa</dt><dd>P / Esc</dd>
     </dl>
-    <p>La obra es ficticia. Cartografía de <a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>. Parte del arbolado: obra derivada de PNOA CC-BY 4.0 scne.es.</p>
+    <p>La demolición es ficticia. Los edificios corrientes no se pueden derribar. Cartografía de <a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>. Parte del arbolado: obra derivada de PNOA CC-BY 4.0 scne.es.</p>
     <button id="resume">Continuar <i data-icon="play"></i></button>
   </dialog>
-  <section id="sector" hidden aria-label="Sector de Vara de Quart">
-    <canvas id="chart" aria-label="Mapa del sector. Arrastra para recorrerlo y usa la rueda para acercar."></canvas>
-    <button id="pin" title="Acercar a la obra"><i data-icon="pin"></i><span id="pinText"></span></button>
-    <div class="sectorTitle"><div class="sectorId"><i></i>SECTOR 01</div><h2>Vara de Quart</h2>
-      <span>500 × 500 m &nbsp; / &nbsp; <b id="count"></b> edificios</span>
-    </div>
-    <div id="noGL" hidden>Plano disponible. Para jugar en 3D, activa WebGL 2 y la aceleración gráfica del navegador.</div>
-    <button id="back" title="Volver a la obra (M)"><i data-icon="back"></i>Volver a la obra <kbd>M</kbd></button>
-    <div class="chartTools">
-      <div class="north" aria-label="Norte">N<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffbd0b" d="M12 1 22 22 12 17 2 22Z"/><path fill="#fbf3dc" d="M12 1 12 17 2 22Z"/></svg></div>
+  <section id="city" hidden aria-label="Mapa de València">
+    <canvas id="chart" aria-label="Plano de la ciudad. Arrastra para recorrerlo y usa la rueda para acercar."></canvas>
+    <div id="markers"></div>
+    <aside class="map-panel">
+      <h2>València</h2>
+      <div id="placeList" role="group" aria-label="Monumentos"></div>
+      <div class="map-actions">
+        <button id="mapGo"><i data-icon="pin"></i>Marcar destino</button>
+        <button id="mapTravel"><i data-icon="blast"></i>Viaje rápido</button>
+      </div>
+      <a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>
+    </aside>
+    <div class="map-tools">
+      <button id="back" title="Volver al juego (M)"><i data-icon="back"></i>Volver <kbd>M</kbd></button>
       <button id="zoomIn" aria-label="Acercar" title="Acercar (+)">+</button>
       <button id="zoomOut" aria-label="Alejar" title="Alejar (−)">−</button>
-      <button id="recenter" data-icon="crosshair" aria-label="Ver todo el sector" title="Ver todo el sector (Inicio)"></button>
-      <button id="labels" aria-label="Mostrar nombres de calles" title="Nombres de calles" aria-pressed="true">Aa</button>
+      <button id="recenter" data-icon="crosshair" aria-label="Ver toda la ciudad" title="Ver toda la ciudad (Inicio)"></button>
     </div>
-    <div id="views">
-      <button id="aerialMode" aria-pressed="true"><i data-icon="cube"></i>Vista 3D</button>
-      <button id="planMode" aria-pressed="false"><i data-icon="map"></i>Plano</button>
-    </div>
-    <div id="surveyScale"><div id="scale"></div></div>
-    <div class="credits"><a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><button id="downloadMap" title="Descargar sector bajo licencia ODbL">GeoJSON ↓</button></div>
   </section>
   <script type="module" src="/src/main.ts"></script>
 </body>

@@ -28,8 +28,8 @@ export class ArsenalView {
   private pose = new T.Object3D()
   private tint = new T.Color()
   private time = 0
-  private scene: T.Scene
-  constructor(scene: T.Scene) {
+  private scene: T.Object3D
+  constructor(scene: T.Object3D) {
     this.scene = scene
     this.shots.frustumCulled = false
     this.shots.count = 0
@@ -47,7 +47,7 @@ export class ArsenalView {
     return model
   }
   /** Draws every machine once behind the loading screen, so choosing one later does not stall the game. */
-  prepare(a: Arsenal, renderer: T.WebGLRenderer, camera: T.Camera) {
+  prepare(a: Arsenal, scene: T.Scene, renderer: T.WebGLRenderer, camera: T.Camera) {
     const culled: T.Object3D[] = []
     for (const id of Object.keys(builders) as CraftId[]) {
       const model = this.model(id)
@@ -58,7 +58,7 @@ export class ArsenalView {
       })
     }
     renderer.shadowMap.needsUpdate = true
-    renderer.render(this.scene, camera)
+    renderer.render(scene, camera)
     for (const o of culled) o.frustumCulled = true
     for (const model of this.models.values()) model.root.visible = false
   }

@@ -243,10 +243,7 @@ export const palauSite: Site = {
   // Fictional long boom: the ball must clear the 70 m feather.
   rig: { ...HEAVY, top: 92, reach: 40, radius: 2.4, machineX: 52, minCable: 18, maxCable: 88.9, startCable: 78, travel: 50 },
   shock: 8,
-  ground: 500,
   // The far end stops short of the Pont de Montolivet.
-  area: { xMin: -188, xMax: 62, zMin: -72, zMax: 72 },
-  slabs: false,
   view: { distance: 225, height: 32, ahead: 112, roof: 72, under: 3, halfWidth: 50, azimuth: 0.62 },
   generate: generatePalau,
 }

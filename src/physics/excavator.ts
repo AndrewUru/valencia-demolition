@@ -1,7 +1,7 @@
 import R from '@dimforge/rapier3d-compat'
 import { DIGGER as d, GAME, clamp, type Point } from '../config.ts'
 import { attached, type Part } from './structure.ts'
-import { VARA, type Site } from '../mission/site.ts'
+import type { Site } from '../mission/site.ts'
 
 export type DigDrive = {
   throttle: number
@@ -10,6 +10,7 @@ export type DigDrive = {
   boom: number
   elbow: number
   wrist: number
+  boost?: boolean
 }
 export const neutral: DigDrive = { throttle: 0, steer: 0, slew: 0, boom: 0, elbow: 0, wrist: 0 }
 const dt = GAME.step
@@ -93,9 +94,9 @@ export class Excavator {
     return localPoint(this.x, this.z, this.yaw, this.pose.reach, this.pose.tipY, d.offset)
   }
 
-  private area: Site['area']
-  constructor(world: R.World, area = VARA.area, start?: Site['digger']) {
-    this.area = area
+  /** Whether something outside this site is in the way of a circle on the ground. */
+  obstructed?: (x: number, z: number, radius: number) => boolean
+  constructor(world: R.World, start?: Site['digger']) {
     if (start) { this.x = start.x; this.z = start.z }
     const mount = () => world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased())
     this.chassis = mount()
@@ -132,6 +133,16 @@ export class Excavator {
     this.chassis.setEnabled(on)
     this.bucket.setEnabled(on)
   }
+  /** Put the machine somewhere else, keeping the pose of its arm. */
+  place(x: number, z: number, heading: number, slew = 0) {
+    this.x = x; this.z = z; this.heading = wrap(heading); this.slew = slew
+    this.speed = this.angular = 0
+    this.blocked = false
+    this.chassis.setTranslation({ x, y: 0, z }, true)
+    this.chassis.setRotation(rotate(this.heading), true)
+    this.bucket.setTranslation(this.pin, true)
+    this.bucket.setRotation(rotate(this.yaw, this.pose.angle), true)
+  }
   align() {
     if (!this.active) return
     this.timer = 0
@@ -147,9 +158,7 @@ export class Excavator {
   }
   // Reject a chassis move into an intact ground-level bay. Detached pieces are pushed by Rapier.
   private canDrive(x: number, z: number, heading: number, parts: Part[]) {
-    const a = this.area
-    if (x < a.xMin || x > a.xMax || z < a.zMin || z > a.zMax) return false
-    if (x > 3.1) return true
+    if (this.obstructed?.(x, z, 2)) return false
     for (const p of parts) {
       if (p.level !== 0 || !attached(p) || p.pos.y - p.size.y / 2 > 1.82) continue
       for (const u of [-1, 0, 1]) {
@@ -162,8 +171,8 @@ export class Excavator {
     return true
   }
   private tracks(input: DigDrive, parts: Part[]) {
-    const goal = input.throttle * (input.throttle < 0 ? d.maxReverse : d.maxForward)
-    this.speed = approach(this.speed, goal, goal * this.speed < 0 || !goal ? d.brake : d.accel)
+    const gear = input.boost ? 4.5 : 1, goal = input.throttle * (input.throttle < 0 ? d.maxReverse : d.maxForward * gear)
+    this.speed = approach(this.speed, goal, goal * this.speed < 0 || !goal ? d.brake * 1.5 : d.accel * gear)
     this.angular = approach(this.angular, input.steer * d.steering, 3.8)
     const a = wrap(this.heading + dt * this.angular)
     if (this.angular && this.canDrive(this.x, this.z, a, parts)) this.heading = a

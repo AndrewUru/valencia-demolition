@@ -29,12 +29,12 @@ export class Controls {
       audio: () => boolean
       guide: () => void
       map: () => void
-      mapAvailable?: boolean
       vehicle: () => void
       /** Number keys choose a machine directly. */
       pick?: (index: number) => void
       special?: () => void
       objective?: () => void
+      travel?: () => void
       camera: () => void
       silence: () => void
     },
@@ -64,7 +64,7 @@ export class Controls {
       this.notify(this.slow ? 'Cámara lenta · ×0,26' : 'Velocidad normal', 1200)
     }
     const showMap = () => {
-      if (actions.mapAvailable === false || this.paused || this.exploring) return
+      if (this.paused || this.exploring) return
       this.clear()
       this.exploring = true
       actions.silence()
@@ -80,6 +80,7 @@ export class Controls {
     }
     bind('vehicle', swap)
     bind('objective', () => actions.objective?.())
+    bind('travel', () => actions.travel?.())
     bind('camera', actions.camera)
     bind('align', () => {
       actions.unlock()
@@ -153,6 +154,9 @@ export class Controls {
           this.clear()
           actions.objective?.()
           break
+        case 'KeyB':
+          actions.travel?.()
+          break
         case 'KeyC':
           actions.camera()
           break
@@ -163,7 +167,7 @@ export class Controls {
           actions.reset()
           break
         case 'F5':
-          if (confirm('¿Reconstruir el edificio y reiniciar las máquinas?')) actions.reset()
+          if (confirm('¿Reconstruir este monumento?')) actions.reset()
           break
         case 'F3':
           el('stats').hidden = !el('stats').hidden
@@ -238,7 +242,7 @@ export class Controls {
       if (!this.paused) orbit.dolly(Math.sign(e.deltaY) * 91)
     }
   }
-  /** Close the pause menu, for instance after picking an objective on its plan. */
+  /** Close the pause menu. */
   resume() {
     if (this.paused) el('resume').click()
   }
@@ -268,12 +272,14 @@ export class Controls {
     if (Math.hypot(e.clientX - this.pointer.x, e.clientY - this.pointer.y) < 2) return
     this.pointer = { x: e.clientX, y: e.clientY, moved: true }
   }
+  private get boost() { return !!this.held('ShiftLeft', 'ShiftRight') }
   pilot(): Pilot {
-    const { throttle, steer, slew, boom } = this.digDrive()
-    return { throttle, steer, strafe: slew, lift: boom, fire: !!this.held('Space'), special: this.pulling || !!this.held('KeyF') }
+    const { throttle, steer, slew, boom, boost } = this.digDrive()
+    return { boost, throttle, steer, strafe: slew, lift: boom, fire: !!this.held('Space'), special: this.pulling || !!this.held('KeyF') }
   }
   digDrive(): DigDrive {
     return {
+      boost: this.boost,
       throttle: this.held('KeyW', 'ArrowUp') - this.held('KeyS', 'ArrowDown'),
       steer: this.held('KeyA', 'ArrowLeft') - this.held('KeyD', 'ArrowRight'),
       slew: this.held('KeyQ') - this.held('KeyE'),
@@ -286,6 +292,7 @@ export class Controls {
     const k = (...codes: string[]) => this.held(...codes)
     this.hit = this.keys.has('Space')
     return {
+      boost: this.boost,
       throttle: k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'),
       steer: k('KeyA', 'ArrowLeft') - k('KeyD', 'ArrowRight'),
       turn: k('KeyQ') - k('KeyE'),

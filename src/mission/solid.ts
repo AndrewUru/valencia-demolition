@@ -80,6 +80,36 @@ export function sweep(curve: Curve, size: (t: number) => [number, number], n = 3
   return mesh
 }
 
+/** Vertical prism over a convex ring; `top` gives it another ring of the same length at the upper end. */
+export function extrude(ring: [number, number][], y0: number, y1: number, top = ring): Solid {
+  const mesh = new Mesh(), n = ring.length
+  const area = ring.reduce((sum, p, i) => { const q = ring[(i + 1) % n]; return sum + p[0] * q[1] - q[0] * p[1] }, 0)
+  const order = (r: [number, number][], y: number) => { const l = r.map(([x, z]): P3 => [x, y, z]); return area > 0 ? l.reverse() : l }
+  const low = order(ring, y0), high = order(top, y1)
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; mesh.quad(low[i], low[j], high[j], high[i]) }
+  for (const [l, up] of [[high, true], [low, false]] as const) {
+    const start = mesh.vertices.length / 3
+    mesh.vertices.push(...l.flat())
+    for (let i = 1; i + 1 < n; i++) mesh.indices.push(start, start + (up ? i : i + 1), start + (up ? i + 1 : i))
+  }
+  return mesh
+}
+/** Several closed shapes drawn as one piece; its collider is the hull of them all. */
+export function join(...list: Solid[]): Solid {
+  const vertices: number[] = [], indices: number[] = []
+  for (const s of list) {
+    const start = vertices.length / 3
+    for (const v of s.vertices) vertices.push(v)
+    for (const i of s.indices) indices.push(start + i)
+  }
+  return { vertices, indices }
+}
+/** Box between two corners. */
+export const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
+  extrude([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y0, y1)
+export const regular = (x: number, z: number, r: number, n: number, turn = 0) =>
+  Array.from({ length: n }, (_, i): [number, number] => [x + r * Math.cos(turn + (i * 2 * Math.PI) / n), z + r * Math.sin(turn + (i * 2 * Math.PI) / n)])
+
 /** Collects parts whose drawn mesh and collision hull come from the same vertices. */
 export class Model {
   parts: Part[] = []

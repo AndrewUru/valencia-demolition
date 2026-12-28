@@ -17,7 +17,7 @@ const local = (x: number, y: number, z: number): P3 => {
   return [a, y, b]
 }
 const width = (MUSEU.east - MUSEU.west) / MUSEU.bays
-/** Curves are also sampled just outside 0…1, where a fractional power would not be a number. */
+/** Curves are also sampled just outside 0..1, where a fractional power would not be a number. */
 const pow = (t: number, e: number) => Math.max(0, t) ** e
 const white = 0xf0efe8, shade = 0xdedcd2
 
@@ -226,9 +226,6 @@ export const museuSite: Site = {
   rig: { ...HEAVY, top: 74, reach: 34, machineX: 42, minCable: 16, maxCable: 71.5, startCable: 45, travel: 62 },
   // Wider than elsewhere: this is the longest building and it has twice as many pieces.
   shock: 12,
-  ground: 500,
-  area: { xMin: -255, xMax: 50, zMin: -78, zMax: 65 },
-  slabs: false,
   view: { distance: 195, height: 28, ahead: 90, roof: 57, under: 3, halfWidth: 62, azimuth: 0.4 },
   generate: generateMuseu,
 }

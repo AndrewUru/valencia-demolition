@@ -172,10 +172,7 @@ export const assutSite: Site = {
   // It starts on the northern square, at the foot of the access.
   rig: { ...HEAVY, startX: A.north + 34, travel: 18, startCable: 42, maxCable: 43.8 },
   shock: 8,
-  ground: 420,
-  area: { xMin: END - A.south - 14, xMax: A.north + 58, zMin: -36, zMax: 36 },
   digger: { x: A.north + 14, z: 10 },
-  slabs: false,
   view: { distance: 260, height: 40, ahead: 92, under: 3.6, halfWidth: 21, azimuth: Math.PI - 0.465 },
   generate: generateAssut,
 }

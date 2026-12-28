@@ -84,7 +84,7 @@ export const CRAFTS: Record<CraftId, Craft> = {
 }
 export const CRAFT_IDS = Object.keys(CRAFTS) as CraftId[]
 
-export type Pilot = { throttle: number; steer: number; strafe: number; lift: number; fire: boolean; special: boolean }
+export type Pilot = { boost?: boolean; throttle: number; steer: number; strafe: number; lift: number; fire: boolean; special: boolean }
 export const idle: Pilot = { throttle: 0, steer: 0, strafe: 0, lift: 0, fire: false, special: false }
 export type Shot = { weapon: Weapon; at: Point; v: Point; life: number; target?: Point; dead: boolean }
 /** What the machines need to know about the world. The simulation provides it. */
@@ -94,6 +94,8 @@ export type Field = {
   touch: (at: Point, radius: number) => number | undefined
   /** Top of the ground or rubble under a point, looking down from the given height. */
   height: (x: number, z: number, from: number) => number
+  /** Nearest free place for a round body whose underside is at `low`, if the city or its limits are in the way. */
+  push?: (x: number, z: number, radius: number, low: number) => { x: number; z: number } | undefined
   explode: (at: Point, dir: Point, weapon: { energy: number; radius: number; kind: Weapon['kind'] | 'ram'; color: number }, part?: number) => void
 }
 const dt = GAME.step
@@ -136,21 +138,14 @@ export class Arsenal {
   private ramming = 0
   private rand = random(5150)
   private places = new Map<CraftId, { x: number; y: number; z: number; heading: number }>()
-  private bounds: Record<'ground' | 'air', Site['area']>
   private home: { x: number; z: number }
-  /** Aircraft are slower over the small original plot. */
-  private pace: number
 
   private field: Field
   constructor(site: Site, field: Field, front = Infinity) {
     this.field = field
-    const a = site.craneArea ?? site.area, wide = site.slabs ? 75 : 150
-    const grow = (m: number) => ({ xMin: a.xMin - m, xMax: Math.max(a.xMax, site.rig.machineX) + m, zMin: a.zMin - m, zMax: a.zMax + m })
-    this.bounds = { ground: grow(site.slabs ? 0 : 20), air: grow(wide) }
     // Close enough to the front of the structure for the camera to clear what lies behind.
     const crane = site.rig.startX ?? site.rig.machineX
-    this.home = { x: site.slabs ? crane : Math.min(crane, front + 24), z: 0 }
-    this.pace = site.slabs ? 0.55 : 1
+    this.home = { x: Math.min(crane, front + 24), z: 0 }
   }
   get active() { return !!this.craft }
   get altitude() { return Math.max(0, this.y) }
@@ -168,9 +163,26 @@ export class Arsenal {
     if (!this.craft) return
     const c = this.craft, air = c.mode !== 'ground'
     const place = this.places.get(c.id) ?? {
-      x: this.home.x + (air ? 4 : Math.max(0, c.pivot[0] + c.barrel - 6)), y: air ? c.start * (this.pace < 1 ? 0.5 : 1) : 0, z: this.home.z, heading: 0,
+      x: this.home.x + (air ? 4 : Math.max(0, c.pivot[0] + c.barrel - 6)), y: air ? c.start : 0, z: this.home.z, heading: 0,
     }
     Object.assign(this, place)
+  }
+  /** Carry on from another copy of these controls, seen from a frame turned by `turn`. */
+  adopt(from: Arsenal, move: (p: Point) => Point, turn: number) {
+    this.craft = from.craft
+    this.halt()
+    const { x, y, z } = move(from)
+    Object.assign(this, {
+      x, y, z, heading: wrap(from.heading + turn), speed: from.speed, side: from.side, rise: from.rise, angular: from.angular,
+      bank: from.bank, yaw: from.yaw, pitch: from.pitch, leftTrack: from.leftTrack, rightTrack: from.rightTrack, count: from.count,
+      timers: [...from.timers], ready: from.ready, reachable: from.reachable,
+    })
+    this.aim = from.aim && move(from.aim)
+    this.queue = from.queue && { ...from.queue }
+    const c = Math.cos(turn), s = Math.sin(turn)
+    this.shots = from.shots.map((q) => ({
+      ...q, at: move(q.at), target: q.target && move(q.target), v: { x: q.v.x * c + q.v.z * s, y: q.v.y, z: q.v.z * c - q.v.x * s },
+    }))
   }
   /** Stop moving and shooting. What is already in the air disappears. */
   halt() {
@@ -274,9 +286,9 @@ export class Arsenal {
   }
 
   private move(c: Craft, input: Pilot) {
-    const top = c.speed * this.pace, ground = c.mode === 'ground', box = this.bounds[ground ? 'ground' : 'air']
-    const want = input.throttle * (input.throttle > 0 ? top : c.reverse * this.pace)
-    this.speed = approach(this.speed, want, c.accel * (want ? 1 : 1.4))
+    const ground = c.mode === 'ground', gear = input.boost ? (ground ? 2.2 : 1.9) : 1, top = c.speed * gear
+    const want = input.throttle * (input.throttle > 0 ? top : c.reverse)
+    this.speed = approach(this.speed, want, c.accel * (want ? gear : 1.8))
     this.side = approach(this.side, c.mode === 'hover' ? input.strafe * top * 0.6 : 0, c.accel)
     this.blocked = false
     this.angular = approach(this.angular, input.steer * c.turn, c.turn * 4)
@@ -291,12 +303,18 @@ export class Arsenal {
       y += clamp(rubble - y, -7 * dt, 5 * dt)
       this.rise = 0
     } else {
-      this.rise = approach(this.rise, input.lift * c.climb * this.pace, c.climb * 2.5)
+      this.rise = approach(this.rise, input.lift * c.climb, c.climb * 2.5)
       y = clamp(y + this.rise * dt, c.low, c.high)
       if (y === c.low || y === c.high) this.rise = 0
     }
-    const cx = clamp(x, box.xMin, box.xMax), cz = clamp(z, box.zMin, box.zMax)
-    if (cx !== x || cz !== z) { this.blocked = true; x = cx; z = cz }
+    // Walls of the city are solid: slide along them, losing speed the more squarely they are met.
+    const free = this.field.push?.(x, z, c.radius, y + (ground ? 0.5 : -c.radius * 0.6))
+    if (free) {
+      const wish = Math.hypot(x - this.x, z - this.z), real = Math.hypot(free.x - this.x, free.z - this.z)
+      if (wish > 1e-5) { this.speed *= clamp(real / wish, 0.9, 1); this.side *= clamp(real / wish, 0.9, 1) }
+      this.blocked = real < wish * 0.5
+      x = free.x; z = free.z
+    }
     this.ramming = Math.max(0, this.ramming - dt)
     const here = { x: this.x, y: this.y + c.middle, z: this.z }, next = { x, y: y + c.middle, z }
     const part = this.field.touch(next, c.radius)

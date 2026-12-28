@@ -1,11 +1,14 @@
 import * as T from 'three'
-import { clamp } from '../config.ts'
+import { clamp, type Point } from '../config.ts'
 import type { Arsenal } from '../physics/arsenal.ts'
+import { clearance, type Sees } from './orbit.ts'
 
 /** Camera behind a war machine, or in its cockpit. */
 export class Chase {
   camera: T.PerspectiveCamera
   inside = false
+  sees?: Sees
+  private up = 0
   private offset = 0
   private lift = 0
   private zoom = 1
@@ -26,6 +29,10 @@ export class Chase {
     this.zoom = 1
     this.snap = true
   }
+  shift(move: (p: Point) => Point, turn: number) {
+    this.camera.position.copy(move(this.camera.position) as T.Vector3)
+    this.yaw += turn
+  }
   rotate(x: number, y: number) {
     this.offset -= x * 0.006
     this.lift = clamp(this.lift + y * 0.005, -0.5, 1.15)
@@ -45,11 +52,15 @@ export class Chase {
       eye.position.set(a.x + hx * f, a.y + up, a.z + hz * f)
       this.look.set(eye.position.x + fx * 20, eye.position.y - (c.mode === 'ground' ? 0 : 5) - this.lift * 14, eye.position.z + fz * 20)
     } else {
-      const d = c.camera.distance * this.zoom, tilt = clamp(c.camera.height + this.lift, 0.03, 1.4), side = Math.cos(tilt) * d
+      const d = c.camera.distance * this.zoom, base = clamp(c.camera.height + this.lift, 0.03, 1.4)
       const top = a.y + (c.mode === 'ground' ? c.middle * 1.35 : 0)
+      // Sight lines start above the machine, so that a kerb or a bush never counts.
+      const rise = clearance(this.sees, { x: a.x, y: top + 1.5, z: a.z }, yaw + Math.PI / 2, base, d)
+      this.up += (rise - this.up) * (this.snap ? 1 : 1 - Math.exp(-dt * 4))
+      const tilt = Math.min(1.45, base + this.up), side = Math.cos(tilt) * d
       eye.position.set(a.x - fx * side, Math.max(1.2, top + Math.sin(tilt) * d), a.z - fz * side)
       // Looking past the machine keeps it in the lower half, clear of the reticle.
-      const past = d * 0.75
+      const past = d * 0.75 * Math.cos(tilt)
       this.look.set(a.x + fx * past, top - d * (c.mode === 'ground' ? 0.06 : 0.2), a.z + fz * past)
     }
     if (!this.quiet) {

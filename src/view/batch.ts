@@ -12,6 +12,9 @@ export const glass = new T.MeshStandardMaterial({ roughness: 0.22, metalness: 0.
 const up = new T.Vector3(0, 1, 0)
 const yAxis = new T.Vector3(0, 1, 0)
 type Slot = { local: T.Matrix4; color: T.Color; owner: number }
+/** Pieces with shapes of their own, drawn together in one call. */
+type Pool = { mesh: T.BatchedMesh; slots: Slot[] }
+const basic = new Set<T.BufferGeometry>()
 type Bin = { geo: T.BufferGeometry; mat: T.Material; slots: Slot[]; mesh?: T.InstancedMesh }
 export const nullPose = new T.Matrix4().makeScale(0, 0, 0)
 const temp = new T.Matrix4()
@@ -19,6 +22,7 @@ export type V3 = [number, number, number]
 export class Batch {
   group = new T.Group()
   private bins = new Map<string, Bin>()
+  private pools: Pool[] = []
   owner = -1
   frame = new T.Matrix4()
   origin(x = 0, y = 0, z = 0, yaw = 0) {
@@ -60,6 +64,8 @@ export class Batch {
     )
   }
   build(shadow = true, moving = false) {
+    for (const g of [cube, tube, cone, rock, sphere]) basic.add(g)
+    if (moving) this.gather(shadow)
     for (const bin of this.bins.values()) {
       const mesh = new T.InstancedMesh(bin.geo, bin.mat, bin.slots.length)
       bin.mesh = mesh
@@ -75,8 +81,44 @@ export class Batch {
     }
     return this.group
   }
+  /** Shapes that hardly repeat would cost one draw call each: join those that share a material. */
+  private gather(shadow: boolean) {
+    const rare = new Map<T.Material, [string, Bin][]>()
+    for (const entry of this.bins) {
+      const { geo, mat, slots } = entry[1]
+      if (slots.length < 4 && !basic.has(geo) && geo.index) rare.set(mat, [...(rare.get(mat) ?? []), entry])
+    }
+    for (const [mat, list] of rare) {
+      if (list.length < 4) continue
+      const sum = (f: (b: Bin) => number) => list.reduce((n, [, b]) => n + f(b), 0)
+      const mesh = new T.BatchedMesh(sum((b) => b.slots.length), sum((b) => b.geo.getAttribute('position').count), sum((b) => b.geo.index!.count), mat)
+      const slots: Slot[] = []
+      for (const [key, bin] of list) {
+        const shape = mesh.addGeometry(bin.geo)
+        for (const s of bin.slots) {
+          const i = mesh.addInstance(shape)
+          mesh.setMatrixAt(i, s.local)
+          mesh.setColorAt(i, s.color)
+          slots[i] = s
+        }
+        this.bins.delete(key)
+      }
+      mesh.sortObjects = false
+      mesh.frustumCulled = false
+      mesh.castShadow = shadow
+      mesh.receiveShadow = true
+      this.pools.push({ mesh, slots })
+      this.group.add(mesh)
+    }
+  }
   /** Without `moved`, every piece is written again. */
   update(poses: T.Matrix4[], tint?: boolean[], moved?: boolean[]) {
+    for (const { mesh, slots } of this.pools)
+      slots.forEach((s, i) => {
+        if (moved && !moved[s.owner]) return
+        mesh.setMatrixAt(i, temp.multiplyMatrices(poses[s.owner], s.local))
+        if (tint) mesh.setColorAt(i, tint[s.owner] ? shade.copy(s.color).multiplyScalar(0.62) : s.color)
+      })
     for (const { mesh, slots } of this.bins.values()) {
       if (!mesh) continue
       let changed = false
