@@ -60,4 +60,4 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 - Museu: 374 piezas, con un límite de 380 comprobado por prueba, y como máximo 75 grupos de instancias. La grúa guiada llega al 100 % en unos 817 s de juego; con la onda de 8 m de los demás objetivos eran 957, por eso usa 12.
 - Chrome sin pantalla en el equipo del usuario, servidor de desarrollo, vista inicial del Museu: 47-54 FPS con la grúa; 38-42 con el tanque. Durante explosiones se han visto lecturas de 12 a 23. Son muestras cortas y muy sensibles a otros programas que usen la gráfica.
 - Con las máquinas de combate las sombras se renuevan uno de cada cinco fotogramas. `Building.sync` solo reescribe las piezas que cambian.
-- `npm test`: 88/88. El HTML autónomo ocupa 5 695 659 bytes.
+- `npm test`: 88/88. El HTML autónomo ocupa 5 723 193 bytes.

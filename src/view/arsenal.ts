@@ -38,17 +38,34 @@ export class ArsenalView {
     for (const f of this.flashes) f.visible = false
     scene.add(this.shots, this.blob, ...this.flashes)
   }
+  private model(id: CraftId) {
+    let model = this.models.get(id)
+    if (!model) {
+      this.models.set(id, (model = builders[id]()))
+      this.scene.add(model.root)
+    }
+    return model
+  }
+  /** Draws every machine once behind the loading screen, so choosing one later does not stall the game. */
+  prepare(a: Arsenal, renderer: T.WebGLRenderer, camera: T.Camera) {
+    const culled: T.Object3D[] = []
+    for (const id of Object.keys(builders) as CraftId[]) {
+      const model = this.model(id)
+      model.animate(a, 0, 0)
+      model.root.traverse((o) => {
+        if (o.frustumCulled) culled.push(o)
+        o.frustumCulled = false
+      })
+    }
+    renderer.shadowMap.needsUpdate = true
+    renderer.render(this.scene, camera)
+    for (const o of culled) o.frustumCulled = true
+    for (const model of this.models.values()) model.root.visible = false
+  }
   sync(a: Arsenal, dt: number, inside: boolean) {
     this.time += dt
     const c = a.craft
-    let model: Model | undefined
-    if (c) {
-      model = this.models.get(c.id)
-      if (!model) {
-        this.models.set(c.id, (model = builders[c.id]()))
-        this.scene.add(model.root)
-      }
-    }
+    const model = c && this.model(c.id)
     if (this.current !== model) {
       if (this.current) this.current.root.visible = false
       this.current = model

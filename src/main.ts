@@ -162,6 +162,7 @@ async function start() {
     moving = true
   }
   resize()
+  arsenal.prepare(sim.arsenal, renderer, orbit.camera)
   document.addEventListener('visibilitychange', () => {
     last = performance.now()
     frames = 0

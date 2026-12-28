@@ -39,15 +39,17 @@ export function camouflage(scale: number, dust = 0) {
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, metalness: 0.12 })
   mat.onBeforeCompile = (s) => {
     s.uniforms.blotches = { value: blotches }
+    s.uniforms.spread = { value: scale }
+    s.uniforms.dust = { value: dust }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace, vFace;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = position; vFace = abs(normal);')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D blotches;\nvarying vec3 vPlace, vFace;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D blotches;\nuniform float spread, dust;\nvarying vec3 vPlace, vFace;')
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec2 spot = vFace.y > max(vFace.x, vFace.z) ? vPlace.xz : vFace.z > vFace.x ? vPlace.xy : vPlace.zy;
-      diffuseColor.rgb *= texture2D(blotches, spot * ${scale.toFixed(3)} + 0.37).rgb;
-      ${dust ? `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.34, 0.24), 0.6 * smoothstep(${dust.toFixed(2)}, 0.1, vPlace.y));` : ''}`)
+      diffuseColor.rgb *= texture2D(blotches, spot * spread + 0.37).rgb;
+      if (dust > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.34, 0.24), 0.6 * (1.0 - smoothstep(0.1, dust, vPlace.y)));`)
   }
-  mat.customProgramCacheKey = () => `camouflage ${scale} ${dust}`
+  mat.customProgramCacheKey = () => 'camouflage'
   return mat
 }
 export const metal = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.46, metalness: 0.55 })
