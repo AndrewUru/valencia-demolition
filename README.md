@@ -8,7 +8,7 @@ Enlaces directos: `?mission=vara`, `?mission=arts`, `?mission=museu`, `?mission=
 
 ## Probar la excavadora
 
-Pulsa **V** o **Excavadora**. La máquina empieza orientada hacia la fachada. Pulsa **Espacio** para hacer un ciclo completo. El cazo se extiende, baja, arrastra y se recoge. Si ya hay un hueco delante, gira con **Q / E** o avanza con **W**. Usa **C** para ver el cazo desde la cabina. Puedes volver a la grúa con **V** y completar el derribo sin perder las piezas que ya cayeron.
+Pulsa **2**, o **V** y **Excavadora**. La máquina empieza orientada hacia la fachada. Pulsa **Espacio** para hacer un ciclo completo. El cazo se extiende, baja, arrastra y se recoge. Si ya hay un hueco delante, gira con **Q / E** o avanza con **W**. Usa **C** para ver el cazo desde la cabina. Puedes volver a la grúa con **1** y completar el derribo sin perder las piezas que ya cayeron.
 
 | Control | Excavadora |
 | --- | --- |
@@ -22,11 +22,28 @@ Pulsa **V** o **Excavadora**. La máquina empieza orientada hacia la fachada. Pu
 | G o Alinear | Centrar la torreta y recoger el brazo |
 | C | Alternar entre la cabina y la cámara de seguimiento |
 | Arrastrar | Mirar desde la cabina u orbitar en el exterior |
-| V | Alternar entre excavadora y grúa |
+| V | Abrir el hangar para cambiar de máquina |
 | R | Reconstruir la obra y reposicionar ambas máquinas |
 | P o Esc | Pausa y ayuda específica de la máquina |
 
 Los mandos inferiores se pueden mantener pulsados y combinar. Mover la pluma, el brazo o el cazo manualmente interrumpe el ciclo. El panel muestra la velocidad, el ángulo de la torreta respecto a las orugas y la distancia al suelo del borde más bajo del cazo. Los vehículos se alternan en la misma obra. Cambiar de máquina interrumpe la maniobra en curso.
+
+## Arsenal
+
+Pulsa **V** para abrir el hangar, o una tecla de **1** a **0**. Además de la grúa (1) y la excavadora (2) hay ocho máquinas de combate ficticias, disponibles en los dos escenarios:
+
+| Tecla | Máquina | Arma principal | Arma especial |
+| --- | --- | --- | --- |
+| 3 | Tanque pesado | Cañón | Demoledor |
+| 4 | Torreta de asedio | Cañón rotatorio | Salva de seis misiles |
+| 5 | Helicóptero de ataque | Cohetes | Misil guiado |
+| 6 | Avión de ataque | Cañón | Cinco bombas; el aro marca dónde caen |
+| 7 | Robot de guerra | Plasma | Enjambre de diez misiles |
+| 8 | Caminante acorazado | Láser doble | Rayo pesado |
+| 9 | Platillo volante | Rayo tractor, que levanta los escombros | Pulso gravitatorio |
+| 0 | Caza estelar | Láseres | Torpedo de energía |
+
+Apunta con el ratón. **Espacio** o clic dispara; **F** o el botón derecho usa el arma especial. **W / S** y **A / D** conducen, **I / K** cambian la altura y **Q / E** desplazan de lado al helicóptero y al platillo. **G** fija la pieza en pie más cercana y **C** pasa a la cabina. Todas embisten lo que tocan. El daño solo afecta al objetivo activo. Son diseños propios: los de ciencia ficción se inspiran en el género y no reproducen vehículos de ninguna película.
 
 ## Explorar el sector
 

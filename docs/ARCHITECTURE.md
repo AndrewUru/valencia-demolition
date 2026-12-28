@@ -61,3 +61,11 @@ La ayuda para apuntar compensa la altura que gana la bola a lo largo de su arco.
 El Museu, el Palau y l'Àgora usan variantes ficticias de `HEAVY` con pluma más alta. `Machine` reutiliza las variantes visuales según altura, alcance, chasis y radio de bola, evitando conservar la pluma incorrecta al cambiar de objetivo.
 
 `drawSolid` comparte geometrías locales repetidas dentro de un mismo `Batch`. La clave redondea coordenadas a 0,1 mm para ignorar ruido de coma flotante; los colisionadores siguen recibiendo los vértices originales. Cada instancia conserva su propietario, transformación, tinte y visibilidad. El caché está asociado débilmente al lote, no a una lista global de escenas. No se utiliza `BatchedMesh`.
+
+## Arsenal
+
+`src/physics/arsenal.ts` contiene los datos de las ocho máquinas de combate (`CRAFTS`) y un único modelo de conducción, puntería y disparo. No crea cuerpos en Rapier: se mueve por cálculo directo y consulta el mundo con rayos y esferas a través de la interfaz `Field`, que implementa `Simulation`. Los proyectiles también son datos y cada paso traza un rayo entre su posición anterior y la siguiente, de modo que no atraviesan piezas finas.
+
+`Simulation.select(tool)` deja activos solo los colisionadores de la máquina en uso. Las explosiones pasan por el mismo `Structure.impact` que la bola y el cazo, con el radio escalado por la onda de cada escenario. Cuando hay más de `maxAwake` escombros en movimiento, las piezas pequeñas derribadas con explosivos se convierten en polvo. La grúa y la excavadora no tienen ese límite.
+
+`src/view/arsenal.ts` dibuja los modelos (se construyen al elegirlos por primera vez) y `src/view/chase.ts` es su cámara. `Building.sync` reescribe solo las piezas que se mueven o acaban de cambiar.

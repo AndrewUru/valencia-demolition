@@ -108,23 +108,25 @@ OSM confirma además las esquinas de los puntales del Hemisfèric: a unos 36 m d
 
 ### Medidas y decisiones del modelo
 
-`src/mission/museu.ts`, en metros. Las mediciones PNOA siguientes proceden de la recopilación anterior: no se han vuelto a medir ni se ha determinado su incertidumbre. No confundir la caja OSM de 203 × 85 m con el contorno completo de las cubiertas y contrafuertes. Los puntos elevados en una ortofoto pueden estar desplazados por perspectiva.
+- [Wikimedia Commons, Museo de las Ciencias Príncipe Felipe](https://commons.wikimedia.org/wiki/Category:Museo_de_las_Ciencias_Pr%C3%ADncipe_Felipe): fotografías de fachadas y testeros, usadas solo como referencia visual.
+
+`src/mission/museu.ts`, en metros. Las alturas y fondos se han escalado sobre los dibujos de Via Arquitectura haciendo coincidir la cumbre con 55 m. Son imágenes pequeñas y sin cotas: el error estimado es de alrededor de un metro, y **no certifican el perfil**. En la ortofoto, los puntos altos aparecen desplazados hacia el sur; por eso la cubierta del modelo queda más al norte que en la imagen.
 
 | Elemento | Valor del modelo | Origen / precisión |
 | --- | --- | --- |
-| Altura máxima de la cubierta | 55 m | Publicada por CAC; discrepancia de 1 m con Via Arquitectura |
-| Cubierta principal | X 105…319; Z −58…−10 | Medida sobre PNOA en la recopilación anterior. 214 × 48 m; solo la cubierta opaca |
-| Banda de fachada norte | Z −96…−62 | Medida sobre PNOA; se aproxima el plegado dentro de esa banda |
-| Arquería sur / terraza sur | Z −10…0 / 0…8 | Medida sobre PNOA; la terraza se dibuja a ras de suelo |
-| Ritmo longitudinal | 21 módulos de 214/21 ≈ 10,19 m | Ajuste estimado a un paso observado de unos 10 m; el número no está verificado en plano acotado |
-| Árboles interiores | Cinco | Número publicado; posiciones X 125…299, troncos hasta 29 m y ramas hasta 47 m estimados |
-| Borde sur de cubierta | 16…24 m de altura | Estimado según alzado y fotografías; crestas repetidas y arcos curvos simplificados |
-| Perfil transversal de cubierta | Crece hacia el norte hasta 47…55 m; curva de exponente 1,55 | Aproximación visual, no radio o ecuación de proyecto |
-| Perfil de vidrio, pares (Z, altura) | (−96, 1), (−80, 31), (−69, 44), (−62, 40) m | Estimación visual según sección; se divide en paño inferior y superior |
-| Plataformas interiores | Niveles 8 y 16 m, cinco tramos por nivel | Simplificación de juego; no reproduce la distribución interior real |
-| Contrafuertes de testero | Cuatro por extremo; pies a 11 m del extremo de cubierta | Cantidad, posición y secciones estimadas; cada uno dividido en dos tramos |
-| Espesores de cubierta / vidrio / plataformas | 0,42 / 0,18 / 0,65 m | Valores de juego, no cotas constructivas |
-| Marco local de trabajo | Origen (332, −44), giro 0 | Decisión de implementación: la grúa recorre el edificio del este al oeste |
+| Altura máxima | 55 m, en los picos del borde norte | Publicada por CAC; Via Arquitectura da 54 m |
+| Longitud de cubierta | X 103,5…316,5 (213 m) | Medida sobre PNOA y OSM |
+| Perfil de cubierta | De 33 m (Z −25) a 55 m (Z −76) | Escalado de la sección y del alzado oeste |
+| Ritmo longitudinal | 21 módulos de 10,14 m | Contados y medidos en la ortofoto |
+| Cortina de vidrio norte | De Z −96 y 8,4 m a Z −80 y 44 m, con remate curvo | Escalada de la sección; plegado aproximado |
+| Terraza norte | X 88…331; Z −113,5…−78; a 8,4 m | Planta de la ortofoto; altura de la sección |
+| Marquesina sur | A 17,2 m, hasta Z 3 | Altura de la sección; planta corregida por la inclinación |
+| Escaleras sur | X 110…120 y 301…311, hasta Z 42 | Medidas sobre PNOA |
+| Púas del alero sur | Punta a 37 m, Z −15,6 | Escaladas de la sección |
+| Testeros | Cinco parejas de puntales con pies a 5…13,5 m del borde | Nudos del alzado oeste; pies medidos en la ortofoto. El testero este se modela como simétrico |
+| Árboles interiores | Cinco | Número publicado; posición y ramas estimadas |
+| Plataformas interiores | A 7,4 y 16,8 m | Alturas de la sección; reparto simplificado |
+| Grosores y apoyos | Varios | Estimados para el juego |
 
 Los 220 × 80 m publicados no se han impuesto a una envolvente diferente: el modelo abarca unos 238 m incluyendo los contrafuertes y unos 97 m incluyendo el vidrio y la arquería. La delimitación que explica esas diferencias queda pendiente. Tampoco se verificaron los espesores, la modulación exacta de carpinterías, las aberturas de los testeros ni las conexiones entre vidrio y cubierta. Se han simplificado los arcos, forjados y detalles de fachada para limitar el modelo a 188 piezas. El grafo de apoyos es una regla de demolición del juego, no un análisis estructural del edificio real.
 

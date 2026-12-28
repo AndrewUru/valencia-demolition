@@ -54,3 +54,10 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 - Un solo dibujo para todo el suelo, otro para el agua y árboles agrupados en celdas de 130 m, con formas sencillas a partir de 190 m.
 - Los volúmenes se dibujan antes que el suelo y el cielo, para no sombrear lo que queda oculto. El grano de suelo y hojas sale de una textura generada de 256 px.
 - Vista inicial de l'Àgora, versiones compiladas alternadas en el mismo equipo, con otros programas abiertos: 44-49 FPS antes y 33-45 después; en otra tanda, 36-38 y 25-38. Hemisfèric: 49-51 y 45-47. Montolivet, rodeado de arbolado: 60 y 42-44. Las lecturas oscilan con la carga del equipo.
+
+## Museu detallado y arsenal · revisión del 27 de diciembre de 2026
+
+- Museu: 374 piezas, con un límite de 380 comprobado por prueba, y como máximo 75 grupos de instancias. La grúa guiada llega al 100 % en unos 817 s de juego; con la onda de 8 m de los demás objetivos eran 957, por eso usa 12.
+- Chrome sin pantalla en el equipo del usuario, servidor de desarrollo, vista inicial del Museu: 47-54 FPS con la grúa; 38-42 con el tanque o el platillo. Durante explosiones se han visto lecturas de 12 a 23. Son muestras cortas y muy sensibles a otros programas que usen la gráfica.
+- Con las máquinas de combate las sombras se renuevan uno de cada cinco fotogramas. `Building.sync` solo reescribe las piezas que cambian.
+- `npm test`: 94/94. El HTML autónomo ocupa 5 711 779 bytes.

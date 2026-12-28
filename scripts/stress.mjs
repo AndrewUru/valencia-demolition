@@ -18,14 +18,16 @@ for (let round = 1; round <= cycles; round++) {
     assert.equal(sim.world.colliders.len(), sim.structure.parts.length + 11)
     assert.equal(sim.world.impulseJoints.len(), 1)
     const craft = round % 3 === 0 && CRAFT_IDS[(round / 3) % CRAFT_IDS.length]
-    if (craft) sim.select(craft)
-    else if (round % 2) {
+    if (craft) {
+      sim.select(craft)
+      sim.arsenal.aim = { ...sim.structure.parts[sim.nearestTarget()].pos }
+    } else if (round % 2) {
       sim.selectExcavator(true)
       sim.excavator.scoop()
     } else sim.crane.swing()
     // The full crane playthroughs live in tests. Here force a support impact on
     // large sites so every lifecycle also exercises detached hulls and cleanup.
-    if (site !== VARA) {
+    if (site !== VARA || craft) {
       const foot = sim.structure.parts.find((p) => !p.needed)
       sim.structure.impact(foot.id, foot.pos, 3)
     }
