@@ -69,3 +69,10 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 - Crear los diez mundos físicos cuesta unos 2,4 s y preparar la cuadrícula de la ciudad, 0,3 s, medidos en Node.
 - Chrome sin pantalla, con otra partida abierta en el mismo equipo: 13-20 FPS en el Museu con la versión anterior y 16 con esta, en tandas alternas. Las lecturas absolutas de ese momento no son representativas. Con la gráfica más libre se leyeron entre 42 y 49 FPS en Ajuntament, Serrans y Mestalla.
 - El HTML autónomo ocupa 6 807 225 bytes; la cartografía aporta 1,1 MB.
+
+## Tráfico en Serrans · 29 de diciembre de 2026
+
+- Chrome sin ventana, 1366 × 768, turismo en marcha por el Carrer del Guadalaviar: 60 FPS, el tope de la pantalla, con 0, 8 y 40 coches. Son lecturas de pocos segundos en un solo punto; con otros programas usando la gráfica se leyeron valores menores. Falta medir una partida real.
+- Cálculo del tráfico en Node: unos 0,03 ms por paso con 8 coches y 0,2-0,3 ms con 40, de los 16,7 ms disponibles a 60 FPS.
+- Crear la red de carriles cuesta unos 0,3 s al empezar.
+- Seis simulaciones de 400 s con 40 coches, en cuatro puntos de la zona: ningún contacto entre coches.

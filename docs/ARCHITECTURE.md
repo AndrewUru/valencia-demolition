@@ -69,3 +69,11 @@ El Museu, el Palau y l'Àgora usan variantes ficticias de `HEAVY` con pluma más
 `Simulation.select(tool)` deja activos solo los colisionadores de la máquina en uso. Las explosiones pasan por el mismo `Structure.impact` que la bola y el cazo, con el radio escalado por la onda de cada monumento. Cuando hay más de `maxAwake` escombros en movimiento, las piezas pequeñas derribadas con explosivos se convierten en polvo. La grúa y la excavadora no tienen ese límite.
 
 `src/view/crafts.ts` define los modelos con las herramientas de `src/view/kit.ts`, que funden las piezas por material y animan las orugas según el recorrido de cada lado. Son diseños propios con proporciones genéricas. `src/view/arsenal.ts` los dibuja una vez tras la pantalla de carga, para que elegir una máquina no detenga el juego, y `src/view/chase.ts` es su cámara. `Building.sync` reescribe solo las piezas que se mueven o acaban de cambiar.
+
+## Tráfico
+
+- `scripts/import-roads.ts` divide las calles en tramos entre cruces, aplica sentidos y giros prohibidos y conserva solo el mayor conjunto en el que desde cualquier tramo se llega a todos los demás.
+- `src/traffic/network.ts` crea los carriles, los recortes en los cruces, las trayectorias de giro y sus conflictos (por geometría), y calcula rutas.
+- `src/traffic/traffic.ts` mueve los coches a 60 pasos por segundo, sin cuerpos de Rapier. Cada uno guarda la distancia, reserva su paso por el cruce y rodea lo que bloquea su carril si hay otro libre. Tras un golpe pasa a deslizarse como un obstáculo. Aparecen y se retiran fuera de la vista.
+- `World.flow()` presenta al tráfico la máquina del jugador y aplica el choque. El turismo es una máquina más de `arsenal.ts`, con modo `road` y sin armas.
+- `src/view/cars.ts` dibuja todos los coches con 11 mallas instanciadas como máximo, las flechas de la ruta y la vista de depuración (F4).

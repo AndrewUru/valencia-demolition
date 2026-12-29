@@ -398,3 +398,9 @@
 @media (max-width: 555px) {
   #hangar { top: 150px; }
 }
+/* Behind the wheel there is nothing to demolish. */
+#hud.driving #special { height: 46px; padding: 0 18px; }
+#hud.driving #special:after,
+#hud.driving .boost { display: none; }
+#hud.driving #progress,
+#hud.driving #reset { visibility: hidden; }

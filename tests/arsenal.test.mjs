@@ -37,7 +37,7 @@ test('selecting a machine leaves only its own colliders, and coming back restore
   } finally { sim.dispose() }
 })
 
-for (const id of CRAFT_IDS)
+for (const id of CRAFT_IDS.filter((id) => CRAFTS[id].weapons.length))
   test(`${id}: both weapons bring pieces down on a large site`, () => {
     for (const slot of [0, 1]) {
       const sim = new Simulation(hemisfericSite)

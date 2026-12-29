@@ -6,9 +6,15 @@
 | 2 | Ciutat de les Arts: seis monumentos, jardines, agua y arbolado | Hecho |
 | 3 | Arsenal: tanque, torreta y helicóptero | Hecho |
 | 4 | Ciudad abierta: calles reales, edificios sólidos, mapa y cuatro monumentos más | Hecho; pendiente de prueba larga por el jugador |
-| 5 | Más monumentos: Torres de Quart, Plaça de Bous, Mercat Central, Estació del Nord, Micalet, Umbracle y Oceanogràfic | Propuesto |
-| 6 | Modo multijugador tipo arena | Propuesto, sin confirmar |
-| 7 | Iluminación avanzada, repeticiones y partidas guardadas | Propuesto |
+| 5 | Prototipo de tráfico en Serrans: red de carriles, 8 coches, turismo conducible y ruta hasta el cauce | Hecho; pendiente de prueba del jugador |
+| 6 | Tráfico en el resto de la ciudad y conducción de Serrans a la Ciutat de les Arts | Siguiente |
+| 7 | Policía y tres niveles de búsqueda | Propuesto |
+| 8 | Primera misión completa, con inicio, objetivo, éxito, fallo y reinicio | Propuesto |
+| 9 | Peatones y vida urbana | Propuesto |
+| 10 | Progresión, garajes y guardado | Propuesto |
+| 11 | Más monumentos: Torres de Quart, Plaça de Bous, Mercat Central, Estació del Nord, Micalet, Umbracle y Oceanogràfic | Propuesto |
+| 12 | Modo multijugador tipo arena | Propuesto, sin confirmar |
+| 13 | Iluminación avanzada, repeticiones y partidas guardadas | Propuesto |
 
 ## Límites conocidos
 
@@ -16,3 +22,5 @@
 - El terreno es plano; el cauce del Túria y los puentes corrientes no tienen desnivel.
 - No se ha probado en un dispositivo táctil real.
 - El rendimiento solo se ha medido en un equipo, con otros programas abiertos.
+- El tráfico solo existe alrededor de Serrans; faltan los nudos de Pla del Real y Maximilià Thous.
+- Los escombros no cortan el paso a los coches del tráfico, y los accidentes no dejan daños visibles en la carrocería.

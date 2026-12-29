@@ -11,7 +11,7 @@ test('default, unknown and retired URLs show the start screen; explicit ones cho
 })
 
 test('the start screen offers every landmark and hides the game until one is chosen', () => {
-  const nodes = Object.fromEntries(['scenarios', 'loading', 'view', 'places'].map((id) => [id, { hidden: true, innerHTML: '' }]))
+  const nodes = Object.fromEntries(['scenarios', 'loading', 'view', 'places', 'driveIcon'].map((id) => [id, { hidden: true, innerHTML: '' }]))
   globalThis.document = { getElementById: (id) => nodes[id] }
   assert.equal(enter(''), undefined)
   assert.equal(nodes.scenarios.hidden, false)
@@ -26,4 +26,5 @@ test('nothing of the first scenario is left in the page', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
   assert.doesNotMatch(page, /Vara de Quart|mission=vara/i)
   assert.match(page, /OpenStreetMap contributors/)
+  assert.match(page, /mission=serrans&amp;vehicle=car/)
 })

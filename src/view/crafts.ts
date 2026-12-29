@@ -2,6 +2,8 @@ import * as T from 'three'
 import { CRAFTS, type Arsenal, type CraftId } from '../physics/arsenal.ts'
 import type { V3 } from './batch.ts'
 import { both, camouflage, decal, foil, Kit, lamp, loft, matt, metal, mirrored, pane, prism, runningGear, section, stencil } from './kit.ts'
+import { axleOf, bodywork, tyre, WHEEL } from './cars.ts'
+import { SIZES } from '../traffic/traffic.ts'
 import { hazard } from './surfaces.ts'
 
 /** Original designs with generic proportions; they do not copy any real vehicle. */
@@ -413,4 +415,29 @@ function heli(): Model {
   } }
 }
 
-export const builders: Record<CraftId, () => Model> = { tank, turret: siege, heli }
+function car(): Model {
+  const root = new T.Group(), kit = new Kit(matt), axle = axleOf('saloon'), z = SIZES.saloon.width / 2 - 0.1
+  bodywork(kit, 'saloon', 0xf0a800)
+  kit.build(root, false)
+  const wheels = both.flatMap((x) => both.map((e) => {
+    const steer = group(root, x * axle, WHEEL, e * z), spin = group(steer), k = new Kit(matt)
+    tyre(k, 0, 0, 0, e)
+    for (let i = 0; i < 5; i++) { const a = (i * Math.PI * 2) / 5; k.chip(dark, Math.cos(a) * 0.13, Math.sin(a) * 0.13, e * 0.107, 0.1, 0.045, 0.012, matt, a) }
+    k.build(spin, false)
+    return { steer, spin, front: x < 0 }
+  }))
+  const lights = new Kit(lamp)
+  for (const e of both) lights.chip(0xff2a18, SIZES.saloon.length / 2 + 0.01, 0.78, e * (z - 0.14), 0.05, 0.12, 0.26, lamp)
+  const brakes = group(root), turret = group(root)
+  lights.build(brakes, false)
+  let before = 0
+  return {
+    root, turret, gun: group(turret),
+    animate: (a, _, dt) => {
+      for (const w of wheels) { w.spin.rotation.z = a.leftTrack / WHEEL; if (w.front) w.steer.rotation.y = a.wheel }
+      if (dt > 0) { brakes.visible = Math.abs(a.speed) < 0.1 || Math.abs(a.speed) < Math.abs(before) - 3 * dt; before = a.speed }
+    },
+  }
+}
+
+export const builders: Record<CraftId, () => Model> = { tank, turret: siege, heli, car }

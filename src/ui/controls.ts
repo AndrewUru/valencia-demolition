@@ -35,6 +35,7 @@ export class Controls {
       special?: () => void
       objective?: () => void
       travel?: () => void
+      roads?: () => void
       camera: () => void
       silence: () => void
     },
@@ -116,7 +117,7 @@ export class Controls {
     window.addEventListener('keydown', (e) => {
       if (this.exploring || e.altKey || e.ctrlKey || e.metaKey) return
       if (e.defaultPrevented || (e.code === 'Space' && e.target instanceof HTMLButtonElement)) return
-      if (['Space', 'F3', 'F5', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code))
+      if (['Space', 'F3', 'F4', 'F5', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code))
         e.preventDefault()
       if (e.repeat) return
       if (e.code === 'KeyP' || e.code === 'Escape') {
@@ -168,6 +169,9 @@ export class Controls {
           break
         case 'F5':
           if (confirm('¿Reconstruir este monumento?')) actions.reset()
+          break
+        case 'F4':
+          actions.roads?.()
           break
         case 'F3':
           el('stats').hidden = !el('stats').hidden

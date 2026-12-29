@@ -1,6 +1,8 @@
 import type { Point } from '../config.ts'
 import { Simulation, type Outside, type ToolId } from '../physics/simulation.ts'
 import type { Town } from '../physics/town.ts'
+import { CAR_REACH } from '../physics/arsenal.ts'
+import type { Body, Traffic } from '../traffic/traffic.ts'
 import { PLACEMENTS, type Placement } from './landmarks.ts'
 import { toComplex, toLocal } from './frame.ts'
 
@@ -20,6 +22,8 @@ export class World {
   private restless: number[]
   private boxes: Box[] = []
   readonly town: Town
+  /** Cars in the streets open to traffic, if there are any. */
+  traffic?: Traffic
   readonly places: readonly Placement[]
   constructor(town: Town, start = 0, places: readonly Placement[] = PLACEMENTS) {
     this.town = town
@@ -98,12 +102,30 @@ export class World {
       height: (x, z, from) => this.town.height(...toComplex(here, x, z), from),
       explode: (at, dir, weapon) => {
         const p = out(at), way = turn(dir, here.yaw)
+        if (p.y < 6) this.traffic?.blast(p.x, p.z, weapon.radius * 5, weapon.energy)
         others(p, weapon.radius * 12, (sim, j, local) => {
           sim.strike(local, turn(way, -this.places[j].yaw), weapon)
           this.restless[j] = SETTLE
         })
       },
     }
+  }
+  /** Machine at the controls as the traffic sees it. Nothing while it flies. */
+  get body(): Body | undefined {
+    const { sim } = this, a = sim.arsenal, { x, z, heading } = this.driver
+    if (a.craft && a.y > 4) return
+    const car = a.craft?.mode === 'road', dx = -Math.cos(heading), dz = Math.sin(heading)
+    const speed = a.craft ? a.speed : sim.excavator.active ? sim.excavator.speed : sim.crane.speed
+    const radius = a.craft?.radius ?? (sim.excavator.active ? 2.2 : 3 * sim.site.rig.chassis)
+    return { x, z, vx: dx * speed, vz: dz * speed, radius, heavy: !car, circles: car ? [[x + dx * CAR_REACH, z + dz * CAR_REACH], [x - dx * CAR_REACH, z - dz * CAR_REACH]] : [[x, z]] }
+  }
+  /** Advance the traffic around the machine, which gives way if it is a car and hits another. */
+  flow(seen?: (x: number, z: number) => boolean) {
+    const push = this.traffic?.step(this.body, this.driver, seen), a = this.sim.arsenal
+    if (!push || a.craft?.mode !== 'road') return
+    const { x, z } = this.driver, [u, v] = toLocal(this.place, x + push.dx, z + push.dz)
+    a.x = u; a.z = v
+    a.speed -= Math.sign(a.speed) * Math.min(Math.abs(a.speed), push.loss)
   }
   /** Hand the machine over when it turns to another landmark. Returns the previous one. */
   roam(): { from: number; move: (p: Point) => Point; turn: number } | undefined {

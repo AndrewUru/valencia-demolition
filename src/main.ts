@@ -9,22 +9,29 @@ import { AudioFX } from './audio.ts'
 import complexSource from './geo/arts.json?raw'
 import citySource from './geo/city.json?raw'
 import gardenSource from './geo/garden.json?raw'
+import roadSource from './geo/roads.json?raw'
 import { cityFrom, solids } from './geo/city.ts'
 import { complexFrom } from './geo/complex.ts'
 import { gardenFrom } from './geo/garden.ts'
-import { toComplex } from './mission/frame.ts'
+import type { XY } from './geo/projection.ts'
+import { roadsFrom } from './geo/roads.ts'
+import { toComplex, toLocal } from './mission/frame.ts'
 import { PLACEMENTS } from './mission/landmarks.ts'
+import { CAR_START, CARS, SPOTS } from './mission/spots.ts'
 import { World } from './mission/world.ts'
 import type { Simulation, ToolId } from './physics/simulation.ts'
 import { attached } from './physics/structure.ts'
 import { Town } from './physics/town.ts'
+import { Network } from './traffic/network.ts'
+import { Traffic } from './traffic/traffic.ts'
 import { Controls, el } from './ui/controls.ts'
-import { changeCraft, changeTool, craftInstruments, craneInstruments, hangar, instruments, TOOLS } from './ui/fleet.ts'
+import { changeCraft, changeTool, carInstruments, craftInstruments, craneInstruments, hangar, instruments, TOOLS } from './ui/fleet.ts'
 import { CityMap } from './ui/map.ts'
 import { enter } from './ui/start.ts'
 import { ArsenalView } from './view/arsenal.ts'
 import { Beacon } from './view/beacon.ts'
 import { Building } from './view/building.ts'
+import { CarsView, Guide, RoadsDebug } from './view/cars.ts'
 import { CityView } from './view/city.ts'
 import { complexScene } from './view/complex.ts'
 import { Effects } from './view/effects.ts'
@@ -56,6 +63,13 @@ async function start() {
   await R.init()
   const world = new World(new Town({ bounds: city.bounds, blocks: [...city.blocks, ...solids(complex)] }), first)
 
+  const asked = new URLSearchParams(location.search), net = new Network(roadsFrom(roadSource))
+  const wanted = Number(asked.get('traffic') ?? CARS)
+  const traffic = (world.traffic = new Traffic(net, Math.min(60, Math.max(0, Number.isFinite(wanted) ? wanted : CARS)), (x, z, r) => world.town.push(x, z, r)))
+  // Some mapped trees stand where the estimated lanes run.
+  const lanes = net.lanes.map(({ path }) => ({ path, x0: Math.min(...path.points.map((p) => p[0])) - 2, x1: Math.max(...path.points.map((p) => p[0])) + 2, z0: Math.min(...path.points.map((p) => p[1])) - 2, z1: Math.max(...path.points.map((p) => p[1])) + 2 }))
+  city.trees = city.trees.filter(([x, z]) => !lanes.some((l) => x > l.x0 && x < l.x1 && z > l.z0 && z < l.z1 && l.path.near(x, z).d < 1.6))
+
   const scene = new T.Scene()
   const sky = daylight(scene)
   const scenery = complexScene(complex, garden)
@@ -82,11 +96,13 @@ async function start() {
   const marks = new TrackMarks(scene)
   const effects = new Effects(scene, 2.6)
   const beacon = new Beacon(scene)
+  const cars = new CarsView(), arrows = new Guide(), debug = new RoadsDebug(net)
+  scene.add(cars.group, arrows.mesh, debug.group)
   const audio = new AudioFX()
   const track = document.querySelector<HTMLElement>('.track')!
   const hit = el('hit'), aim = el('aim'), stats = el('stats'), guide = el('guide')
   let lastProgress = '', time = 0, count = 0, fps = 0, last = 0, lag = 0, checking = false, atSwing = 0, moving = true, shade = 0
-  /** Landmark chosen as destination, or none. */
+  /** Landmark or spot chosen as destination, or none. */
   let goal = -1
 
   /** Walls between the machine and the camera, in the coordinates of the stage. */
@@ -128,7 +144,7 @@ async function start() {
   function clear(settled = false) {
     const { x, z } = world.driver, a = sim.arsenal
     if (a.craft && a.y > 9) return
-    const reach = a.craft ? a.craft.radius * 1.15 : sim.excavator.active ? 2.4 : 3.6 * sim.site.rig.chassis
+    const reach = a.craft?.mode === 'road' ? 1.3 : a.craft ? a.craft.radius * 1.15 : sim.excavator.active ? 2.4 : 3.6 * sim.site.rig.chassis
     const key = [x.toFixed(1), z.toFixed(1), sim.tool].join()
     if (key === cleared) return
     cleared = key
@@ -183,8 +199,19 @@ async function start() {
     settle()
     controls.notify(`${world.place.name} · reconstruido`, 1050)
   }
+  const goals = [...PLACEMENTS.map((p) => p.name), ...SPOTS.map((s) => s.name)]
+  const away = (i: number, x: number, z: number) => (i < PLACEMENTS.length ? world.distance(i, x, z) : Math.hypot(middles[i][0] - x, middles[i][1] - z))
+  /** Leave the machine on the nearest lane, facing the right way. */
+  function park(x: number, z: number) {
+    const { link, s } = net.nearest(x, z), lane = net.of[link].at(-1)!, p = lane.path.at(Math.min(s, lane.path.length))
+    const [u, v] = toLocal(world.place, p.x, p.z)
+    world.sim.place(u, v, Math.atan2(p.dz, -p.dx) - world.place.yaw)
+  }
+  const serrans = PLACEMENTS.findIndex((p) => p.id === 'serrans')
   function travel(index: number) {
-    world.travel(index)
+    world.travel(index < PLACEMENTS.length ? index : serrans)
+    if (index >= PLACEMENTS.length) park(...middles[index])
+    else if (index === serrans && world.sim.arsenal.craft?.mode === 'road') park(...toComplex(world.place, world.sim.arsenal.x, world.sim.arsenal.z))
     effects.clear()
     audio.motor(-1, 0)
     orbit.look(world.place.site.view)
@@ -192,22 +219,38 @@ async function start() {
     settle()
     const { x, z } = world.driver
     streets.update(x, z, true)
+    traffic.clear()
+    traffic.fill(x, z)
     if (goal === index) destine(-1)
-    controls.notify(world.place.name, 1500)
+    controls.notify(goals[index], 1500)
   }
   function destine(index: number) {
     goal = index
-    el('objectiveName').textContent = goal < 0 ? 'Elegir destino' : PLACEMENTS[goal].name
+    el('objectiveName').textContent = goal < 0 ? 'Elegir destino' : goals[goal]
     el('travel').hidden = goal < 0
     beacon.show(goal < 0 ? undefined : middles[goal])
+    find(true)
     showGoal()
   }
-  const middles = PLACEMENTS.map((p, i) => {
+  /** Way along the streets to the destination, if both ends are near the network. */
+  let course: { points: XY[]; length: number } | undefined, checked = 0
+  function find(now = false) {
+    const { x, z, heading } = world.driver, road = sim.arsenal.craft?.mode !== 'hover'
+    const near = goal < 0 || !road ? undefined : net.nearest(x, z, sim.arsenal.craft?.mode === 'road' ? heading : undefined), to = near && near.d < 60 ? net.nearest(...middles[goal]) : undefined
+    const next = near && to && to.d < 90 ? net.route(near, to) : undefined
+    if (now || !!next !== !!course || next) {
+      course = next
+      map.way = course?.points
+      arrows.show(course?.points)
+    }
+  }
+  const middles: XY[] = PLACEMENTS.map((p, i) => {
     const parts = world.sims[i].structure.parts, mean = (f: (q: Point) => number) => parts.reduce((n, q) => n + f(q.pos), 0) / parts.length
     return toComplex(p, mean((q) => q.x), mean((q) => q.z))
   })
+  middles.push(...SPOTS.map((s) => s.at))
   function showGoal() {
-    const { x, z } = world.driver, text = goal < 0 ? 'Pulsa N o abre el mapa (M)' : distance(world.distance(goal, x, z))
+    const { x, z } = world.driver, text = goal < 0 ? 'Pulsa N o abre el mapa (M)' : distance(course?.length ?? away(goal, x, z))
     if (el('goalDistance').textContent !== text) el('goalDistance').textContent = text
   }
   const distance = (m: number) => (m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km')
@@ -217,7 +260,7 @@ async function start() {
     showHangar(false)
     if (tool === sim.tool) return
     world.swap(tool)
-    const digging = tool === 'excavator', craft = sim.arsenal.craft
+    const digging = tool === 'excavator', craft = sim.arsenal.craft, car = craft?.mode === 'road'
     orbit.select(digging, craft && sim.arsenal)
     machine.show(tool === 'crane')
     digger.sync(sim.excavator, !digging)
@@ -228,7 +271,8 @@ async function start() {
     }
     settle()
     if (tool === 'crane') audio.motor(-1, 0)
-    controls.notify(craft ? `${craft.name} · apunta con el ratón y dispara con Espacio` : digging ? 'Excavadora · Espacio para excavar' : 'Grúa · W/S y A/D para conducir', 2100)
+    find(true)
+    controls.notify(car ? 'Turismo · W/S y A/D para conducir, Espacio para el freno de mano' : craft ? `${craft.name} · apunta con el ratón y dispara con Espacio` : digging ? 'Excavadora · Espacio para excavar' : 'Grúa · W/S y A/D para conducir', 2100)
   }
   const showHangar = hangar(changeMachine)
   const reticle = el('reticle'), ray = new T.Raycaster(), spot = new T.Vector2(), seen = new T.Vector3()
@@ -260,7 +304,7 @@ async function start() {
       checking = false
       return
     }
-    if (sim.structure.progress === 100) return
+    if (sim.arsenal.craft?.mode === 'road' || sim.structure.progress === 100) return
     if (world.distance(world.current, x, z) > (sim.arsenal.active ? 400 : SITE)) {
       controls.notify('Acércate a un monumento para apuntar · M abre el mapa', 2300)
       return
@@ -277,10 +321,10 @@ async function start() {
     map: () => map.open(goal),
     vehicle: () => showHangar(undefined, sim.tool),
     pick: (i) => { if (TOOLS[i]) changeMachine(TOOLS[i]) },
-    special: () => { if (sim.arsenal.active) sim.arsenal.trigger(1) },
+    special: () => { if (sim.arsenal.craft?.mode === 'road') audio.horn(); else if (sim.arsenal.active) sim.arsenal.trigger(1) },
+    roads: () => controls.notify(debug.toggle() ? 'Red de tráfico: carriles por categoría, giros en violeta, rutas en verde' : 'Red de tráfico oculta', 2600),
     objective: () => {
-      const order = PLACEMENTS.map((_, i) => i).sort((a, b) => a - b), next = (goal < 0 ? world.current : goal) + 1
-      destine(order[next % order.length])
+      destine(((goal < 0 ? world.current : goal) + 1) % goals.length)
     },
     travel: () => { if (goal >= 0) travel(goal) },
     silence: () => audio.motor(-1, 0),
@@ -304,7 +348,7 @@ async function start() {
     last = performance.now()
     moving = true
   }
-  const map = new CityMap(city, complex, garden, world, {
+  const map = new CityMap(city, complex, garden, world, SPOTS, {
     close: back,
     choose: (i) => { back(); destine(i) },
     travel: (i) => { back(); travel(i) },
@@ -319,10 +363,20 @@ async function start() {
   changeTool(false, false)
   resize()
   settle()
-  destine(-1)
+  if (asked.get('vehicle') === 'car') {
+    changeMachine('car')
+    if (first === serrans) {
+      park(...CAR_START)
+      settle()
+      destine(PLACEMENTS.length)
+      controls.notify('Sigue las flechas azules hasta el cauce del Túria', 5000)
+    } else destine(-1)
+  } else destine(-1)
   {
     const { x, z } = world.driver
     streets.update(x, z, true)
+    traffic.fill(x, z)
+    cars.sync(traffic)
     orbit.update(0, 0, sim.excavator, sim.standingEdge, sim.crane, false)
     shoot()
     arsenal.prepare(sim.arsenal, scene, renderer, lens)
@@ -351,8 +405,9 @@ async function start() {
     }
     const c = sim.crane, e = sim.excavator, a = sim.arsenal
     const timer = a.craft ? a.timers[0] : e.active ? e.timer : c.timer
-    const duration = a.craft ? a.craft.weapons[0].cooldown : e.active ? DIGGER.stroke : sim.site.rig.cooldown
-    if (a.craft) craftInstruments(a)
+    const duration = a.craft ? a.craft.weapons[0]?.cooldown ?? 1 : e.active ? DIGGER.stroke : sim.site.rig.cooldown
+    if (a.craft?.mode === 'road') carInstruments(a, street?.speed, goal < 0 ? undefined : course?.length ?? away(goal, world.driver.x, world.driver.z))
+    else if (a.craft) craftInstruments(a)
     else if (e.active) instruments(e)
     else craneInstruments(c)
     if (checking && timer < 0.12) {
@@ -397,6 +452,32 @@ async function start() {
       audio.impact(burst)
     }
   }
+  /** Whether a car at this point would be on screen, so none appears or vanishes there. */
+  const point = new T.Vector3(), sightline = new T.Vector3()
+  function visible(x: number, z: number) {
+    const d = Math.hypot(x - lens.position.x, z - lens.position.z)
+    if (d > 330) return false
+    point.set(x, 1, z).project(lens)
+    if (point.z > 1 || Math.abs(point.x) > 1.15 || Math.abs(point.y) > 1.3) return false
+    from.set(x, 1.4, z)
+    sightline.copy(lens.position).sub(from)
+    const l = sightline.length()
+    return world.town.ray(from, sightline.divideScalar(l), l) === undefined
+  }
+  /** Noise and sparks of the streets, fainter the farther they are. */
+  function listen() {
+    for (const e of traffic.events.splice(0)) {
+      const level = 1 / (1 + Math.hypot(e.x - world.driver.x, e.z - world.driver.z) / 14)
+      if (e.kind === 'horn') audio.horn(level * 0.7)
+      else crash(e.x, e.z, e.power, level)
+    }
+  }
+  function crash(x: number, z: number, power: number, level = 1) {
+    effects.emit({ at: { x, y: 0.7, z }, material: 'glass', power: Math.min(0.4, 0.12 + power * 0.3), hit: false })
+    audio.crash(Math.min(1, power + 0.15) * level)
+  }
+  /** Street under the wheels. */
+  let street: { name: string; speed: number } | undefined
   const eye = { x: 0, z: 0 }
   let blink = 0
   function frame(now: number) {
@@ -406,7 +487,7 @@ async function start() {
     if (document.hidden || controls.paused || controls.exploring) return
     const dt = Math.min(0.09, real)
     const drive = controls.drive(), digDrive = sim.excavator.active ? controls.digDrive() : undefined, pilot = sim.arsenal.active ? controls.pilot() : undefined
-    if (pilot) sight()
+    if (pilot && sim.arsenal.craft!.weapons.length) sight()
     lag = Math.min(lag + dt * (controls.slow ? g.slow : 1), g.maxSteps * g.step)
     let steps = 0
     const ruins = new Set<number>()
@@ -418,6 +499,9 @@ async function start() {
       const d = world.driver, a = sim.arsenal
       const print = (m: { leftTrack: number; rightTrack: number }, scale?: number) =>
         marks.step({ x: d.x, z: d.z, heading: d.heading, leftTrack: m.leftTrack, rightTrack: m.rightTrack }, scale)
+      world.flow(visible)
+      listen()
+      if (a.bump) crash(d.x - Math.cos(d.heading) * 2, d.z + Math.sin(d.heading) * 2, a.bump / 16)
       if (pilot) { if (a.craft!.mode === 'ground') print(a, 0.9) }
       else if (e.active) print(e)
       else print(sim.crane, sim.site.rig.chassis)
@@ -449,7 +533,10 @@ async function start() {
       if (pilot) {
         arsenal.sync(a, steps * g.step, orbit.inside)
         const load = Math.min(1, Math.abs(a.speed) / a.craft!.speed + Math.abs(a.angular) * 0.4)
-        audio.motor(a.craft!.mode === 'ground' ? load : 0.55 + load * 0.45, a.craft!.mode === 'ground' ? 0 : 0.35)
+        // The gears of the car keep the revs within bounds.
+        const gear = Math.abs(a.speed) / 7.5, revs = gear < 4 ? 0.15 + 0.75 * (gear % 1) + 0.1 * Math.floor(gear) : 0.6 + load * 0.4
+        if (a.craft!.mode === 'road') audio.motor(Math.min(1.1, revs), 0)
+        else audio.motor(a.craft!.mode === 'ground' ? load : 0.55 + load * 0.45, a.craft!.mode === 'ground' ? 0 : 0.35)
       } else if (e.active) {
         digger.sync(e, orbit.inside)
         audio.motor(Math.min(1, Math.abs(e.speed) / DIGGER.maxForward + Math.abs(e.angular) * 0.59 + e.hydraulic * 0.42), e.hydraulic)
@@ -468,7 +555,9 @@ async function start() {
       moving = false
     }
     if (drive.lift || drive.turn || drive.throttle || drive.steer) guide.hidden = true
-    aim.textContent = pilot
+    aim.textContent = a.craft?.mode === 'road'
+      ? a.blocked ? 'Paso bloqueado' : street?.name ?? ''
+      : pilot
       ? a.blocked ? 'Paso bloqueado'
         : !a.reachable && !orbit.inside ? 'Fuera del arco de tiro · gira o aléjate' : ''
       : e.active
@@ -489,11 +578,20 @@ async function start() {
     orbit.update(dt, effects.shake, e, sim.standingEdge, c, !near)
     shoot()
     beacon.update(now, lens.position)
+    cars.sync(traffic)
+    arrows.update(now)
+    debug.sync(traffic)
+    if (now - checked > 700) {
+      checked = now
+      const here = net.nearest(x, z, a.craft?.mode === 'road' ? heading : undefined)
+      street = here.d < 9 ? net.links[here.link] : undefined
+      if (goal >= 0) find()
+    }
     renderer.render(scene, lens)
     map.mini(now, goal, goal < 0 ? undefined : middles[goal])
     showGoal()
-    if (goal >= 0 && world.distance(goal, x, z) < 45) {
-      controls.notify(`Has llegado: ${PLACEMENTS[goal].name}`, 2600)
+    if (goal >= 0 && away(goal, x, z) < (goal < PLACEMENTS.length ? 45 : 16)) {
+      controls.notify(`Has llegado: ${goals[goal]}`, 2600)
       destine(-1)
     }
     readout(real, near)

@@ -12,7 +12,8 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/*.test.mjs",
     "test:memory": "node --expose-gc scripts/stress.mjs",
-    "import:city": "node scripts/import-city.ts"
+    "import:city": "node scripts/import-city.ts",
+    "import:roads": "node scripts/import-roads.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

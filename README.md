@@ -17,6 +17,21 @@ La pantalla de inicio permite elegir por dónde empezar. Enlace directo: `?missi
 
 El destino se señala con una columna de luz, una línea en el minimapa y la distancia. El progreso se cuenta por monumento y para toda la ciudad. **R** reconstruye el monumento más cercano; el menú de pausa, la ciudad entera. No hay guardado entre recargas.
 
+## Conducir entre el tráfico (prototipo)
+
+En la pantalla de inicio, «Conducir entre el tráfico» te deja al volante en la plaça de Santa Mònica con una ruta de 1,6 km hasta el cauce del Túria, junto a las Torres de Serrans. El turismo también se elige en el juego con V o 6.
+
+| Control | Acción |
+| --- | --- |
+| W / S | Acelerar / frenar y marcha atrás |
+| A / D | Dirección |
+| Espacio | Freno de mano |
+| F | Claxon |
+| C | Interior / exterior |
+| F4 | Ver carriles, giros y rutas de los coches |
+
+Hay 8 coches alrededor del jugador, solo en la zona de Serrans. Para probar otra cantidad, hasta 60: `?mission=serrans&vehicle=car&traffic=40`.
+
 ## Probar la excavadora
 
 Pulsa **2**, o **V** y **Excavadora**. La máquina empieza orientada hacia la fachada. Pulsa **Espacio** para hacer un ciclo completo. El cazo se extiende, baja, arrastra y se recoge. Si ya hay un hueco delante, gira con **Q / E** o avanza con **W**. Usa **C** para ver el cazo desde la cabina. Puedes volver a la grúa con **1** y completar el derribo sin perder las piezas que ya cayeron.
@@ -100,6 +115,7 @@ Abre la URL que imprime Vite. Con las dependencias instaladas basta con el segun
 | `npm test` | Pruebas de física, monumentos, ciudad, trayectos, cámaras, maquinaria y controles |
 | `npm run test:memory` | Sesenta reconstrucciones de cada monumento, 600 mundos en total |
 | `npm run import:city` | Regenera `src/geo/city.json` desde OpenStreetMap |
+| `npm run import:roads` | Regenera la red de tráfico, `src/geo/roads.json`, desde OpenStreetMap |
 | `npm run build` | Valida TypeScript y genera la versión web y el HTML autónomo en `dist` |
 | `npm run preview` | Sirve la compilación local |
 

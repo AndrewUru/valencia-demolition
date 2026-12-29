@@ -3,6 +3,7 @@ import type { ComplexMap } from '../geo/complex.ts'
 import type { GardenMap } from '../geo/garden.ts'
 import type { XY } from '../geo/projection.ts'
 import { toComplex } from '../mission/frame.ts'
+import type { Spot } from '../mission/spots.ts'
 import type { World } from '../mission/world.ts'
 import { clamp } from '../config.ts'
 
@@ -30,7 +31,9 @@ export class CityMap {
   private world: World
   private spots: XY[]
   private actions: Actions
-  constructor(city: City, complex: ComplexMap, garden: GardenMap, world: World, actions: Actions) {
+  /** Way along the streets to the destination. */
+  way?: XY[]
+  constructor(city: City, complex: ComplexMap, garden: GardenMap, world: World, extra: Spot[], actions: Actions) {
     this.world = world
     this.actions = actions
     this.north = (complex.axis * Math.PI) / 180
@@ -40,7 +43,8 @@ export class CityMap {
       const parts = world.sims[i].structure.parts
       return toComplex(p, parts.reduce((n, q) => n + q.pos.x, 0) / parts.length, parts.reduce((n, q) => n + q.pos.z, 0) / parts.length)
     })
-    world.places.forEach((p, i) => {
+    this.spots.push(...extra.map((s) => s.at))
+    ;[...world.places, ...extra].forEach((p, i) => {
       const mark = document.createElement('button'), row = document.createElement('button')
       mark.className = 'map-mark'
       mark.innerHTML = `<i></i><span>${p.name}</span>`
@@ -140,6 +144,14 @@ export class CityMap {
       }
       g.restore()
     })
+    if (this.way) {
+      g.strokeStyle = '#2ea6ff'
+      g.lineWidth = Math.max(4, 3.5 / zoom)
+      g.lineJoin = g.lineCap = 'round'
+      g.beginPath()
+      this.way.forEach(([u, v], i) => (i ? g.lineTo(u, v) : g.moveTo(u, v)))
+      g.stroke()
+    }
     g.restore()
   }
   private arrow(g: CanvasRenderingContext2D, x: number, y: number, size: number, heading: number) {
@@ -175,7 +187,7 @@ export class CityMap {
       const [e, s] = this.forth(at[0] - x, at[1] - z), k = Math.min(1, (w / 2 - 11) / Math.max(1, Math.abs(e) * zoom), (h / 2 - 11) / Math.max(1, Math.abs(s) * zoom))
       const u = w / 2 + e * zoom * k, v = h / 2 + s * zoom * k
       g.strokeStyle = '#ffbd0bcc'; g.lineWidth = 2; g.setLineDash([5, 5])
-      g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(u, v); g.stroke()
+      if (!this.way) { g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(u, v); g.stroke() }
       g.setLineDash([])
       g.beginPath(); g.arc(u, v, 6.5, 0, 7); g.fillStyle = '#ffbd0b'; g.fill(); g.strokeStyle = '#14191b'; g.stroke()
     }
@@ -209,8 +221,9 @@ export class CityMap {
   private pick(i: number) {
     this.picked = i
     const { x, z } = this.world.driver
-    this.world.places.forEach((_, j) => {
-      const { progress } = this.world.sims[j].structure, d = this.world.distance(j, x, z)
+    this.spots.forEach((p, j) => {
+      const place = j < this.world.places.length, progress = place ? this.world.sims[j].structure.progress : 0
+      const d = place ? this.world.distance(j, x, z) : Math.hypot(p[0] - x, p[1] - z)
       this.rows[j].setAttribute('aria-pressed', String(i === j))
       this.rows[j].lastElementChild!.textContent = progress === 100 ? 'Demolido' : (j === this.goal ? 'Destino · ' : '') + (d < 950 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km') + (progress ? ` · ${progress} %` : '')
       this.marks[j].classList.toggle('active', i === j)

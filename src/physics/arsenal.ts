@@ -2,10 +2,10 @@ import { GAME, clamp, random, type Point } from '../config.ts'
 import type { Site } from '../mission/site.ts'
 
 /**
- * Fictional war machines. They are data plus one arcade model: no ammunition,
+ * Fictional war machines, and the car, which has no weapons. They are data plus one arcade model: no ammunition,
  * ballistics or armour of any real vehicle is reproduced.
  */
-export type CraftId = 'tank' | 'turret' | 'heli'
+export type CraftId = 'tank' | 'turret' | 'heli' | 'car'
 export type Weapon = {
   name: string
   kind: 'shell' | 'round' | 'rocket'
@@ -28,7 +28,8 @@ export type Craft = {
   id: CraftId
   name: string
   about: string
-  mode: 'ground' | 'hover'
+  /** On tracks, in the air or on wheels. */
+  mode: 'ground' | 'hover' | 'road'
   speed: number
   reverse: number
   accel: number
@@ -47,7 +48,7 @@ export type Craft = {
   aim: { yaw: number; up: number; down: number; rate: number }
   ram: number
   camera: { distance: number; height: number; eye: readonly [number, number] }
-  weapons: readonly [Weapon, Weapon]
+  weapons: readonly Weapon[]
 }
 const free = Math.PI * 2
 export const CRAFTS: Record<CraftId, Craft> = {
@@ -81,8 +82,18 @@ export const CRAFTS: Record<CraftId, Craft> = {
       { name: 'Misil guiado', kind: 'rocket', cooldown: 7, speed: 75, energy: 3.2, radius: 1.4, color: 0xff6a35, homing: true, muzzles: [2.75, -2.75] },
     ],
   },
+  car: {
+    id: 'car', name: 'Turismo', about: 'Rápido por las calles. No derriba nada.', mode: 'road',
+    speed: 38, reverse: 7, accel: 5.4, turn: 0.62, radius: 0.95, middle: 1, low: 0, high: 0, start: 0, climb: 0,
+    pivot: [0, 1], barrel: 0, aim: { yaw: 0, up: 0, down: 0, rate: 1 }, ram: 0,
+    camera: { distance: 8.6, height: 0.27, eye: [0.35, 1.32] },
+    weapons: [],
+  },
 }
 export const CRAFT_IDS = Object.keys(CRAFTS) as CraftId[]
+/** Distance between the axles of the car, and from its middle to the circles that stand for its body. */
+const WHEELBASE = 2.65
+export const CAR_REACH = 1.2
 
 export type Pilot = { boost?: boolean; throttle: number; steer: number; strafe: number; lift: number; fire: boolean; special: boolean }
 export const idle: Pilot = { throttle: 0, steer: 0, strafe: 0, lift: 0, fire: false, special: false }
@@ -130,6 +141,9 @@ export class Arsenal {
   timers = [0, 0]
   fired: Weapon[] = []
   count = 0
+  /** Angle of the front wheels, and speed lost in the last knock against something solid. */
+  wheel = 0
+  bump = 0
   leftTrack = 0
   rightTrack = 0
   private pending = [0, 0]
@@ -161,7 +175,7 @@ export class Arsenal {
     this.yaw = this.pitch = this.bank = 0
     this.timers = [0, 0]
     if (!this.craft) return
-    const c = this.craft, air = c.mode !== 'ground'
+    const c = this.craft, air = c.mode === 'hover'
     const place = this.places.get(c.id) ?? {
       x: this.home.x + (air ? 4 : Math.max(0, c.pivot[0] + c.barrel - 6)), y: air ? c.start : 0, z: this.home.z, heading: 0,
     }
@@ -174,7 +188,7 @@ export class Arsenal {
     const { x, y, z } = move(from)
     Object.assign(this, {
       x, y, z, heading: wrap(from.heading + turn), speed: from.speed, side: from.side, rise: from.rise, angular: from.angular,
-      bank: from.bank, yaw: from.yaw, pitch: from.pitch, leftTrack: from.leftTrack, rightTrack: from.rightTrack, count: from.count,
+      bank: from.bank, wheel: from.wheel, yaw: from.yaw, pitch: from.pitch, leftTrack: from.leftTrack, rightTrack: from.rightTrack, count: from.count,
       timers: [...from.timers], ready: from.ready, reachable: from.reachable,
     })
     this.aim = from.aim && move(from.aim)
@@ -186,14 +200,14 @@ export class Arsenal {
   }
   /** Stop moving and shooting. What is already in the air disappears. */
   halt() {
-    this.speed = this.side = this.rise = this.angular = 0
+    this.speed = this.side = this.rise = this.angular = this.wheel = this.bump = 0
     this.shots.length = this.fired.length = 0
     this.pending = [0, 0]
     this.queue = this.aim = undefined
   }
   /** One shot, released as soon as the barrel reaches the aim. */
   trigger(slot: 0 | 1 = 0) {
-    if (this.craft) this.pending[slot] = 1.6
+    if (this.craft?.weapons[slot]) this.pending[slot] = 1.6
   }
 
   private turnBarrel(c: Craft) {
@@ -340,11 +354,59 @@ export class Arsenal {
     this.x = x; this.y = y; this.z = z
   }
 
+  /** On wheels: no turning on the spot, and less lock the faster it goes. */
+  private roll(c: Craft, input: Pilot) {
+    const v = this.speed, on = input.throttle
+    if (on > 0) this.speed = v < 0 ? approach(v, 0, 9) : v + c.accel * (1 - (v / c.speed) ** 2) * dt
+    else if (on < 0) this.speed = v > 0.3 ? approach(v, 0, 9.5) : approach(v, -c.reverse, 3)
+    else this.speed = approach(v, 0, 1 + Math.abs(v) * 0.05)
+    if (input.fire) this.speed = approach(this.speed, 0, 7.5)
+    const lock = Math.min(c.turn, Math.atan((WHEELBASE * (input.fire ? 11 : 7.5)) / Math.max(1, v * v)))
+    this.wheel = approach(this.wheel, input.steer * lock, Math.abs(input.steer) > 0 ? 1.7 : 3)
+    this.wheel = clamp(this.wheel, -lock, lock)
+    this.angular = (this.speed * Math.tan(this.wheel)) / WHEELBASE
+    let heading = wrap(this.heading + this.angular * dt)
+    this.bank += (clamp(this.angular * this.speed * 0.007, -0.07, 0.07) - this.bank) * Math.min(1, dt * 6)
+
+    const d = ahead(heading), wish = this.speed * dt
+    let x = this.x + d.x * wish, z = this.z + d.z * wish
+    const end = (e: number) => {
+      const p = { x: x + d.x * CAR_REACH * e, z: z + d.z * CAR_REACH * e }
+      return this.field.push?.(p.x, p.z, c.radius, this.y + 0.5) ?? p
+    }
+    const f = end(1), r = end(-1)
+    const fx = (f.x + r.x) / 2, fz = (f.z + r.z) / 2
+    if (Math.hypot(fx - x, fz - z) > 1e-4) {
+      // A wall turns the car along it and takes the speed that went against it.
+      const real = (fx - this.x) * d.x + (fz - this.z) * d.z, kept = Math.abs(wish) > 1e-5 ? clamp(real / wish, 0, 1) : 1
+      x = fx; z = fz
+      heading = Math.atan2(f.z - r.z, r.x - f.x)
+      this.knock(this.speed * (1 - kept))
+      this.speed *= Math.min(kept, 0.995)
+    }
+    const ground = this.field.height(x, z, this.y + 2.2), solid = (px: number, pz: number, h: { x: number; z: number }) =>
+      [1, -1].some((e) => this.field.touch({ x: px + h.x * CAR_REACH * e, y: this.y + c.middle + 0.15, z: pz + h.z * CAR_REACH * e }, c.radius) !== undefined)
+    this.blocked = false
+    // Kerbs are nothing; rubble and monuments stop it, unless it is already among them.
+    if (ground > this.y + 0.4 || (solid(x, z, ahead(heading)) && !solid(this.x, this.z, ahead(this.heading)))) {
+      this.knock(this.speed)
+      this.speed *= -0.18
+      this.blocked = true
+      return
+    }
+    this.y += clamp(ground - this.y, -6 * dt, 2 * dt)
+    this.leftTrack += this.speed * dt; this.rightTrack = this.leftTrack
+    this.x = x; this.z = z; this.heading = heading
+  }
+  private knock(loss: number) { if (Math.abs(loss) > 2.5) this.bump = Math.max(this.bump, Math.abs(loss)) }
+
   step(input: Pilot = idle, piloted = true) {
     this.fired.length = 0
+    this.bump = 0
     const c = this.craft
     if (!c) return
-    if (piloted) {
+    if (piloted && c.mode === 'road') this.roll(c, input)
+    else if (piloted) {
       this.move(c, input)
       this.turnBarrel(c)
       this.shoot(c, input)

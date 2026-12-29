@@ -32,7 +32,9 @@ export function hangar(pick: (id: ToolId) => void) {
 const node = (id: string) => document.getElementById(id)!
 export function changeTool(active: boolean, inside: boolean) {
   node('hud').classList.toggle('digging', active)
-  node('hud').classList.remove('combat', 'airborne', 'hovering')
+  node('hud').classList.remove('combat', 'airborne', 'hovering', 'driving')
+  node('hit').hidden = false
+  node('carHelp').hidden = true
   node('special').hidden = node('reticle').hidden = node('craftHelp').hidden = true
   node('speedLabel').textContent = 'ORUGAS'
   node('headingLabel').textContent = 'TORRETA'
@@ -100,10 +102,11 @@ export function craneInstruments(c: Crane) {
 
 export function changeCraft(c: Craft, inside: boolean) {
   changeTool(false, inside)
-  const air = c.mode !== 'ground', hover = c.mode === 'hover'
+  const hover = c.mode === 'hover', air = hover, car = c.mode === 'road'
   node('hud').classList.add('combat')
   node('hud').classList.toggle('airborne', air)
   node('hud').classList.toggle('hovering', hover)
+  node('hud').classList.toggle('driving', car)
   for (const e of document.querySelectorAll<HTMLElement>('#craftHelp .airborne')) e.hidden = !air
   for (const e of document.querySelectorAll<HTMLElement>('#craftHelp .hovering')) e.hidden = !hover
   node('vehicleIcon').innerHTML = icon(c.id)
@@ -123,6 +126,23 @@ export function changeCraft(c: Craft, inside: boolean) {
   }
   node('hydraulics').setAttribute('aria-label', 'Mandos de ' + c.name)
   node('hitIcon').innerHTML = icon('crosshair')
+  node('craftHelp').hidden = car
+  node('carHelp').hidden = !car
+  node('align').hidden = car
+  if (car) {
+    node('hit').hidden = node('craftHelp').hidden = true
+    node('reticle').hidden = true
+    node('special').hidden = false
+    node('special').classList.remove('busy')
+    node('specialLabel').textContent = 'Claxon'
+    node('special').title = 'Claxon (F)'
+    node('headingLabel').textContent = 'LÍMITE'
+    node('heightLabel').textContent = 'RUTA'
+    node('view').setAttribute('aria-label', 'Turismo. Conduce con W, A, S y D; arrastra para mirar.')
+    node('craneHelp').hidden = node('digHelp').hidden = true
+    node('pauseText').textContent = 'Conduce con W/S y A/D. Espacio es el freno de mano y F el claxon. Las flechas azules llevan al destino por calles abiertas al tráfico; N cambia de destino.'
+    return
+  }
   node('hitLabel').textContent = c.weapons[0].name.toUpperCase()
   node('hit').title = `${c.weapons[0].name} (Espacio)`
   node('special').hidden = node('reticle').hidden = node('craftHelp').hidden = false
@@ -141,4 +161,12 @@ export function craftInstruments(a: Arsenal) {
   put('bucketHeight', wait > 0 ? wait.toFixed(1) + ' s' : 'Lista')
   node('special').classList.toggle('busy', wait > 0)
   node('special').style.setProperty('--ready', 100 * (1 - wait / w.cooldown) + '%')
+}
+/** Speed limit of the street and metres left to the destination, when there are any. */
+export function carInstruments(a: Arsenal, limit?: number, left?: number) {
+  const put = (id: string, s: string) => { if (node(id).textContent !== s) node(id).textContent = s }
+  put('kmh', (Math.abs(a.speed) * 3.6).toFixed(0))
+  put('gear', a.speed < -0.1 ? 'R' : a.speed > 0.1 ? 'D' : 'N')
+  put('heading', limit ? Math.round(limit * 3.6) + ' km/h' : '—')
+  put('bucketHeight', left === undefined ? '—' : left < 950 ? Math.round(left / 10) * 10 + ' m' : (left / 1000).toFixed(1).replace('.', ',') + ' km')
 }

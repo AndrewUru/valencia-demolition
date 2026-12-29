@@ -86,6 +86,12 @@ export class ArsenalView {
       this.blob.visible = true
       this.blob.position.set(a.x, 0.09, a.z)
       this.blob.scale.set(s, 1, s)
+      this.blob.rotation.y = 0
+    } else if (c.mode === 'road') {
+      this.blob.visible = true
+      this.blob.position.set(a.x, a.y + 0.03, a.z)
+      this.blob.scale.set(5.8, 1, 2.7)
+      this.blob.rotation.y = a.heading
     }
 
     const o = this.pose

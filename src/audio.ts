@@ -104,6 +104,28 @@ export class AudioFX {
     this.play(326, 0.55, 0.09)
     this.play(1200, 0.32, 0.073, true)
   }
+  horn(level = 1) {
+    const c = this.ctx
+    if (!c || !this.enabled || level < 0.04) return
+    const t = c.currentTime, gain = c.createGain()
+    gain.gain.setValueAtTime(0.0001, t)
+    gain.gain.linearRampToValueAtTime(0.07 * level, t + 0.02)
+    gain.gain.setValueAtTime(0.07 * level, t + 0.3)
+    gain.gain.linearRampToValueAtTime(0.0001, t + 0.38)
+    gain.connect(c.destination)
+    for (const hz of [415, 523]) {
+      const o = c.createOscillator()
+      o.type = 'square'
+      o.frequency.value = hz
+      o.connect(gain)
+      o.start(t)
+      o.stop(t + 0.4)
+    }
+  }
+  crash(level: number) {
+    this.play(130, 0.35, 0.05 + 0.3 * level)
+    this.play(1900, 0.4, 0.05 + 0.4 * level, true)
+  }
   private lastShot = 0
   fire({ kind }: Weapon) {
     const t = this.ctx?.currentTime ?? 0, quick = kind === 'round'

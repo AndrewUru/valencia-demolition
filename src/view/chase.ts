@@ -50,10 +50,10 @@ export class Chase {
     if (this.inside) {
       const [f, up] = c.camera.eye, hx = -Math.cos(a.heading), hz = Math.sin(a.heading)
       eye.position.set(a.x + hx * f, a.y + up, a.z + hz * f)
-      this.look.set(eye.position.x + fx * 20, eye.position.y - (c.mode === 'ground' ? 0 : 5) - this.lift * 14, eye.position.z + fz * 20)
+      this.look.set(eye.position.x + fx * 20, eye.position.y - (c.mode !== 'hover' ? 0 : 5) - this.lift * 14, eye.position.z + fz * 20)
     } else {
       const d = c.camera.distance * this.zoom, base = clamp(c.camera.height + this.lift, 0.03, 1.4)
-      const top = a.y + (c.mode === 'ground' ? c.middle * 1.35 : 0)
+      const top = a.y + (c.mode !== 'hover' ? c.middle * 1.35 : 0)
       // Sight lines start above the machine, so that a kerb or a bush never counts.
       const rise = clearance(this.sees, { x: a.x, y: top + 1.5, z: a.z }, yaw + Math.PI / 2, base, d)
       this.up += (rise - this.up) * (this.snap ? 1 : 1 - Math.exp(-dt * 4))
@@ -61,7 +61,7 @@ export class Chase {
       eye.position.set(a.x - fx * side, Math.max(1.2, top + Math.sin(tilt) * d), a.z - fz * side)
       // Looking past the machine keeps it in the lower half, clear of the reticle.
       const past = d * 0.75 * Math.cos(tilt)
-      this.look.set(a.x + fx * past, top - d * (c.mode === 'ground' ? 0.06 : 0.2), a.z + fz * past)
+      this.look.set(a.x + fx * past, top - d * (c.mode === 'ground' ? 0.06 : c.mode === 'road' ? 0.17 : 0.2), a.z + fz * past)
     }
     if (!this.quiet) {
       eye.position.x += (Math.random() - 0.5) * shake

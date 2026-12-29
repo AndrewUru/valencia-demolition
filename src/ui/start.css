@@ -39,3 +39,21 @@
   .start-brand { margin-bottom: 32px; }
   .place { padding: 10px 12px 12px; }
 }
+.start-drive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+  padding: 16px 20px;
+  color: #17191a;
+  background: var(--yellow);
+  border-radius: 8px;
+  text-decoration: none;
+}
+.start-drive:hover { filter: brightness(1.08); }
+.start-drive:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.start-drive span { display: grid; gap: 2px; }
+.start-drive small { font-size: 12px; }
+.start-drive b { font-size: 20px; letter-spacing: -.02em; }
+.start-drive svg { width: 44px; }

@@ -1,4 +1,5 @@
 import { PLACEMENTS } from '../mission/landmarks.ts'
+import { icon } from './icons.ts'
 
 /** What the start screen says of each landmark. */
 const cards: Record<string, { zone: string; art: string }> = {
@@ -23,10 +24,12 @@ export function enter(search: string) {
   const index = placeFrom(search), node = (id: string) => document.getElementById(id)!
   node('scenarios').hidden = index !== undefined
   node('loading').hidden = node('view').hidden = index === undefined
-  if (index === undefined)
+  if (index === undefined) {
+    node('driveIcon').innerHTML = icon('car')
     node('places').innerHTML = PLACEMENTS.map(({ id, name }) => {
       const { zone, art } = cards[id]
       return `<a class="place" href="?mission=${id}"><svg viewBox="0 0 100 50" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="${art}"/></svg><small>${zone}</small><b>${name}</b></a>`
     }).join('')
+  }
   return index
 }
