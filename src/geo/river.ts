@@ -225,17 +225,16 @@ export const riverFrom = (source: string) => new River(JSON.parse(source))
 export type Span = { bridge: Bridge; from: XY; to: XY; half: number; piers: number[]; thick: number }
 export function spans(river: River): Span[] {
   return river.map.bridges.flatMap((bridge) => {
-    // The long edges of the outline give its direction.
-    const ring = bridge.rings[0], c: XY = [0, 0]
+    // Its direction is the axis along which the whole outline spreads most.
+    const ring = bridge.rings[0], sides = ring.map((p, i) => { const q = ring[(i + 1) % ring.length]; return { p, q, l: dist(p, q), c: mix(p, q, 0.5) } })
+    const round = sides.reduce((n, e) => n + e.l, 0), m: XY = [sides.reduce((n, e) => n + e.c[0] * e.l, 0) / round, sides.reduce((n, e) => n + e.c[1] * e.l, 0) / round]
     let xx = 0, zz = 0, xz = 0, area = 0
-    ring.forEach((p, i) => {
-      const q = ring[(i + 1) % ring.length], l = dist(p, q), m = mix(p, q, 0.5)
+    for (const { p, q, l, c } of sides) {
+      const dx = q[0] - p[0], dz = q[1] - p[1], x = c[0] - m[0], z = c[1] - m[1]
+      xx += l * (x * x + (dx * dx) / 12); zz += l * (z * z + (dz * dz) / 12); xz += l * (x * z + (dx * dz) / 12)
       area += (p[0] * q[1] - q[0] * p[1]) / 2
-      const dx = q[0] - p[0], dz = q[1] - p[1]
-      xx += (dx * dx) * l; zz += (dz * dz) * l; xz += dx * dz * l
-      c[0] += m[0] * l; c[1] += m[1] * l
-    })
-    const round = ring.reduce((n, p, i) => n + dist(p, ring[(i + 1) % ring.length]), 0), a = 0.5 * Math.atan2(2 * xz, xx - zz), u: XY = [Math.cos(a), Math.sin(a)], m: XY = [c[0] / round, c[1] / round]
+    }
+    const a = 0.5 * Math.atan2(2 * xz, xx - zz), u: XY = [Math.cos(a), Math.sin(a)]
     const at = (s: number): XY => [m[0] + u[0] * s, m[1] + u[1] * s]
     const along = ring.map((p) => (p[0] - m[0]) * u[0] + (p[1] - m[1]) * u[1])
     let lo = 0, hi = 0
@@ -246,13 +245,25 @@ export function spans(river: River): Span[] {
     return [{ bridge, from: at(lo), to: at(hi), half, piers: Array.from({ length: count - 1 }, (_, i) => ((i + 1) * length) / count), thick: bridge.arches ? 2.6 : 1.2 }]
   })
 }
-/** Piers are solid for whatever moves along the bed, and out of the way of the bridge above. */
+/** Piers are solid for whatever moves along the bed, and out of the way of the bridge above. The seed tells the stone ones. */
 export function piers(river: River): Block[] {
   return spans(river).flatMap(({ from, to, half, piers, thick, bridge }) => {
-    const l = dist(from, to), u: XY = [(to[0] - from[0]) / l, (to[1] - from[1]) / l], w = bridge.arches ? half : Math.max(0.8, half - 1), tip = bridge.arches ? 1.7 : 0.4
-    return piers.map((s): Block => {
-      const at = (d: number, e: number): XY => [from[0] + u[0] * (s + d) - u[1] * e, from[1] + u[1] * (s + d) + u[0] * e], c = at(0, 0)
-      return { seed: 0, base: river.bed(...c), height: -SLAB, ring: [at(-thick / 2, -w), at(0, -w - tip), at(thick / 2, -w), at(thick / 2, w), at(0, w + tip), at(-thick / 2, w)] }
+    const l = dist(from, to), u: XY = [(to[0] - from[0]) / l, (to[1] - from[1]) / l], tip = bridge.arches ? 1.7 : 0.4
+    return piers.flatMap((s): Block[] => {
+      const at = (d: number, e: number): XY => [from[0] + u[0] * (s + d) - u[1] * e, from[1] + u[1] * (s + d) + u[0] * e]
+      let mid = 0, w = half
+      if (!bridge.arches) {
+        // Some decks bend: stand below the part that crosses here.
+        const near = Array.from({ length: 61 }, (_, i) => (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.5).find((e) => river.onDeck(...at(0, e)))
+        if (near === undefined) return []
+        let lo = near, hi = near
+        while (river.onDeck(...at(0, lo - 0.5)) && lo > near - 40) lo -= 0.5
+        while (river.onDeck(...at(0, hi + 0.5)) && hi < near + 40) hi += 0.5
+        mid = (lo + hi) / 2
+        w = Math.max(0.8, (hi - lo) / 2 - 1)
+      }
+      const c = at(0, mid)
+      return [{ seed: Number(!!bridge.arches), base: river.bed(...c), height: -SLAB, ring: [at(-thick / 2, mid - w), at(0, mid - w - tip), at(thick / 2, mid - w), at(thick / 2, mid + w), at(0, mid + w + tip), at(-thick / 2, mid + w)] }]
     })
   })
 }

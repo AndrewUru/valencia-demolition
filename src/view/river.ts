@@ -130,11 +130,11 @@ export function riverScene(river: River) {
     const t = triangles(r)
     for (let i = 0; i < t.length; i += 3) near(t[i]).face([up(t[i], -SLAB - SKIN), up(t[i + 1], -SLAB - SKIN), up(t[i + 2], -SLAB - SKIN)], [0, -1, 0], b.style === 'stone' ? STONE : CONCRETE)
   }
-  for (const { ring, base: foot = 0 } of piers(river)) {
+  for (const { ring, seed, base: foot = 0 } of piers(river)) {
     const c: XY = [ring.reduce((n, p) => n + p[0], 0) / ring.length, ring.reduce((n, p) => n + p[1], 0) / ring.length]
     ring.forEach((p, i) => {
       const q = ring[(i + 1) % ring.length], m = mix(p, q, 0.5)
-      near(c).face([up(p, foot - SKIN), up(q, foot - SKIN), up(q, -SLAB - SKIN), up(p, -SLAB - SKIN)], [m[0] - c[0], 0, m[1] - c[1]], ring.length > 5 ? STONE : CONCRETE, 0.6)
+      near(c).face([up(p, foot - SKIN), up(q, foot - SKIN), up(q, -SLAB - SKIN), up(p, -SLAB - SKIN)], [m[0] - c[0], 0, m[1] - c[1]], seed ? STONE : CONCRETE, seed ? 0.6 : 0)
     })
   }
   for (const s of spans(river)) {

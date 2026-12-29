@@ -208,3 +208,18 @@ Planta y rampas de OpenStreetMap; [campo de 105 × 68 m](https://football.fandom
 ## Nou Mestalla
 
 Fuentes: [Valencia CF, explicaciones técnicas](https://www.valenciacf.com/en-technical-explanations-of-the-new-stadium-2022-06-23) y [StadiumDB](https://stadiumdb.com/constructions/esp/nou_mestalla). Se representa terminado, aunque sigue en obras. Los 50 pilares de 38 m son publicados y la planta procede de OpenStreetMap. La altura total, la sección de las gradas, las lamas y la cubierta son estimadas.
+
+## Puentes del Túria
+
+El contorno de todos procede de OpenStreetMap. Solo se han contrastado los de esta tabla.
+
+| Puente | Dato utilizado | Fuente |
+| --- | --- | --- |
+| Serrans | 9 arcos | [Víctor Yepes, UPV](https://victoryepes.blogs.upv.es/wp-content/uploads/2020/12/El-Puente-de-Serranos-sobre-el-viejo-cauce-del-Turia-en-Valencia.pdf) y [Cultural València](https://cultural.valencia.es/en/?p=143188) |
+| Trinitat | 10 arcos; 158 m publicados | [Víctor Yepes, UPV](https://victoryepes.blogs.upv.es/wp-content/uploads/2020/07/El-Puente-de-la-Trinidad.pdf) |
+| Real | 10 arcos | [Víctor Yepes, UPV](https://victoryepes.blogs.upv.es/wp-content/uploads/2020/06/El-Puente-del-Real-sobre-el-viejo-cauce-del-Turia-en-Valencia.pdf) |
+| Mar | 10 arcos; 160 m publicados | [Víctor Yepes, UPV](https://victoryepes.blogs.upv.es/wp-content/uploads/2022/07/El-Puente-del-Mar-sobre-el-viejo-cauce-del-Turia-en-Valencia.pdf) |
+| Sant Josep | 13 arcos | [Víctor Yepes, UPV](https://victoryepes.blogs.upv.es/wp-content/uploads/2024/01/Puente-de-San-Jose.pdf) |
+| Exposició | Arco de 14 m inclinado 70°; 131 m de largo y 26 m de ancho publicados | [Ajuntament de València](https://www.valencia.es/es/-/infociudad-pont-de-l-exposici%C3%93) |
+
+El juego ajusta cada puente a la distancia entre sus muros, por lo que la longitud puede variar respecto a la publicada: 149 m en la Trinitat, 157 en el Mar y 150 en l'Exposició. La luz es igual en todos los arcos de un puente. Las bóvedas, los tajamares y el lado hacia el que se inclina el arco de l'Exposició son estimados. No se han modelado escaleras, casilicios ni estatuas.

@@ -32,6 +32,8 @@ En la pantalla de inicio, «Cruzar la ciudad en coche» te deja al volante en la
 | C | Interior / exterior |
 | F4 | Ver carriles, giros y rutas de los coches cercanos |
 
+El jardín del Túria está 5 m por debajo de las calles y los puentes lo cruzan por encima. Se puede bajar con el turismo, el tanque o la torreta por las rampas señaladas con flechas claras en el mapa. La más cercana a la salida está frente a las Torres de Serrans, en la otra orilla. La grúa y la excavadora no bajan.
+
 Hay 8 coches alrededor del jugador en toda la ciudad. Para probar otra cantidad, hasta 60: `?mission=serrans&vehicle=car&traffic=40`.
 
 ## Probar la excavadora

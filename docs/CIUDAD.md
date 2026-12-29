@@ -16,7 +16,7 @@ node scripts/import-city.ts --input extracto.json # usa un extracto ya descargad
 - **De OpenStreetMap:** contorno de 21 419 edificios, trazado de 6 277 tramos de calle, 5 514 zonas verdes, pistas y láminas de agua, y 44 251 árboles.
 - **Altura:** 12 084 edificios tienen altura o número de plantas en el mapa. En los otros 9 335 se estima a partir de los vecinos.
 - **Estimado:** fachadas, perfiles tridimensionales de cubiertas, anchura de muchas calles y forma de los árboles. Las fachadas no representan las reales. El color y el patrón visto desde arriba de casi todas las cubiertas ordinarias se obtienen del PNOA, como se explica a continuación.
-- El terreno es plano: no hay cauce hundido, túneles ni pasos elevados, y los puentes corrientes sobre el Túria se dibujan a ras de suelo.
+- El terreno es plano salvo el cauce del Túria, que está 5 m por debajo de las calles. No hay túneles ni otros pasos elevados.
 
 ## Comportamiento
 
@@ -48,7 +48,19 @@ Las ortofotos originales quedan en la caché temporal externa `valencia-pnoa-roo
 
 Los polígonos de parques, zonas verdes, pistas y árboles del cauce proceden del extracto de OpenStreetMap. En el sector de la Ciutat de les Arts se conservan los caminos, estanques y vegetación detallados de `garden.json`. En el resto, el extracto no incluye caminos peatonales: el juego dibuja paseos **estimados**, ajustados al interior de los polígonos grandes del jardín y evitando las pistas deportivas cartografiadas. No son un levantamiento de los recorridos reales.
 
-La descripción municipal de los [tramos 1–3](https://jardins.valencia.es/es/jardin/jardin-del-turia-tramos-1-2-3), [4–6](https://jardins.valencia.es/es/jardin/jardin-del-turia-tramos-4-5-6) y [13–16](https://jardins.valencia.es/es/jardin/jardin-del-turia-tramos-13-14-15-16) sirve de referencia para la mezcla de paseos, vegetación y zonas deportivas. El cauce continúa a la misma cota que la ciudad; puentes y desniveles fuera de las Artes no están modelados.
+La descripción municipal de los [tramos 1–3](https://jardins.valencia.es/es/jardin/jardin-del-turia-tramos-1-2-3), [4–6](https://jardins.valencia.es/es/jardin/jardin-del-turia-tramos-4-5-6) y [13–16](https://jardins.valencia.es/es/jardin/jardin-del-turia-tramos-13-14-15-16) sirve de referencia para la mezcla de paseos, vegetación y zonas deportivas.
+
+### Cauce y puentes
+
+`src/geo/river.json` contiene el contorno de los muros, 19 tableros y 12 bajadas. Se genera con `npm run import:river`. Las calles y los tableros están a cota 0 y el lecho, a −5 m.
+
+- **De OpenStreetMap:** posición, contorno y nombre de los puentes, y límites del jardín.
+- **Publicado:** el número de arcos de los cinco puentes históricos y la forma general del Pont de l'Exposició. Las fuentes están en [Referencias arquitectónicas](REFERENCIAS_ARQUITECTURA.md#puentes-del-túria).
+- **Medido y simplificado:** la profundidad. El modelo digital del terreno MDT05 del IGN da entre 3 y 6 m según el tramo, con mediana de 4. El juego usa 5 m en todo el recorrido para que las máquinas quepan bajo los tableros. Atribución: **obra derivada de MDT05 CC-BY 4.0 scne.es**.
+- **Estimado:** la línea exacta de los muros, que se ajusta a calles y edificios cercanos; el grosor de los tableros (0,9 m), los pilares y las barandillas de los puentes modernos, los tajamares, las flores y la altura de 4 m de los pabellones del jardín.
+- **Inventado para el juego:** las 12 bajadas para vehículos, de 7 m de ancho y 48 m de rampa. No corresponden a rampas reales.
+
+En la Ciutat de les Arts el lecho sube hasta la cota de las calles, porque el recinto se modeló a nivel. Al oeste, el cauce termina en un muro detrás del Pont del Nou d'Octubre.
 
 Las texturas fotográficas de césped, asfalto y pavimento proceden de [ambientCG Grass001](https://ambientcg.com/view?id=Grass001), [Asphalt001](https://ambientcg.com/view?id=Asphalt001) y [PavingStones036](https://ambientcg.com/view?id=PavingStones036), publicadas con licencia CC0 1.0. Se han reducido a 512 × 512 y se incluyen en el juego autónomo. Son materiales genéricos, no fotografías georreferenciadas de las calles de València.
 
@@ -59,7 +71,7 @@ Las texturas fotográficas de césped, asfalto y pavimento proceden de [ambientC
 - **De OpenStreetMap:** trazado, sentidos únicos, número de carriles cuando consta, límite de velocidad cuando consta y giros prohibidos.
 - **Estimado:** el número de carriles y el límite donde faltan, la anchura de carril (3,3 m), la línea de parada, las trayectorias dentro de los cruces y la preferencia (calle de mayor categoría y, a igualdad, quien viene por la derecha).
 - **Fuera de la red:** calles peatonales y residenciales de prioridad peatonal, accesos restringidos, tramos cartografiados bajo un edificio y callejones sin salida. También los tramos que atraviesan un monumento, los giros que cortarían la esquina de un edificio y, donde dos calzadas de sentido contrario quedan una sobre otra, la de menor categoría.
-- **Simplificado:** el terreno es plano, así que un paso a distinto nivel se convierte en un cruce que solo se puede seguir recto.
+- **Simplificado:** fuera del cauce el terreno es plano, así que un paso a distinto nivel se convierte en un cruce que solo se puede seguir recto.
 - No hay semáforos ni carriles bus. Los pasos de peatones del piloto de Serrans son decoración estimada.
 
 ## Aceras y detalle viario de Serrans

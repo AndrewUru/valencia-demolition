@@ -36,6 +36,14 @@ La escena usa coordenadas del mapa. Las máquinas y las cámaras viven en un gru
 
 `src/view/city.ts` construye teselas de 240 m alrededor de la máquina, como mucho una por fotograma, y libera las lejanas. Ventanas, bajos comerciales y líneas de la calzada se calculan en el sombreador. La niebla oculta el borde. `src/ui/map.ts` dibuja la ciudad una vez en un lienzo que comparten el minimapa y el mapa grande. `src/view/reveal.ts` abre los árboles que quedan entre la cámara y la máquina.
 
+## Cauce del Túria
+
+`src/geo/river.ts` es la única fuente de alturas del terreno. `River.height(x, z, from)` devuelve calle, tablero, rampa o lecho según la altura desde la que se pregunta, así que bajo un puente hay dos suelos. Los muros, pretiles y laterales de rampa son barreras de una sola cara que actúan en un intervalo de alturas: el pretil frena al coche de la calle y no al que pasa por debajo. `Town` combina todo eso con los edificios. Los pilares son bloques con base y coronación bajo la calle.
+
+El tráfico no cambia, porque sus carriles siguen a cota 0. `World.body` deja de avisarle del jugador cuando este baja al lecho. La grúa y la excavadora trabajan solo a nivel de calle y `World.swap` las rechaza abajo.
+
+`src/view/river.ts` dibuja lecho, muros, tableros, bóvedas y rampas. El suelo de la ciudad lleva un hueco con el mismo contorno. `src/view/city.ts` apoya en el lecho el césped, los senderos, los árboles y los pabellones, y mantiene las calzadas a cota 0.
+
 ## Maquinaria y cambio de herramienta
 
 `Simulation.selectExcavator` habilita los cuerpos de la máquina activa y deshabilita los de la otra. `World.swap` coloca la máquina nueva en el sitio de la anterior.

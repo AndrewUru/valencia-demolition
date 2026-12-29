@@ -97,3 +97,10 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 - Crear la red al empezar cuesta unos 0,7 s. Una ruta nueva, entre 1 y 18 ms.
 - Barrido de 221 zonas con 30 coches durante 60 s: ninguna atascada y 9 contactos leves en 9 sitios. En coordenadas del mapa: (-5308, -514), (-2266, -2655), (-1290, -560), (-4503, 1483), (-3264, 2987), (-2366, 428), (-1566, -1583), (-4480, -245) y (300, 183). La zona más lenta, (-4580, 1700), circula a 8 km/h de media.
 - Chrome sin ventana, 1366 × 768, acelerando 5 s mientras otra ventana ocupaba el 67 % de la gráfica: 26, 52 y 54 FPS con 0, 8 y 40 coches. En otra tanda, 14 y 23 FPS en Serrans con 8 y 40 coches, 17 en la Ciutat de les Arts y 50 en Mestalla. Las lecturas cambian más por la otra carga que por el tráfico y no sirven como medida del juego. Falta repetirlas con el equipo libre.
+
+## Túria con desnivel · 29 de diciembre de 2026
+
+- Suite completa: 142/142. Después de corregir el eje y la posición de los pilares se repitieron 44: río, ciudad, red, tráfico, conducción, mundo, inicio, cubiertas y detalle de calles. Las de río comprueban que todos los carriles quedan a cota 0, que se baja y se sube por una rampa sin saltos, que pretiles y muros retienen al turismo y al tanque, y que se pasa bajo un puente.
+- Chrome sin ventana, 1366 × 768, 12 coches, parado sobre el Pont dels Serrans: entre 55 y 60 FPS con el río visible y unos 60 con él oculto, en tandas alternas de 3 s.
+- El río añade unos 45 000 triángulos en 14 mallas. Crear su geometría cuesta unos 0,15 s y su mapa de alturas, 0,13 s, medidos en Node.
+- No se ha repetido el barrido de 221 zonas de tráfico: la red no ha cambiado y todos sus carriles y giros siguen libres de obstáculos según las pruebas.

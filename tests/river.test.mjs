@@ -154,7 +154,12 @@ test('what stood in the garden goes down with it and nothing blocks the bridges'
   assert.ok(low.length > 10)
   assert.equal(sunk.blocks.length, city.blocks.length)
   for (const b of low) assert.ok(b.base >= -river.depth && b.height - b.base <= 4)
-  for (const p of piers(river)) assert.ok(p.height < 0 && p.base < p.height)
+  for (const { ring, base, height } of piers(river)) {
+    assert.ok(height < 0 && base < height)
+    // Along their middle, whatever the angle at which the bridge meets the river.
+    const ends = [ring[1], ring[4]]
+    for (const t of [0.25, 0.5, 0.75]) assert.ok(river.onDeck(...[0, 1].map((k) => ends[0][k] + (ends[1][k] - ends[0][k]) * t)), String(ring[0]))
+  }
 })
 
 test('walls, vaults and decks are drawn facing outwards and stay below the street unless they are parapets', () => {
