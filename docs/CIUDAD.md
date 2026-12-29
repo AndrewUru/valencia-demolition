@@ -20,7 +20,7 @@ node scripts/import-city.ts --input extracto.json # usa un extracto ya descargad
 
 ## Comportamiento
 
-Los edificios corrientes son sólidos: hay que rodearlos o sobrevolarlos, y detienen los disparos. No se pueden derribar. Los árboles caen al paso de las máquinas. No hay personas; el tráfico se limita de momento a la zona de Serrans.
+Los edificios corrientes son sólidos: hay que rodearlos o sobrevolarlos, y detienen los disparos. No se pueden derribar. Los árboles caen al paso de las máquinas. No hay personas; el tráfico circula por toda la ciudad, alrededor del jugador.
 
 ## Jardín del Turia
 
@@ -30,11 +30,12 @@ La descripción municipal de los [tramos 1–3](https://jardins.valencia.es/es/j
 
 Las texturas fotográficas de césped, asfalto y pavimento proceden de [ambientCG Grass001](https://ambientcg.com/view?id=Grass001), [Asphalt001](https://ambientcg.com/view?id=Asphalt001) y [PavingStones036](https://ambientcg.com/view?id=PavingStones036), publicadas con licencia CC0 1.0. Se han reducido a 512 × 512 y se incluyen en el juego autónomo. Son materiales genéricos, no fotografías georreferenciadas de las calles de València.
 
-## Red de tráfico de Serrans
+## Red de tráfico
 
-`src/geo/roads.json` cubre un cuadrado de 1,8 km de lado alrededor de las Torres de Serrans: 21 km de calles, contando cada sentido por separado. Se genera con `npm run import:roads`.
+`src/geo/roads.json` cubre la misma zona que el mapa: 526 km de calles, contando cada sentido por separado, en 6 627 tramos. Se genera con `npm run import:roads`, que también guarda las líneas de parada y los conflictos entre giros ya calculados.
 
 - **De OpenStreetMap:** trazado, sentidos únicos, número de carriles cuando consta, límite de velocidad cuando consta y giros prohibidos.
 - **Estimado:** el número de carriles y el límite donde faltan, la anchura de carril (3,3 m), la línea de parada, las trayectorias dentro de los cruces y la preferencia (calle de mayor categoría y, a igualdad, quien viene por la derecha).
-- **Fuera de la red:** calles peatonales y residenciales de prioridad peatonal, accesos restringidos, tramos cartografiados bajo un edificio y callejones sin salida. También dos nudos con calzadas superpuestas, pendientes de resolver: Pla del Real y Maximilià Thous.
+- **Fuera de la red:** calles peatonales y residenciales de prioridad peatonal, accesos restringidos, tramos cartografiados bajo un edificio y callejones sin salida. También los tramos que atraviesan un monumento, los giros que cortarían la esquina de un edificio y, donde dos calzadas de sentido contrario quedan una sobre otra, la de menor categoría.
+- **Simplificado:** el terreno es plano, así que un paso a distinto nivel se convierte en un cruce que solo se puede seguir recto.
 - No hay semáforos, pasos de peatones ni carriles bus.

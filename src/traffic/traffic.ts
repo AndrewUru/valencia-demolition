@@ -113,17 +113,20 @@ export class Traffic {
       for (const o of this.on.get(t.id) ?? []) if (o !== c && (i || o.s > c.s || (o.s === c.s && o.id < c.id))) follow(base + o.s - (o.length + c.length) / 2, o.v, 1)
       if (!isTurn(t)) for (const l of t.over) if (!c.route.includes(l)) for (const r of [l, ...l.into]) for (const o of this.on.get(r.id) ?? []) {
         if (o === c) continue
-        const q = t.path.near(o.x, o.z)
-        if (q.d < c.half + o.half + 0.25 && (i || q.s > c.s)) follow(base + q.s - (o.length + c.length) / 2, o.v, 1)
+        // At an angle, the bonnet or the tail may be in the way while the middle is not.
+        for (const e of [0, 0.45, -0.45]) {
+          const q = t.path.near(o.x - Math.cos(o.heading) * o.length * e, o.z + Math.sin(o.heading) * o.length * e)
+          if (q.d < c.half + o.half + (e ? 0 : 0.25) && (i || q.s > c.s + (e ? c.length / 2 : 0))) follow(base + q.s - c.length / 2 - (e ? 0 : o.length / 2), o.v, 1)
+        }
       }
       if (isTurn(t)) {
         // Whoever leaves the same lane another way still has the tail in it.
         for (const o of t.from.out) if (o !== t) for (const r of [o, o.to]) for (const q of this.on.get(r.id) ?? []) {
           const run = q.s + (r === o ? 0 : o.path.length)
-          if (run < 20 && (i || run > c.s) && t.path.near(q.x, q.z).d < c.half + q.half + 0.3) follow(base + run - (q.length + c.length) / 2, q.v, 1)
-          else if (i) {
+          if (run < 45 && (i || run > c.s) && t.path.near(q.x, q.z).d < c.half + q.half + 0.3) follow(base + run - (q.length + c.length) / 2, q.v, 1)
+          else {
             const tail = t.path.near(q.x + Math.cos(q.heading) * q.length * 0.45, q.z - Math.sin(q.heading) * q.length * 0.45)
-            if (tail.d < c.half + q.half + 0.2) follow(base + tail.s - c.length / 2, q.v, 1)
+            if (tail.d < c.half + q.half + 0.2 && (i || tail.s > c.s + c.length * 0.4)) follow(base + tail.s - c.length / 2, q.v, 1)
           }
         }
         if (i && !c.claims.includes(t)) {
@@ -164,7 +167,7 @@ export class Traffic {
   }
   /** Way through a junction: nobody in the middle, room beyond it, and nobody with preference about to arrive. */
   private free(c: Car, t: Turn, line: number) {
-    for (const o of t.crosses) if (this.claims.get(o)?.length) return false
+    for (const o of t.crosses) if (this.claims.get(o)?.some((q) => q !== c)) return false
     let room = Infinity
     for (const o of this.on.get(t.to.id) ?? []) room = Math.min(room, o.s - o.length / 2)
     for (const o of this.cars) if (o !== c && o.claims.some((q) => q.to === t.to) && o.route[0] !== t.to) room -= o.length + GAP
@@ -173,6 +176,14 @@ export class Traffic {
       if (n.d < c.half + o.half + 0.25) room = Math.min(room, n.s - o.length / 2)
     }
     if (room < c.length + GAP) return false
+    // Somebody stopped between two close junctions may have the tail in this one.
+    if (c.waiting < 20) for (const o of this.cars) {
+      if (o === c || o.v > 1.5 || o.wreck || o.route[0] === t.from || o.route[0] === t.to || Math.hypot(o.x - c.x, o.z - c.z) > t.path.length + 16) continue
+      for (let s = 0; s < t.path.length + 5; s += 1.4) {
+        const p = s < t.path.length ? t.path.at(s) : t.to.path.at(s - t.path.length)
+        if (touch(o, p.x, p.z, c.half + 0.2)) return false
+      }
+    }
     if (c.waiting > 5) return true
     const mine = c.v < 1 ? Math.sqrt(line + t.path.length) + 1.5 : (line + t.path.length + 4) / Math.max(3, c.v)
     for (const o of t.crosses) {
@@ -182,6 +193,14 @@ export class Traffic {
       if (o.from.link === t.from.link || rank < own || (rank === own && first)) continue
       for (const q of this.on.get(o.from.id) ?? [])
         if (q.route[1] === o && q.v > 1.5 && (o.from.path.length - q.s) / q.v < mine + 1) return false
+    }
+    // Some streets run across the way without a junction of their own.
+    for (const l of new Set([...t.from.over, ...t.to.over])) for (const q of this.on.get(l.id) ?? []) {
+      if (q === c || q.v < 1.5) continue
+      for (let s = 0; s < t.path.length; s += 1.4) {
+        const p = t.path.at(s), n = l.path.near(p.x, p.z)
+        if (n.d < c.half + q.half + 0.3 && n.s > q.s - q.length / 2 && n.s > 0 && n.s < l.path.length && (n.s - q.s) / q.v < mine + 1) return false
+      }
     }
     return true
   }
@@ -225,7 +244,7 @@ export class Traffic {
       c.last = c.route.shift()
       if (c.route.length < 2) this.extend(c)
     }
-    if (c.claims.length) this.release(c, c.claims.filter((t) => !c.route.includes(t) && (c.route[0] !== t.to || c.s > c.length / 2 + 0.6)))
+    if (c.claims.length) this.release(c, c.claims.filter((t) => !c.route.includes(t) && (c.route[0] !== t.to || (!t.tight && c.s > c.length / 2 + 0.6))))
     this.pose(c)
   }
   /** The body follows both axles, not a single point. */
@@ -242,7 +261,8 @@ export class Traffic {
   }
 
   private spawn(at: { x: number; z: number }, seen: (x: number, z: number) => boolean, least: number) {
-    const { lanes } = this.net
+    const lanes = [...this.net.around(at.x, at.z, FAR)]
+    if (!lanes.length) return
     for (let i = 0; i < 24; i++) {
       const lane: Lane = lanes[Math.floor(this.rand() * lanes.length)]
       if (lane.path.length < 14 || !lane.out.length || this.rand() * 4 > lane.link.rank + 0.6) continue

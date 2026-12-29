@@ -1,4 +1,5 @@
 import { clamp } from '../config.ts'
+import { Packer, Reader } from '../geo/city.ts'
 import { dist, mix, pointDistance, type XY } from '../geo/projection.ts'
 import type { Link } from '../geo/roads.ts'
 
@@ -48,16 +49,70 @@ export class Path {
 }
 export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 
-export type Lane = {
-  id: number; link: Link; k: number; path: Path; out: Turn[]; into: Turn[]; beside: Lane[]
+export class Lane {
+  readonly out: Turn[] = []
+  readonly into: Turn[] = []
+  beside: Lane[] = []
+  private waits?: number
+  private under?: Lane[]
+  readonly id: number
+  readonly link: Link
+  readonly k: number
+  readonly path: Path
+  private net: Network
+  constructor(net: Network, id: number, link: Link, k: number, path: Path) { this.net = net; this.id = id; this.link = link; this.k = k; this.path = path }
+  /** Worked out beforehand by the import script. */
+  known(stop: number, over: Lane[]) { this.waits = stop; this.under = over }
   /** How long before its end cars have to wait to leave the way of others free. */
-  stop: number
+  get stop() { return (this.waits ??= this.net.waiting(this)) }
   /** Lanes of other streets that run partly over this one, as mapped carriageways do once they are given a width. */
-  over: Lane[] }
+  get over() { return (this.under ??= this.net.overlapping(this)) }
+}
 /** Way through a junction from one lane to another. */
-export type Turn = { id: number; from: Lane; to: Lane; path: Path; angle: number; crosses: Turn[] }
+export class Turn {
+  private others?: Turn[]
+  readonly id: number
+  readonly from: Lane
+  readonly to: Lane
+  readonly path: Path
+  readonly angle: number
+  /** Beyond the junction there is no room for a whole car, so its tail stays in the way. */
+  get tight() { return this.to.path.length < 9 }
+  private net: Network
+  constructor(net: Network, id: number, from: Lane, to: Lane, path: Path, angle: number) { this.net = net; this.id = id; this.from = from; this.to = to; this.path = path; this.angle = angle }
+  known(crosses: Turn[]) { this.others = crosses }
+  /** Turns that cannot be used at the same time. */
+  get crosses() { return (this.others ??= this.net.crossing(this)) }
+}
 export type Track = Lane | Turn
-export const isTurn = (t: Track): t is Turn => 'crosses' in t
+export const isTurn = (t: Track): t is Turn => t instanceof Turn
+
+/** Things found by the squares of the map that their points and the stretches between them touch. */
+class Grid<V> {
+  private cells = new Map<number, V[]>()
+  private size: number
+  constructor(size: number) { this.size = size }
+  private key(i: number, j: number) { return (i + 5000) * 10000 + j + 5000 }
+  add(points: XY[], v: V) {
+    const seen = new Set<number>()
+    points.forEach((p, n) => {
+      const q = points[Math.max(0, n - 1)], steps = Math.ceil(dist(p, q) / (this.size / 2)) || 1
+      for (let s = 1; s <= steps; s++) { const [x, z] = mix(q, p, s / steps); seen.add(this.key(Math.floor(x / this.size), Math.floor(z / this.size))) }
+    })
+    for (const k of seen) { const l = this.cells.get(k); if (l) l.push(v); else this.cells.set(k, [v]) }
+  }
+  around(x: number, z: number, reach: number) {
+    const found = new Set<V>(), at = (v: number) => Math.floor(v / this.size)
+    for (let i = at(x - reach); i <= at(x + reach); i++) for (let j = at(z - reach); j <= at(z + reach); j++) for (const v of this.cells.get(this.key(i, j)) ?? []) found.add(v)
+    return found
+  }
+  /** Everything near a line. */
+  along(points: XY[], reach: number) {
+    const found = new Set<V>()
+    for (const [x, z] of spaced(points, this.size / 2)) for (const v of this.around(x, z, reach)) found.add(v)
+    return found
+  }
+}
 
 /** Parallel line to the right, which is where traffic goes in Spain. */
 function offset(line: XY[], by: number): XY[] {
@@ -85,6 +140,9 @@ export class Network {
   /** Middle of the lanes of each link, already cut at the junctions. */
   readonly middles: Path[] = []
   readonly of: Lane[][] = []
+  private laneGrid = new Grid<Lane>(40)
+  private turnGrid = new Grid<Turn>(40)
+  private linkGrid = new Grid<number>(80)
   constructor(links: Link[]) {
     this.links = links
     const touching = new Map<number, Link[]>()
@@ -110,12 +168,15 @@ export class Network {
         return new Path(p.cut(a * k, p.length - b * k))
       }
       const place = (k: number) => (l.lanes - own + k + 0.5) * 3.3 - (l.lanes * 3.3) / 2
-      const list = Array.from({ length: own }, (_, k): Lane => ({ id: this.lanes.length + k, link: l, k, path: cut(l.lanes === 1 && l.both ? 0 : place(k)), out: [], into: [], beside: [], stop: 0, over: [] }))
+      const list = Array.from({ length: own }, (_, k) => new Lane(this, this.lanes.length + k, l, k, cut(l.lanes === 1 && l.both ? 0 : place(k))))
       list.forEach((a, k) => { a.beside = [list[k - 1], list[k + 1]].filter(Boolean) })
       this.lanes.push(...list)
+      for (const lane of list) this.laneGrid.add(lane.path.points, lane)
       this.of.push(list)
       this.middles.push(cut(place((own - 1) / 2)))
+      this.linkGrid.add(this.middles.at(-1)!.points, l.id)
     }
+    const total = this.lanes.length
     for (const l of links) {
       const mine = this.of[l.id]
       const ways = l.next.map((id) => ({ id, angle: wrap(direction(links[id], false) - direction(l, true)) })).sort((a, b) => a.angle - b.angle)
@@ -127,73 +188,110 @@ export class Network {
         for (const w of mineToo) {
           const there = this.of[w.id], k = w === main ? Math.round((lane.k / Math.max(1, mine.length - 1)) * (there.length - 1)) : w.angle < main.angle ? 0 : there.length - 1
           const to = there[mine.length === 1 && w === main ? there.length - 1 : k]
-          const turn: Turn = { id: 0, from: lane, to, path: new Path(curve(lane.path, to.path)), angle: w.angle, crosses: [] }
+          const turn = new Turn(this, total + this.turns.length, lane, to, new Path(curve(lane.path, to.path)), w.angle)
           lane.out.push(turn)
           to.into.push(turn)
           this.turns.push(turn)
+          this.turnGrid.add(turn.path.points, turn)
         }
       }
     }
-    this.turns.forEach((t, i) => { t.id = this.lanes.length + i })
-    // By geometry, since neighbouring junctions also get in each other's way.
-    this.turns.forEach((a, i) => {
-      for (const b of this.turns.slice(i + 1))
-        if (a.from !== b.from && a.to.link !== b.from.link && b.to.link !== a.from.link && meet(a.path, b.path)) { a.crosses.push(b); b.crosses.push(a) }
-    })
-    this.overlaps()
-    for (const lane of this.lanes) {
-      const end = lane.path.at(lane.path.length)
-      const others = this.turns.filter((t) => t.from.link !== lane.link && t.to.link !== lane.link && Math.hypot(t.path.points[5][0] - end.x, t.path.points[5][1] - end.z) < t.path.length / 2 + 24)
-      const free = (s: number) => {
-        const p = lane.path.at(s)
-        return others.every((t) => [-0.9, 0, 0.9].every((e) => [t.path, t.from.path].every((w) => w.near(p.x - p.dz * e, p.z + p.dx * e).d > 1.65)))
-      }
-      const most = Math.min(18, lane.path.length - 7)
-      // The whole flank counts, not only the bonnet.
-      while (lane.stop < most && ![0, 1.5, 3, 4.5].every((e) => free(lane.path.length - lane.stop - e))) lane.stop += 0.5
-    }
   }
-  private overlaps() {
-    const boxes = this.lanes.map(({ path: { points } }) => {
-      const xs = points.map((p) => p[0]), zs = points.map((p) => p[1])
-      return [Math.min(...xs) - 2, Math.max(...xs) + 2, Math.min(...zs) - 2, Math.max(...zs) + 2]
+  /**
+   * Stop lines and conflicts of the whole network, which take seconds to work out.
+   * They refer to lanes and turns by number, so they only suit the links they came from.
+   */
+  detail() {
+    const p = new Packer()
+    p.count(this.lanes.length); p.count(this.turns.length)
+    // Overlaps and conflicts are mutual even if only one of the two notices.
+    const over = this.lanes.map((l) => new Set(l.over))
+    for (const l of this.lanes) for (const o of l.over) over[o.id].add(l)
+    for (const l of this.lanes) {
+      p.count(l.stop * 2); p.count(over[l.id].size)
+      for (const o of over[l.id]) p.count(o.id)
+    }
+    // Each conflict is written once.
+    const later = this.turns.map(() => new Set<number>())
+    for (const t of this.turns) for (const o of t.crosses) later[Math.min(t.id, o.id) - this.lanes.length].add(Math.abs(o.id - t.id))
+    for (const set of later) {
+      const list = [...set].sort((a, b) => a - b)
+      p.count(list.length)
+      list.forEach((d, i) => p.count(d - (list[i - 1] ?? 0)))
+    }
+    return p.text
+  }
+  learn(detail: string) {
+    const r = new Reader(detail)
+    if (r.count() !== this.lanes.length || r.count() !== this.turns.length) throw Error('Red de tráfico incoherente: ejecuta npm run import:roads')
+    for (const l of this.lanes) { const stop = r.count() / 2; l.known(stop, Array.from({ length: r.count() }, () => this.lanes[r.count()])) }
+    const crosses = this.turns.map(() => [] as Turn[])
+    this.turns.forEach((t, i) => {
+      for (let n = r.count(), at = i; n > 0; n--) { at += r.count(); crosses[i].push(this.turns[at]); crosses[at].push(t) }
     })
-    this.lanes.forEach((a, i) => this.lanes.forEach((b, j) => {
-      const p = boxes[i], q = boxes[j]
-      if (a.link === b.link || p[0] > q[1] || q[0] > p[1] || p[2] > q[3] || q[2] > p[3]) return
+    this.turns.forEach((t, i) => t.known(crosses[i]))
+    return this
+  }
+  /** By geometry, since neighbouring junctions also get in each other's way. */
+  crossing(a: Turn) {
+    const whole = (t: Turn) => (t.tight ? new Path([...t.path.points, ...t.to.path.points.slice(1)]) : t.path), mine = whole(a)
+    return [...this.turnGrid.along(mine.points, 14)].filter((b) => a !== b && a.from !== b.from && a.to !== b.from && b.to !== a.from && meet(mine, whole(b)))
+  }
+  overlapping(a: Lane) {
+    return [...this.laneGrid.along(a.path.points, 4)].filter((b) => {
+      if (a.link === b.link) return false
       for (let s = 0; s < a.path.length; s++) {
         const at = a.path.at(s), n = b.path.near(at.x, at.z)
-        if (n.d < 2.2 && n.s > 0 && n.s < b.path.length) { a.over.push(b); return }
+        if (n.d < 2.9 && n.s > 0 && n.s < b.path.length) return true
       }
-    }))
+      return false
+    })
   }
+  waiting(lane: Lane) {
+    const end = lane.path.at(lane.path.length), ways = new Set<Path>()
+    for (const t of this.turnGrid.around(end.x, end.z, 26)) if (t.from.link !== lane.link && t.to.link !== lane.link) ways.add(t.path).add(t.from.path)
+    const free = (s: number) => {
+      const p = lane.path.at(s)
+      return [-0.9, 0, 0.9].every((e) => [...ways].every((w) => w.near(p.x - p.dz * e, p.z + p.dx * e).d > 1.65))
+    }
+    const most = Math.min(26, lane.path.length - 7)
+    let stop = 0
+    // The whole flank counts, not only the bonnet.
+    while (stop < most && ![0, 1.5, 3, 4.5].every((e) => free(lane.path.length - stop - e))) stop += 0.5
+    return stop
+  }
+  /** Lanes with some part near a point. */
+  around(x: number, z: number, reach: number) { return this.laneGrid.around(x, z, reach) }
   /** Closest street to a point; with a heading, the one that goes the same way. */
-  nearest(x: number, z: number, heading?: number) {
+  nearest(x: number, z: number, heading?: number, reach = 100) {
     let best = Infinity, found = { link: 0, s: 0, d: Infinity }
     const hx = heading === undefined ? 0 : -Math.cos(heading), hz = heading === undefined ? 0 : Math.sin(heading)
-    this.middles.forEach((path, link) => {
-      const { s, d } = path.near(x, z), a = path.at(s), score = d + (heading === undefined ? 0 : 9 * (1 - (a.dx * hx + a.dz * hz)))
+    for (const link of this.linkGrid.around(x, z, reach)) {
+      const path = this.middles[link], { s, d } = path.near(x, z), a = path.at(s), score = d + (heading === undefined ? 0 : 9 * (1 - (a.dx * hx + a.dz * hz)))
       if (score < best) { best = score; found = { link, s, d } }
-    })
+    }
     return found
   }
   /** Shortest legal way between two points of the network. */
   route(from: { link: number; s: number }, to: { link: number; s: number }): { points: XY[]; length: number } | undefined {
-    const cost = new Map<number, number>(), came = new Map<number, number>(), open = new Set<number>()
-    const start = from.link, line: XY[] = []
+    const cost = new Map<number, number>(), came = new Map<number, number>(), open = new Heap()
+    const start = from.link, line: XY[] = [], goal = this.middles[to.link].at(to.s)
+    /** Metres still ahead at the very least, which lets the search go straight for the goal. */
+    const ahead = (i: number) => { const p = this.middles[i].points[0]; return Math.hypot(p[0] - goal.x, p[1] - goal.z) * 0.95 }
     let links: number[] | undefined
     if (start === to.link && to.s >= from.s) links = [start]
     else {
       // The starting street counts as not visited, since the way may come back to it.
-      for (const n of this.links[start].next) { cost.set(n, this.middles[start].length - from.s); came.set(n, -1); open.add(n) }
-      while (open.size) {
-        let now = -1
-        for (const i of open) if (now < 0 || cost.get(i)! < cost.get(now)!) now = i
-        open.delete(now)
+      for (const n of this.links[start].next) { const c = this.middles[start].length - from.s; cost.set(n, c); came.set(n, -1); open.push(n, c + ahead(n)) }
+      const done = new Set<number>()
+      for (let now = open.pop(); now !== undefined; now = open.pop()) {
+        if (done.has(now)) continue
+        done.add(now)
         if (now === to.link) { links = []; for (let i = now; i >= 0; i = came.get(i)!) links.unshift(i); links.unshift(start); break }
         for (const n of this.links[now].next) {
-          const c = cost.get(now)! + this.middles[now].length + 8
-          if (c < (cost.get(n) ?? Infinity)) { cost.set(n, c); came.set(n, now); open.add(n) }
+          // Local streets cost a little more, as nobody crosses the city through them.
+          const l = this.links[now], c = cost.get(now)! + this.middles[now].length * (l.rank > 1 ? 1 : 1.35) + 8
+          if (c < (cost.get(n) ?? Infinity)) { cost.set(n, c); came.set(n, now); open.push(n, c + ahead(n)) }
         }
       }
     }
@@ -206,10 +304,34 @@ export class Network {
     return { points: line, length: new Path(line).length }
   }
 }
+class Heap {
+  private list: { v: number; w: number }[] = []
+  push(v: number, w: number) {
+    const l = this.list
+    let i = l.push({ v, w }) - 1
+    for (let p = (i - 1) >> 1; i > 0 && l[p].w > w; i = p, p = (i - 1) >> 1) [l[p], l[i]] = [l[i], l[p]]
+  }
+  pop() {
+    const l = this.list, top = l[0], last = l.pop()
+    if (!top || !last) return
+    if (l.length) {
+      l[0] = last
+      for (let i = 0; ; ) {
+        let c = i * 2 + 1
+        if (c >= l.length) break
+        if (l[c + 1]?.w < l[c].w) c++
+        if (l[c].w >= l[i].w) break
+        ;[l[c], l[i]] = [l[i], l[c]]
+        i = c
+      }
+    }
+    return top.v
+  }
+}
 /** Whether two cars could touch on these ways. */
 function meet(a: Path, b: Path) {
-  if (dist(a.points[5], b.points[5]) > a.length / 2 + b.length / 2 + 2.3) return false
-  for (let i = 0; i <= a.length; i += 0.8) { const p = a.at(i); if (b.near(p.x, p.z).d < 2.3) return true }
+  if (dist(a.points[0], b.points[0]) > a.length + b.length + 2.4) return false
+  for (let i = 0; i <= a.length; i += 0.8) { const p = a.at(i); if (b.near(p.x, p.z).d < 2.4) return true }
   return false
 }
 /** Points every few metres, for drawing. */

@@ -27,6 +27,6 @@ La cámara exterior sigue la torreta. Desde cabina, arrastrar permite mirar alre
 
 La conducción tiene aceleración y frenada simuladas. El chasis se mantiene nivelado sobre el plano y la base respeta los edificios y los elementos en pie de la planta baja. El juego admite que la pluma atraviese partes del escenario al maniobrar. Las máquinas inactivas se retiran de la escena. El sonido del motor y el circuito hidráulico se sintetizan con Web Audio.
 
-## Conducción y tráfico (prototipo)
+## Conducción y tráfico
 
-El objetivo es convertir la ciudad en un mundo de servicios y emergencias en el que la demolición sea una actividad más. El primer paso ocurre alrededor de Serrans: un turismo, entre 5 y 10 coches y una ruta de 1,6 km desde la plaça de Santa Mònica hasta el cauce. El turismo alcanza unos 130 km/h, gira menos cuanto más corre y no derriba nada. Un golpe fuerte deja al otro coche fuera de su carril; las máquinas pesadas los apartan y las explosiones los lanzan. No hay daños al jugador, policía ni peatones.
+El objetivo es convertir la ciudad en un mundo de servicios y emergencias en el que la demolición sea una actividad más. El primer paso es conducir: un turismo, 8 coches alrededor del jugador en cualquier punto de la ciudad y dos rutas desde la plaça de Santa Mònica, una de 4,7 km hasta la Ciutat de les Arts y otra de 1,6 km hasta el cauce. El turismo alcanza unos 130 km/h, gira menos cuanto más corre y no derriba nada. Un golpe fuerte deja al otro coche fuera de su carril; las máquinas pesadas los apartan y las explosiones los lanzan. No hay daños al jugador, policía ni peatones.

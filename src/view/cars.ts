@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { XY } from '../geo/projection.ts'
-import { isTurn, spaced, type Network } from '../traffic/network.ts'
+import { isTurn, spaced, type Network, type Turn } from '../traffic/network.ts'
 import { SIZES, type Kind, type Traffic } from '../traffic/traffic.ts'
 import { both, Kit, lamp, loft, matt, metal, mirrored, pane, prism } from './kit.ts'
 import { shadow } from './surfaces.ts'
@@ -144,37 +144,40 @@ export class RoadsDebug {
   readonly group = new T.Group()
   private live = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true, toneMapped: false }))
   private net: Network
+  private still = new T.LineSegments(new T.BufferGeometry(), this.live.material)
+  private at = { x: Infinity, z: Infinity }
   constructor(net: Network) {
     this.net = net
     this.group.visible = false
     this.live.frustumCulled = false
     this.live.renderOrder = 21
-    this.group.add(this.live)
+    this.still.frustumCulled = false
+    this.still.renderOrder = 20
+    this.group.add(this.still, this.live)
   }
-  toggle() {
-    if (!this.group.visible && this.group.children.length === 1) {
-      const lines = new Lines()
-      for (const l of this.net.lanes) {
-        const color = [0, 0x6fd0ff, 0xffe45c, 0xffb43c, 0xff5a4a][l.link.rank]
-        lines.path(l.path.points, 0.12, color)
-        for (let s = Math.min(6, l.path.length / 2); s < l.path.length; s += 18) {
-          const p = l.path.at(s)
-          for (const e of both) lines.add([p.x, p.z], [p.x - p.dx * 1.4 - p.dz * e * 0.8, p.z - p.dz * 1.4 + p.dx * e * 0.8], 0.12, color)
-        }
-        const p = l.path.at(l.path.length - l.stop)
-        lines.add([p.x - p.dz * 1.3, p.z + p.dx * 1.3], [p.x + p.dz * 1.3, p.z - p.dx * 1.3], 0.12, 0xffffff)
+  toggle() { return (this.group.visible = !this.group.visible) }
+  /** Only the streets nearby: the whole city is too much to read. */
+  private around(x: number, z: number) {
+    if (Math.hypot(x - this.at.x, z - this.at.z) < 120) return
+    this.at = { x, z }
+    const lines = new Lines(), turns = new Set<Turn>()
+    for (const l of this.net.around(x, z, 450)) {
+      for (const t of l.out) turns.add(t)
+      const color = [0, 0x6fd0ff, 0xffe45c, 0xffb43c, 0xff5a4a][l.link.rank]
+      lines.path(l.path.points, 0.12, color)
+      for (let s = Math.min(6, l.path.length / 2); s < l.path.length; s += 18) {
+        const p = l.path.at(s)
+        for (const e of both) lines.add([p.x, p.z], [p.x - p.dx * 1.4 - p.dz * e * 0.8, p.z - p.dz * 1.4 + p.dx * e * 0.8], 0.12, color)
       }
-      for (const t of this.net.turns) lines.path(t.path.points, 0.1, 0x8f7bff)
-      const mesh = new T.LineSegments(new T.BufferGeometry(), this.live.material)
-      lines.into(mesh.geometry)
-      mesh.frustumCulled = false
-      mesh.renderOrder = 20
-      this.group.add(mesh)
+      const p = l.path.at(l.path.length - l.stop)
+      lines.add([p.x - p.dz * 1.3, p.z + p.dx * 1.3], [p.x + p.dz * 1.3, p.z - p.dx * 1.3], 0.12, 0xffffff)
     }
-    return (this.group.visible = !this.group.visible)
+    for (const t of turns) lines.path(t.path.points, 0.1, 0x8f7bff)
+    lines.into(this.still.geometry)
   }
-  sync(traffic: Traffic) {
+  sync(traffic: Traffic, x: number, z: number) {
     if (!this.group.visible) return
+    this.around(x, z)
     const lines = new Lines()
     for (const c of traffic.cars) {
       if (c.wreck) continue

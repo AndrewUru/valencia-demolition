@@ -14,7 +14,7 @@ import { cityFrom, solids } from './geo/city.ts'
 import { complexFrom } from './geo/complex.ts'
 import { gardenFrom } from './geo/garden.ts'
 import type { XY } from './geo/projection.ts'
-import { roadsFrom } from './geo/roads.ts'
+import { detailFrom, roadsFrom } from './geo/roads.ts'
 import { toComplex, toLocal } from './mission/frame.ts'
 import { PLACEMENTS } from './mission/landmarks.ts'
 import { CAR_START, CARS, SPOTS } from './mission/spots.ts'
@@ -22,7 +22,7 @@ import { World } from './mission/world.ts'
 import type { Simulation, ToolId } from './physics/simulation.ts'
 import { attached } from './physics/structure.ts'
 import { Town } from './physics/town.ts'
-import { Network } from './traffic/network.ts'
+import { Network, Path } from './traffic/network.ts'
 import { Traffic } from './traffic/traffic.ts'
 import { Controls, el } from './ui/controls.ts'
 import { changeCraft, changeTool, carInstruments, craftInstruments, craneInstruments, hangar, instruments, TOOLS } from './ui/fleet.ts'
@@ -63,12 +63,13 @@ async function start() {
   await R.init()
   const world = new World(new Town({ bounds: city.bounds, blocks: [...city.blocks, ...solids(complex)] }), first)
 
-  const asked = new URLSearchParams(location.search), net = new Network(roadsFrom(roadSource))
+  const asked = new URLSearchParams(location.search), net = new Network(roadsFrom(roadSource)).learn(detailFrom(roadSource))
   const wanted = Number(asked.get('traffic') ?? CARS)
   const traffic = (world.traffic = new Traffic(net, Math.min(60, Math.max(0, Number.isFinite(wanted) ? wanted : CARS)), (x, z, r) => world.town.push(x, z, r)))
   // Some mapped trees stand where the estimated lanes run.
-  const lanes = net.lanes.map(({ path }) => ({ path, x0: Math.min(...path.points.map((p) => p[0])) - 2, x1: Math.max(...path.points.map((p) => p[0])) + 2, z0: Math.min(...path.points.map((p) => p[1])) - 2, z1: Math.max(...path.points.map((p) => p[1])) + 2 }))
-  city.trees = city.trees.filter(([x, z]) => !lanes.some((l) => x > l.x0 && x < l.x1 && z > l.z0 && z < l.z1 && l.path.near(x, z).d < 1.6))
+  const clearOf = ([x, z]: readonly [number, number, ...unknown[]]) => ![...net.around(x, z, 2)].some((l) => l.path.near(x, z).d < 1.6)
+  city.trees = city.trees.filter(clearOf)
+  garden.trees = garden.trees.filter(clearOf)
 
   const scene = new T.Scene()
   const sky = daylight(scene)
@@ -203,15 +204,15 @@ async function start() {
   const away = (i: number, x: number, z: number) => (i < PLACEMENTS.length ? world.distance(i, x, z) : Math.hypot(middles[i][0] - x, middles[i][1] - z))
   /** Leave the machine on the nearest lane, facing the right way. */
   function park(x: number, z: number) {
-    const { link, s } = net.nearest(x, z), lane = net.of[link].at(-1)!, p = lane.path.at(Math.min(s, lane.path.length))
+    const { link, s } = net.nearest(x, z, undefined, 260), lane = net.of[link].at(-1)!, p = lane.path.at(Math.min(s, lane.path.length))
     const [u, v] = toLocal(world.place, p.x, p.z)
     world.sim.place(u, v, Math.atan2(p.dz, -p.dx) - world.place.yaw)
   }
-  const serrans = PLACEMENTS.findIndex((p) => p.id === 'serrans')
   function travel(index: number) {
-    world.travel(index < PLACEMENTS.length ? index : serrans)
-    if (index >= PLACEMENTS.length) park(...middles[index])
-    else if (index === serrans && world.sim.arsenal.craft?.mode === 'road') park(...toComplex(world.place, world.sim.arsenal.x, world.sim.arsenal.z))
+    const spot = index >= PLACEMENTS.length, far = PLACEMENTS.map((_, i) => world.distance(i, ...middles[index]))
+    world.travel(spot ? far.indexOf(Math.min(...far)) : index)
+    if (spot) park(...middles[index])
+    else if (world.sim.arsenal.craft?.mode === 'road') park(...toComplex(world.place, world.sim.arsenal.x, world.sim.arsenal.z))
     effects.clear()
     audio.motor(-1, 0)
     orbit.look(world.place.site.view)
@@ -233,15 +234,21 @@ async function start() {
     showGoal()
   }
   /** Way along the streets to the destination, if both ends are near the network. */
-  let course: { points: XY[]; length: number } | undefined, checked = 0
+  let course: Path | undefined, checked = 0
   function find(now = false) {
     const { x, z, heading } = world.driver, road = sim.arsenal.craft?.mode !== 'hover'
-    const near = goal < 0 || !road ? undefined : net.nearest(x, z, sim.arsenal.craft?.mode === 'road' ? heading : undefined), to = near && near.d < 60 ? net.nearest(...middles[goal]) : undefined
-    const next = near && to && to.d < 90 ? net.route(near, to) : undefined
-    if (now || !!next !== !!course || next) {
-      course = next
+    // While the way is being followed it only gets shorter; it is worked out again after leaving it.
+    const on = !now && road && course ? new Path(course.cut(0, Math.min(course.length, 120))).near(x, z) : undefined
+    const had = !!course
+    if (on && on.d < 9) { if (course!.length - on.s > 1) course = new Path(course!.cut(on.s, course!.length)) }
+    else {
+      const near = goal < 0 || !road ? undefined : net.nearest(x, z, sim.arsenal.craft?.mode === 'road' ? heading : undefined)
+      const to = near && near.d < 60 ? net.nearest(...middles[goal], undefined, 260) : undefined, next = near && to && to.d < 200 ? net.route(near, to) : undefined
+      course = next && new Path(next.points)
+    }
+    if (now || had || course) {
       map.way = course?.points
-      arrows.show(course?.points)
+      arrows.show(course?.cut(0, Math.min(course.length, 500)))
     }
   }
   const middles: XY[] = PLACEMENTS.map((p, i) => {
@@ -365,12 +372,17 @@ async function start() {
   settle()
   if (asked.get('vehicle') === 'car') {
     changeMachine('car')
-    if (first === serrans) {
+    if (PLACEMENTS[first].id === 'serrans') {
       park(...CAR_START)
       settle()
-      destine(PLACEMENTS.length)
-      controls.notify('Sigue las flechas azules hasta el cauce del Túria', 5000)
-    } else destine(-1)
+      const wish = SPOTS.findIndex((s) => s.id === asked.get('to'))
+      destine(PLACEMENTS.length + Math.max(0, wish))
+      controls.notify(`Sigue las flechas azules · ${goals[goal]}`, 5000)
+    } else {
+      park(world.driver.x, world.driver.z)
+      settle()
+      destine(-1)
+    }
   } else destine(-1)
   {
     const { x, z } = world.driver
@@ -580,7 +592,7 @@ async function start() {
     beacon.update(now, lens.position)
     cars.sync(traffic)
     arrows.update(now)
-    debug.sync(traffic)
+    debug.sync(traffic, x, z)
     if (now - checked > 700) {
       checked = now
       const here = net.nearest(x, z, a.craft?.mode === 'road' ? heading : undefined)
@@ -590,7 +602,8 @@ async function start() {
     renderer.render(scene, lens)
     map.mini(now, goal, goal < 0 ? undefined : middles[goal])
     showGoal()
-    if (goal >= 0 && away(goal, x, z) < (goal < PLACEMENTS.length ? 45 : 16)) {
+    // Some landmarks stand far from any street: the end of the way also counts.
+    if (goal >= 0 && (away(goal, x, z) < (goal < PLACEMENTS.length ? 45 : 16) || (course && course.length < 14 && a.craft?.mode === 'road'))) {
       controls.notify(`Has llegado: ${goals[goal]}`, 2600)
       destine(-1)
     }

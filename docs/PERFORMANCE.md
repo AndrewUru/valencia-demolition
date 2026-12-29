@@ -76,3 +76,11 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 - Cálculo del tráfico en Node: unos 0,03 ms por paso con 8 coches y 0,2-0,3 ms con 40, de los 16,7 ms disponibles a 60 FPS.
 - Crear la red de carriles cuesta unos 0,3 s al empezar.
 - Seis simulaciones de 400 s con 40 coches, en cuatro puntos de la zona: ningún contacto entre coches.
+
+## Tráfico en toda la ciudad · 29 de diciembre de 2026
+
+- 125/125 pruebas. Incluyen el trayecto de Serrans a la Ciutat de les Arts conducido solo con teclas entre 8 coches, con dos semillas, sin saltos, bloqueos ni choques. Después de los últimos ajustes se repitieron las 30 de red, tráfico, conducción, inicio y mundo.
+- Cálculo en Node cruzando la ciudad a 60 km/h: 0,05 ms por paso con 8 coches y 0,14 ms con 40. Uno de cada mil pasos supera 1 ms con 8 coches y 2 ms con 40; el peor fue de 15 ms.
+- Crear la red al empezar cuesta unos 0,7 s. Una ruta nueva, entre 1 y 18 ms.
+- Barrido de 221 zonas con 30 coches durante 60 s: ninguna atascada y 9 contactos leves en 9 sitios. En coordenadas del mapa: (-5308, -514), (-2266, -2655), (-1290, -560), (-4503, 1483), (-3264, 2987), (-2366, 428), (-1566, -1583), (-4480, -245) y (300, 183). La zona más lenta, (-4580, 1700), circula a 8 km/h de media.
+- Chrome sin ventana, 1366 × 768, acelerando 5 s mientras otra ventana ocupaba el 67 % de la gráfica: 26, 52 y 54 FPS con 0, 8 y 40 coches. En otra tanda, 14 y 23 FPS en Serrans con 8 y 40 coches, 17 en la Ciutat de les Arts y 50 en Mestalla. Las lecturas cambian más por la otra carga que por el tráfico y no sirven como medida del juego. Falta repetirlas con el equipo libre.

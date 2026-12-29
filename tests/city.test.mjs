@@ -109,3 +109,26 @@ test('city ground material has its cover attribute and a valid non-reserved vari
   assert.match(shader.fragmentShader, /float variation\s*=/)
   assert.doesNotMatch(shader.fragmentShader, /\bfloat\s+patch\b/, 'patch is a reserved GLSL keyword')
 })
+
+test('building parapets have correct winding and facade coordinates stay aligned', () => {
+  const sample = { source: 'test', license: '', bounds: { x0: -100, x1: 100, z0: -100, z1: 100 },
+    blocks: Array.from({ length: 10 }, (_, seed) => ({ height: 18, seed, ring: [[seed * 40, 0], [seed * 40 + 24, 0], [seed * 40 + 24, 16], [seed * 40, 16]] })),
+    streets: [], grounds: [], trees: [] }
+  const view = new CityView(sample)
+  view.update(0, 0, true)
+  let raised = false
+  view.group.traverse((mesh) => {
+    if (!mesh.isMesh || !mesh.geometry.getAttribute('wall')) return
+    const p = mesh.geometry.getAttribute('position'), n = mesh.geometry.getAttribute('normal'), wall = mesh.geometry.getAttribute('wall'), ix = mesh.geometry.index
+    assert.equal(p.count, wall.count)
+    for (let i = 0; i < ix.count; i += 3) {
+      const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2)
+      const ab = new T.Vector3().fromBufferAttribute(p, b).sub(new T.Vector3().fromBufferAttribute(p, a))
+      const ac = new T.Vector3().fromBufferAttribute(p, c).sub(new T.Vector3().fromBufferAttribute(p, a))
+      const normal = new T.Vector3().fromBufferAttribute(n, a)
+      assert.ok(ab.cross(ac).dot(normal) > 0, 'triangle must face its normal')
+    }
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 18.3) raised = true
+  })
+  assert.ok(raised, 'some flat roofs should have a parapet')
+})

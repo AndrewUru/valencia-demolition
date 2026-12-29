@@ -43,31 +43,44 @@ facade.onBeforeCompile = (s) => {
         float fade = 1. - smoothstep(140., 520., vFar);
         float weather = texture2D(grain, vec2(vWall.x, y) * .035 + seed).r;
         diffuseColor.rgb *= .91 + weather * .18;
-        if (y < 3.9 && top > 7.) {
-          // Ground floor: stone plinth, shop windows and doors.
-          vec3 stone = mix(diffuseColor.rgb * .72, vec3(.36, .34, .31), .35);
-          float cell = floor(vWall.x / 4.6), u = fract(vWall.x / 4.6), kind = fract(sin(cell * 12.7 + seed * 78.2) * 43758.5);
-          float hole = band(u, .1, .9) * band(y, .12, 3.1);
-          vec3 shop = kind < .3 ? vec3(.3, .31, .32) : kind < .72 ? vec3(.1, .14, .16) : vec3(.23, .15, .1);
-          diffuseColor.rgb = mix(stone, shop, hole * mix(.55, .92, fade));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .3, .16) * (.6 + kind), band(y, 3.15, 3.55) * step(.5, kind) * band(u, .06, .94) * fade);
+        float modern = step(.58, seed) * step(18., top);
+        float ground = top > 7. ? 3.9 : 0.;
+        if (y < ground) {
+          // Some ground floors have shopfronts; the others have residential entrances.
+          float cell = floor(vWall.x / 4.6), u = fract(vWall.x / 4.6);
+          float kind = fract(sin(cell * 12.7 + seed * 78.2) * 43758.5);
+          float shops = step(.32, seed);
+          vec3 stone = mix(diffuseColor.rgb * .76, vec3(.36, .34, .31), .28);
+          float opening = band(u, mix(.38, .1, shops), mix(.62, .9, shops)) * band(y, .12, mix(2.6, 3.1, shops));
+          vec3 frontage = kind < .3 ? vec3(.3, .31, .32) : kind < .72 ? vec3(.1, .14, .16) : vec3(.23, .15, .1);
+          diffuseColor.rgb = mix(stone, frontage, opening * mix(.55, .92, fade));
+          float signboard = band(y, 3.15, 3.5) * band(u, .06, .94) * shops * step(.48, kind);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .25, .14) * (.7 + kind * .5), signboard * fade);
+          diffuseColor.rgb *= 1. - .12 * band(y, 3.65, 3.85) * fade;
         } else {
-          float base = top > 7. ? 3.9 : 0., level = max(2.7, (top - base) / max(1., floor((top - base) / 3.15)));
-          float cellW = 2.6 + fract(seed * 7.31) * 1.3, u = fract(vWall.x / cellW), v = fract((y - base) / level);
-          float id = fract(sin(dot(vec2(floor(vWall.x / cellW), floor((y - base) / level)), vec2(12.9, 78.2)) + seed * 40.) * 43758.5);
-          float narrow = mix(.24, .33, fract(seed * 3.7));
-          float glass = band(u, narrow, 1. - narrow) * band(v, .06 + .2 * step(.5, fract(seed * 5.1)), .76);
-          float frame = band(u, narrow - .05, 1.05 - narrow) * band(v, .02, .82);
-          float blind = step(.55, id) * step(.76 - (id - .5) * .9, v);
-          vec3 pane = mix(vec3(.09, .13, .16) + .07 * id, vec3(.5, .45, .37), blind);
-          // Recessed windows and horizontal stone bands give the wall depth.
+          float level = max(2.7, (top - ground) / max(1., floor((top - ground) / 3.15)));
+          float cellW = 2.6 + fract(seed * 7.31) * 1.3, u = fract(vWall.x / cellW), v = fract((y - ground) / level);
+          float id = fract(sin(dot(vec2(floor(vWall.x / cellW), floor((y - ground) / level)), vec2(12.9, 78.2)) + seed * 40.) * 43758.5);
+          float narrow = mix(mix(.24, .33, fract(seed * 3.7)), .14, modern);
+          float bottom = mix(.13, .08, modern), upper = mix(.76, .84, modern);
+          float glass = band(u, narrow, 1. - narrow) * band(v, bottom, upper);
+          float frame = band(u, narrow - .045, 1.045 - narrow) * band(v, bottom - .04, upper + .045);
+          float blind = step(.57, id) * step(.76 - (id - .5) * .75, v) * (1. - modern);
+          vec3 pane = mix(vec3(.095, .14, .17) + .08 * id, vec3(.48, .43, .34), blind);
+          pane = mix(pane, vec3(.18, .27, .31) + .07 * id, modern);
           diffuseColor.rgb *= 1. - .1 * band(v, .93, 1.) * fade;
-          diffuseColor.rgb *= 1. - .13 * band(u, narrow - .08, 1.08 - narrow) * band(v, .0, .87) * fade;
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.16, frame * fade * .8);
+          diffuseColor.rgb *= 1. - .15 * frame * fade;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25, frame * (1. - glass) * fade);
           diffuseColor.rgb = mix(diffuseColor.rgb, pane, glass * mix(.62, .94, fade));
-          // Railings in front of the windows of about half the buildings.
-          if (fract(seed * 9.7) > .45) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.13), band(u, narrow - .1, 1.1 - narrow) * band(v, .0, .3) * (.35 + .4 * step(.5, fract(vWall.x * 7.))) * fade);
-          diffuseColor.rgb *= 1. - .22 * smoothstep(top - .5, top - .3, y) * fade;
+          // Sills, balcony slabs and fine iron rails add depth without new objects.
+          float sill = band(u, narrow - .08, 1.08 - narrow) * band(v, bottom - .06, bottom - .015);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .67, sill * fade);
+          float balcony = step(.48, fract(seed * 9.7)) * (1. - modern);
+          float railWidth = band(u, narrow - .1, 1.1 - narrow);
+          float slab = railWidth * band(v, .01, .07);
+          float rails = railWidth * band(v, .08, .31) * max(band(v, .26, .29), step(.78, fract(u * 15.)) * .7);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .19, .17), (slab + rails * .8) * balcony * fade);
+          diffuseColor.rgb *= 1. - .18 * smoothstep(top - .5, top - .3, y) * fade;
         }
       } else if (vWall.x > -1.5) {
         // Fine roof seams and broad weathering remain subtle from the air.
@@ -236,16 +249,28 @@ function blocks(list: Block[]) {
   for (const { ring, height, seed } of list) {
     const own = noise(seed), n = ring.length
     tint.setHex(walls[Math.floor(own * walls.length)]).multiplyScalar(0.9 + noise(seed + 0.5) * 0.18)
-    let run = 0
+    const cellW = 2.6 + (own * 7.31 % 1) * 1.3, parapet = height > 7 && own > .6
     for (let i = 0; i < n; i++) {
       const a = ring[i], b = ring[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, k = position.length / 3
-      position.push(a[0], -0.1, a[1], b[0], -0.1, b[1], b[0], height, b[1], a[0], height, a[1])
+      const raised = height + (parapet && l > 2.5 ? .38 : 0)
+      position.push(a[0], -0.1, a[1], b[0], -0.1, b[1], b[0], raised, b[1], a[0], raised, a[1])
       for (let j = 0; j < 4; j++) { normal.push((b[1] - a[1]) / l, 0, (a[0] - b[0]) / l); color.push(tint.r, tint.g, tint.b) }
       // Short walls stay blank: centre the windows on the rest.
-      const u = l < 2 ? -2 : run, end = l < 2 ? -2 : run + l
-      wall.push(u, 0, height, own, end, 0, height, own, end, height, height, own, u, height, height, own)
+      const u = l < 2 ? -2 : (cellW - l % cellW) / 2, end = l < 2 ? -2 : u + l
+      wall.push(u, 0, height, own, end, 0, height, own, end, raised, height, own, u, raised, height, own)
       index.push(k, k + 2, k + 1, k, k + 3, k + 2)
-      run += l
+      // A low parapet gives flat roofs a visible silhouette from above.
+      if (parapet && l > 2.5) {
+        const nx = (b[1] - a[1]) / l, nz = (a[0] - b[0]) / l, inset = .18, rise = .38
+        const ai: XY = [a[0] - nx * inset, a[1] - nz * inset], bi: XY = [b[0] - nx * inset, b[1] - nz * inset]
+        const add = (points: [number, number, number][], normalX: number, normalY: number, normalZ: number) => {
+          const first = position.length / 3
+          for (const [x, y, z] of points) { position.push(x, y, z); normal.push(normalX, normalY, normalZ); color.push(tint.r, tint.g, tint.b); wall.push(-2, 0, 0, own) }
+          index.push(first, first + 2, first + 1, first, first + 3, first + 2)
+        }
+        add([[a[0], height + rise, a[1]], [b[0], height + rise, b[1]], [bi[0], height + rise, bi[1]], [ai[0], height + rise, ai[1]]], 0, 1, 0)
+        add([[bi[0], height, bi[1]], [ai[0], height, ai[1]], [ai[0], height + rise, ai[1]], [bi[0], height + rise, bi[1]]], -nx, 0, -nz)
+      }
     }
     tint.setHex(roofs[Math.floor(noise(seed + 0.25) * (height > 24 ? 1 : roofs.length))])
     for (const [x, z] of triangles(ring)) {

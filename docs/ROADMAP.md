@@ -7,8 +7,8 @@
 | 3 | Arsenal: tanque, torreta y helicóptero | Hecho |
 | 4 | Ciudad abierta: calles reales, edificios sólidos, mapa y cuatro monumentos más | Hecho; pendiente de prueba larga por el jugador |
 | 5 | Prototipo de tráfico en Serrans: red de carriles, 8 coches, turismo conducible y ruta hasta el cauce | Hecho; pendiente de prueba del jugador |
-| 6 | Tráfico en el resto de la ciudad y conducción de Serrans a la Ciutat de les Arts | Siguiente |
-| 7 | Policía y tres niveles de búsqueda | Propuesto |
+| 6 | Tráfico en el resto de la ciudad y conducción de Serrans a la Ciutat de les Arts | Hecho; pendiente de prueba del jugador |
+| 7 | Policía y tres niveles de búsqueda | Siguiente |
 | 8 | Primera misión completa, con inicio, objetivo, éxito, fallo y reinicio | Propuesto |
 | 9 | Peatones y vida urbana | Propuesto |
 | 10 | Progresión, garajes y guardado | Propuesto |
@@ -22,5 +22,6 @@
 - El terreno es plano; el cauce del Túria y los puentes corrientes no tienen desnivel.
 - No se ha probado en un dispositivo táctil real.
 - El rendimiento solo se ha medido en un equipo, con otros programas abiertos.
-- El tráfico solo existe alrededor de Serrans; faltan los nudos de Pla del Real y Maximilià Thous.
+- Los cruces a distinto nivel se representan al mismo nivel: los coches los cruzan de frente, sin puente ni túnel.
+- En algunos nudos de calles muy juntas, dos coches del tráfico pueden rozarse. Los sitios encontrados están en [rendimiento](PERFORMANCE.md).
 - Los escombros no cortan el paso a los coches del tráfico, y los accidentes no dejan daños visibles en la carrocería.

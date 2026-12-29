@@ -40,7 +40,7 @@ export class Packer {
     return btoa(s)
   }
 }
-class Reader {
+export class Reader {
   private bytes: string
   private i = 0
   private x = 0

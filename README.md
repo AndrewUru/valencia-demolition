@@ -17,9 +17,9 @@ La pantalla de inicio permite elegir por dónde empezar. Enlace directo: `?missi
 
 El destino se señala con una columna de luz, una línea en el minimapa y la distancia. El progreso se cuenta por monumento y para toda la ciudad. **R** reconstruye el monumento más cercano; el menú de pausa, la ciudad entera. No hay guardado entre recargas.
 
-## Conducir entre el tráfico (prototipo)
+## Conducir entre el tráfico
 
-En la pantalla de inicio, «Conducir entre el tráfico» te deja al volante en la plaça de Santa Mònica con una ruta de 1,6 km hasta el cauce del Túria, junto a las Torres de Serrans. El turismo también se elige en el juego con V o 6.
+En la pantalla de inicio, «Cruzar la ciudad en coche» te deja al volante en la plaça de Santa Mònica, junto a las Torres de Serrans, con una ruta de 4,7 km hasta la Ciutat de les Arts. «Paseo corto» termina en el cauce del Túria, a 1,6 km. El turismo también se elige en el juego con V o 6, y la ruta a cualquier destino se marca con N o en el mapa.
 
 | Control | Acción |
 | --- | --- |
@@ -28,9 +28,9 @@ En la pantalla de inicio, «Conducir entre el tráfico» te deja al volante en l
 | Espacio | Freno de mano |
 | F | Claxon |
 | C | Interior / exterior |
-| F4 | Ver carriles, giros y rutas de los coches |
+| F4 | Ver carriles, giros y rutas de los coches cercanos |
 
-Hay 8 coches alrededor del jugador, solo en la zona de Serrans. Para probar otra cantidad, hasta 60: `?mission=serrans&vehicle=car&traffic=40`.
+Hay 8 coches alrededor del jugador en toda la ciudad. Para probar otra cantidad, hasta 60: `?mission=serrans&vehicle=car&traffic=40`.
 
 ## Probar la excavadora
 

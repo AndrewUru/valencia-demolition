@@ -39,6 +39,8 @@
   .start-brand { margin-bottom: 32px; }
   .place { padding: 10px 12px 12px; }
 }
+.start-drives { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; }
+@media (max-width: 620px) { .start-drives { grid-template-columns: 1fr; gap: 0; } }
 .start-drive {
   display: flex;
   align-items: center;

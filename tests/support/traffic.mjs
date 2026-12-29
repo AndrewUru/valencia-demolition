@@ -1,0 +1,30 @@
+import { readFileSync } from 'node:fs'
+import { detailFrom, roadsFrom } from '../../src/geo/roads.ts'
+import { toLocal } from '../../src/mission/frame.ts'
+import { PLACEMENTS } from '../../src/mission/landmarks.ts'
+import { CAR_START } from '../../src/mission/spots.ts'
+import { World } from '../../src/mission/world.ts'
+import { Town } from '../../src/physics/town.ts'
+import { Network } from '../../src/traffic/network.ts'
+import { Traffic, touch } from '../../src/traffic/traffic.ts'
+import { blocks, city } from './city.mjs'
+
+export const source = readFileSync(new URL('../../src/geo/roads.json', import.meta.url), 'utf8')
+export const net = new Network(roadsFrom(source)).learn(detailFrom(source)), town = new Town({ blocks, bounds: city.bounds })
+const serrans = PLACEMENTS.find((p) => p.id === 'serrans')
+export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+const corners = (c) => [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]].map(([a, b]) => {
+  const fx = -Math.cos(c.heading), fz = Math.sin(c.heading), u = (a * c.length) / 2, v = b * c.half
+  return [c.x + fx * u - fz * v, c.z + fz * u + fx * v]
+})
+export const overlap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < 6 && (corners(b).some(([x, z]) => touch(a, x, z, 0.02)) || corners(a).some(([x, z]) => touch(b, x, z, 0.02)))
+/** World with a single landmark, so that each test starts quickly, and the car on its starting lane. */
+export function drive(amount, seed, places = [serrans]) {
+  const world = new World(town, places.indexOf(serrans), places)
+  world.traffic = new Traffic(net, amount, (x, z, r) => town.push(x, z, r), seed)
+  world.sim.select('car')
+  const { link, s } = net.nearest(...CAR_START), p = net.of[link].at(-1).path.at(s)
+  world.sim.place(...toLocal(serrans, p.x, p.z), Math.atan2(p.dz, -p.dx) - serrans.yaw)
+  return world
+}
+export const close = (world) => world.sims.forEach((s) => s.dispose())
