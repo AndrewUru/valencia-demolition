@@ -19,6 +19,7 @@ import { piers, riverFrom, sink } from './geo/river.ts'
 import { detailFrom, roadsFrom } from './geo/roads.ts'
 import { toComplex, toLocal } from './mission/frame.ts'
 import { MOATS, PITS, PLACEMENTS } from './mission/landmarks.ts'
+import { fronts, OBSTACLES, planted } from './mission/plaza.ts'
 import { CAR_START, CARS, SPOTS } from './mission/spots.ts'
 import { World } from './mission/world.ts'
 import type { Simulation, ToolId } from './physics/simulation.ts'
@@ -42,7 +43,9 @@ import { Effects } from './view/effects.ts'
 import { ExcavatorView } from './view/excavator.ts'
 import { Machine } from './view/machine.ts'
 import { Operator } from './view/operator.ts'
+import { PlazaView } from './view/plaza.ts'
 import { focus } from './view/reveal.ts'
+import { fronted } from './view/facades.ts'
 import { daylight } from './view/sky.ts'
 import { TrackMarks } from './view/track-marks.ts'
 
@@ -59,7 +62,8 @@ async function start() {
   }
   const complex = complexFrom(complexSource), garden = gardenFrom(gardenSource), river = riverFrom(riverSource), city = sink(cityFrom(citySource), river)
   const dry = (p: XY) => !PITS.some((q) => contains(q.closed, p))
-  city.trees = city.trees.filter(dry)
+  city.trees = city.trees.filter((p) => dry(p) && !planted(p))
+  const square = fronts(city)
   const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: false })
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.03
@@ -67,7 +71,7 @@ async function start() {
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFShadowMap
   await R.init()
-  const world = new World(new Town({ river, bounds: city.bounds, blocks: [...city.blocks, ...solids(complex), ...piers(river), ...MOATS] }), first)
+  const world = new World(new Town({ river, bounds: city.bounds, blocks: [...city.blocks, ...solids(complex), ...piers(river), ...MOATS, ...OBSTACLES] }), first)
 
   const asked = new URLSearchParams(location.search), net = new Network(roadsFrom(roadSource)).learn(detailFrom(roadSource))
   const wanted = Number(asked.get('traffic') ?? CARS)
@@ -82,7 +86,9 @@ async function start() {
   const scenery = complexScene(complex, garden, [river.map.outline, ...PITS.map((p) => p.ring)])
   const streets = new CityView(city, river)
   const streetDetail = new RoadDetail(city, net, undefined, undefined, (p) => dry(p) && (!river.inside(...p) || river.onDeck(...p)))
-  scene.add(scenery.floor, scenery.root, streets.group, streetDetail.group, riverScene(river))
+  const plaza = new PlazaView(), facing = new Town({ bounds: city.bounds, blocks: city.blocks })
+  plaza.group.add(fronted(square, ([x, z]) => facing.height(x, z) === 0))
+  scene.add(plaza.group, scenery.floor, scenery.root, streets.group, streetDetail.group, riverScene(river))
   const frames = PLACEMENTS.map((p) => {
     const frame = new T.Group()
     frame.position.set(p.origin[0], 0, p.origin[1])
@@ -159,7 +165,7 @@ async function start() {
     if (key === cleared) return
     cleared = key
     if (Math.abs(x) < 1700 && Math.abs(z) < 1200) scenery.trees.fell(x, z, reach, settled ? 9 : 0)
-    if (streets.fell(x, z, reach, Math.min(0, y))) renderer.shadowMap.needsUpdate = true
+    if ([streets.fell(x, z, reach, Math.min(0, y)), plaza.fell(x, z, reach, settled ? 9 : 0)].some(Boolean)) renderer.shadowMap.needsUpdate = true
   }
   function resize() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
@@ -203,6 +209,7 @@ async function start() {
     // Beside the building, go back to the starting position as well.
     if (near) world.travel(world.current)
     scenery.trees.replant()
+    plaza.replant()
     effects.clear()
     orbit.look(world.place.site.view)
     if (sim.tool !== 'crane') orbit.select(sim.tool === 'excavator', world.sim.arsenal.craft && world.sim.arsenal)
@@ -598,7 +605,7 @@ async function start() {
       eye.x = x; eye.z = z
     }
     scenery.flow(dt)
-    if (scenery.trees.update(dt) && !pilot) renderer.shadowMap.needsUpdate = true
+    if ([scenery.trees.update(dt), plaza.update(dt)].some(Boolean) && !pilot) renderer.shadowMap.needsUpdate = true
     orbit.update(dt, effects.shake, e, sim.standingEdge, c, !near)
     shoot()
     beacon.update(now, lens.position)

@@ -188,14 +188,29 @@ El edificio se modela simétrico. No se han modelado el movimiento de las lamas,
 
 ## Ajuntament de València
 
-Fuentes: [folleto municipal de la Casa Consistorial](https://www.valencia.es/documents/d/guest/folleto-casa-consistorial-turismo-cast) y contorno de OpenStreetMap (relación 11174923).
+Fuentes: [folleto municipal de la Casa Consistorial](https://www.valencia.es/documents/d/guest/folleto-casa-consistorial-turismo-cast) y contorno de OpenStreetMap (relación 11174923). Las fotografías de Wikimedia Commons y la ortofoto PNOA (CC BY 4.0, scne.es) solo se han usado para medir y contrastar.
 
 | Elemento | Valor del modelo | Origen / precisión |
 | --- | --- | --- |
 | Fachada | 88 m | Publicada |
 | Planta, patios y cuerpo central | — | OpenStreetMap, simplificados en alas rectas |
-| Cornisa, cúpulas y torre del reloj | 22, 35 y 45 m | Estimadas: no se ha encontrado una altura publicada |
-| Huecos, balcón, estatuas y colores | — | Estimados sobre fotografías |
+| Cornisa y pabellones | 17,8 y 25,8 m | Estimadas por perspectiva en dos fotografías, ±1-2 m |
+| Torre del reloj | 45 m de piedra y 57 m con la aguja | Estimada del mismo modo. No se ha encontrado una altura publicada |
+| Cúpulas laterales | 39,3 m | Estimada del mismo modo |
+| Huecos, balcón, escudo, estatuas y colores | — | Estimados sobre fotografías; esculturas simplificadas |
+
+## Plaça de l'Ajuntament
+
+| Elemento | Valor del modelo | Origen / precisión |
+| --- | --- | --- |
+| Fuente | 20 m de diámetro y tazas concéntricas | Diámetro publicado por [Valencia Plaza](https://valenciaplaza.com/valenciaplaza/la-historia-en-las-entranas-de-la-fuente-del-ayuntamiento-diseno-ingenieria-y-evolucion). Alturas, número de chorros y su alcance, estimados |
+| Quioscos, céspedes y contornos de edificios | 13 puestos | OpenStreetMap; aspecto según fotografías |
+| Pavimentos, arbolado y anillos de la fuente | — | Leídos sobre la ortofoto PNOA |
+| Monumento a Francesc de Vinatea | Unos 10 m | Estimado; figura simplificada |
+| Farolas y bancos | 31 y 10 | Modelo según fotografías; posiciones aproximadas |
+| Edificios que rodean la plaza | 18 fachadas, de 21 a 35,5 m sin remates | Contorno de OpenStreetMap; alturas, número de plantas, huecos y remates estimados sobre fotografías |
+
+El Palau de Comunicacions (Correos) lleva sus cúpulas de esquina, el arco con reloj y la torre metálica ([ficha de Visit València](https://www.visitvalencia.com/que-hacer-valencia/cultura-valenciana/monumentos-en-valencia/palacio-de-las-comunicaciones)). El mapa le daba 10,5 m; el modelo usa 21. Los edificios de alrededor son decorado: detienen las máquinas pero no se demuelen.
 
 ## Torres de Serrans
 

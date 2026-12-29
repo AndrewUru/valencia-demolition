@@ -4,7 +4,7 @@ import { triangles } from './garden.ts'
 
 /** Water level above the ground. Real pools are ankle-deep, so machines simply wade across. */
 export const LEVEL = 0.16
-const time = { value: 0 }
+export const time = { value: 0 }
 
 /**
  * Shallow water without a second render of the scene: the reflection is the

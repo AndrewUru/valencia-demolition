@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import * as T from 'three'
 import { RoofCatalog, roofCatalog, roofKey } from '../src/geo/roofs.ts'
+import { cityFrom } from '../src/geo/city.ts'
 import { CityView } from '../src/view/city.ts'
 import { city } from './support/city.mjs'
 
@@ -15,7 +16,8 @@ test('PNOA measurements are attributed and match the actual city geometry', () =
   assert.equal(source.layer, 'OI.OrthoimageCoverage')
   assert.ok(source.dates.length > 0)
   assert.equal(source.citySha256, createHash('sha256').update(readFileSync(new URL('../src/geo/city.json', import.meta.url))).digest('hex'))
-  const keys = new Set(city.blocks.map(roofKey))
+  // As mapped: the game corrects the height of the buildings with a front of their own.
+  const keys = new Set(cityFrom(readFileSync(new URL('../src/geo/city.json', import.meta.url), 'utf8')).blocks.map(roofKey))
   assert.ok(source.records.length > city.blocks.length * .8)
   assert.equal(new Set(source.records.map((r) => r[0])).size, source.records.length)
   for (const [key, color, slot, confidence] of source.records) {

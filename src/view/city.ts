@@ -192,7 +192,7 @@ export class CityView {
       if (!t) this.tiles.set(key, (t = { x: (i + 0.5) * TILE, z: (j + 0.5) * TILE, blocks: [], streets: [], grounds: [], trees: [], down: new Set() }))
       return t
     }
-    for (const b of city.blocks) at(...b.ring[0]).blocks.push(b)
+    for (const b of city.blocks) if (!b.dressed) at(...b.ring[0]).blocks.push(b)
     for (const g of city.grounds) at(...middle(g.ring)).grounds.push(g)
     for (const p of city.trees) at(...p).trees.push(p)
     for (let street of city.streets) {

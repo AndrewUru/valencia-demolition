@@ -111,3 +111,10 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 - Chrome sin ventana, 1366 × 768, vista inicial con la grúa parada: 59,8 FPS de media en 4 s. Es una sola lectura, con el tope de la pantalla en 60 y otra partida abierta en el equipo.
 - La grúa guiada llega al 100 % en unos 240 s de juego. Antes de hacer que parte de las hiladas se deshaga, 80 de las 202 piezas sueltas seguían en su sitio; después, 2.
 - Suite completa: 148/148.
+
+## Ajuntament y su plaza · 29 de diciembre de 2026
+
+- Ajuntament: 149 piezas y unos 54 000 triángulos. La grúa guiada llega al 100 % en unos 300 s de juego; quedan menos de 12 piezas sueltas en su sitio.
+- La plaza añade unos 88 000 triángulos y 24 llamadas de dibujo en la vista inicial. Los chorros se calculan en la gráfica. Solo proyecta sombra el cuerpo de los edificios, no los huecos ni los balcones, y los barrotes se ocultan a más de 150 m.
+- Chrome sin ventana, 1366 × 768, con otra carga en la gráfica, alternando la plaza visible y oculta: 39,4 y 41,0 FPS en una tanda; 32,3 y 38,2 en otra. Antes de quitar las sombras del relieve eran 39,9 y 50,6. No se ha medido con el equipo libre.
+- Suite repartida en seis grupos: 152 de 153. La única fallida comparaba las cubiertas con alturas ya corregidas; se cambió para usar el mapa original y pasa. Después se separaron las sombras y se añadió una prueba; se repitieron las de Ajuntament, cubiertas y ciudad, 18/18.

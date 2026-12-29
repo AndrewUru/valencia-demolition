@@ -42,6 +42,8 @@ La escena usa coordenadas del mapa. Las máquinas y las cámaras viven en un gru
 
 El tráfico no cambia, porque sus carriles siguen a cota 0. `World.body` deja de avisarle del jugador cuando este baja al lecho. La grúa y la excavadora trabajan solo a nivel de calle y `World.swap` las rechaza abajo.
 
+`src/mission/plaza.ts` reúne los datos de la plaça de l'Ajuntament: obstáculos, mobiliario, arbolado y edificios con fachada propia. `fronts()` corrige su altura y los marca con `dressed` para que `CityView` no los dibuje; siguen deteniendo las máquinas. `src/view/facades.ts` levanta esas fachadas y `src/view/plaza.ts` dibuja el resto. Quioscos, farolas y bancos ceden como los árboles y vuelven al reconstruir.
+
 `src/view/river.ts` dibuja lecho, muros, tableros, bóvedas y rampas. El suelo de la ciudad lleva un hueco con el mismo contorno. `src/view/city.ts` apoya en el lecho el césped, los senderos, los árboles y los pabellones, y mantiene las calzadas a cota 0.
 
 ## Maquinaria y cambio de herramienta
