@@ -104,3 +104,10 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 - Chrome sin ventana, 1366 × 768, 12 coches, parado sobre el Pont dels Serrans: entre 55 y 60 FPS con el río visible y unos 60 con él oculto, en tandas alternas de 3 s.
 - El río añade unos 45 000 triángulos en 14 mallas. Crear su geometría cuesta unos 0,15 s y su mapa de alturas, 0,13 s, medidos en Node.
 - No se ha repetido el barrido de 221 zonas de tráfico: la red no ha cambiado y todos sus carriles y giros siguen libres de obstáculos según las pruebas.
+
+## Torres de Serrans · 29 de diciembre de 2026
+
+- 202 piezas y unos 41 000 triángulos, sin contar los fosos. Las juntas de los sillares se dibujan en el material y no añaden piezas.
+- Chrome sin ventana, 1366 × 768, vista inicial con la grúa parada: 59,8 FPS de media en 4 s. Es una sola lectura, con el tope de la pantalla en 60 y otra partida abierta en el equipo.
+- La grúa guiada llega al 100 % en unos 240 s de juego. Antes de hacer que parte de las hiladas se deshaga, 80 de las 202 piezas sueltas seguían en su sitio; después, 2.
+- Suite completa: 148/148.

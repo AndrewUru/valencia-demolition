@@ -6,7 +6,7 @@ import { toComplex } from '../src/mission/frame.ts'
 import { PITS, PLACEMENTS } from '../src/mission/landmarks.ts'
 import { SERRANS } from '../src/mission/serrans.ts'
 import { Simulation } from '../src/physics/simulation.ts'
-import { bounds, volume } from './support/models.mjs'
+import { bounds, demolish, volume } from './support/models.mjs'
 import { net, town } from './support/traffic.mjs'
 
 await R.init()
@@ -46,7 +46,7 @@ test('Serrans is hollow: the gate goes through, and the rooms open to the city b
   assert.ok(!filled(-20.5, 12, 0.1) && filled(-10.5, 12, 0.1))
 })
 
-test('the moats stop machines, leave the way to the gate and every lane free, and take the rubble', () => {
+test('the moats stop machines, and leave the way to the gate and every lane free', () => {
   assert.equal(PITS.length, 2)
   for (const s of [-1, 1]) {
     const p = toComplex(place, 5, s * 13)
@@ -64,13 +64,18 @@ test('the moats stop machines, leave the way to the gate and every lane free, an
   })
   assert.ok(near > 0)
   for (const s of place.site.pit.solids) assert.ok(volume(s) > 0)
-  // A cut tower falls into the moat, but nothing goes through its floor.
+})
+
+test('once cleared, the towers lie in a heap: nothing stays up, and the moat holds what falls in', () => {
   const sim = new Simulation(place.site)
   try {
-    for (const p of sim.structure.parts) if (!p.needed) p.state = 'loose'
-    sim.structure.propagate()
-    let low = 0
-    for (let i = 0; i < 900; i++) { sim.step(); sim.drain(); for (const p of sim.structure.parts) low = Math.min(low, p.pos.y) }
-    assert.ok(low > -SERRANS.moat - 0.6, String(low))
+    demolish(sim, 60 * 300)
+    for (let i = 0; i < 300; i++) sim.step()
+    assert.equal(sim.structure.progress, 100)
+    const left = sim.structure.parts.map((p) => ({ from: p.pos, at: sim.bodies[p.id]?.translation() })).filter((p) => p.at)
+    const upright = left.filter(({ from, at }) => from.y > 5 && Math.hypot(at.x - from.x, at.y - from.y, at.z - from.z) < 1.5)
+    assert.ok(left.length > 100 && upright.length < 12, `${upright.length} of ${left.length} in place`)
+    const low = Math.min(...left.map((p) => p.at.y))
+    assert.ok(low < -1 && low > -SERRANS.moat - 0.1, String(low))
   } finally { sim.dispose() }
 })

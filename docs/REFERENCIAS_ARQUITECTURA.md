@@ -199,7 +199,22 @@ Fuentes: [folleto municipal de la Casa Consistorial](https://www.valencia.es/doc
 
 ## Torres de Serrans
 
-Fuentes: [Ajuntament de València](https://www.valencia.es/es/-/infociudad-torres-de-serranos) y [guía de Barceló](https://www.barcelo.com/guia-turismo/es/espana/valencia/que-ver/torres-de-serranos/). Altura de 33 m publicada; planta de OpenStreetMap. El arco, la tracería y las salas abiertas a la ciudad son estimados.
+Fuentes: [Ajuntament de València](https://www.valencia.es/es/-/infociudad-torres-de-serranos) y [guía de Barceló](https://www.barcelo.com/guia-turismo/es/espana/valencia/que-ver/torres-de-serranos/). Forma y proporciones: planta y alzados de la restauración en [C. Mileto y F. Cervera, «La restauración de las Torres de Serranos», Loggia 14-15](https://polipapers.upv.es/index.php/loggia/article/download/3561/3791), y [ficha municipal de la puerta](https://www.valencia.es/documents/20142/629631/1.10+PUERTA+DE+SERRANOS_firmado.pdf/1ec0ff7b-03ad-8a58-1bf4-d8a7cb5818c3). Las fotografías de Wikimedia Commons y la ortofoto PNOA (CC BY 4.0, scne.es) solo se han usado para contrastar.
+
+| Dato | Valor en el modelo | Procedencia |
+| --- | --- | --- |
+| Altura | 33,6 m hasta los remates de las escaleras; 31 m hasta las almenas | Medida sobre el alzado. Se publican 33 m |
+| Escala de los planos | 0,0335 m por píxel del alzado norte | Deducida del recinto de OpenStreetMap; la ortofoto coincide en un 2-3 % |
+| Cuerpo de las torres | 38,6 m de ancho y 21,1 m de fondo | Medido sobre la planta |
+| Puerta | 4,2 m de luz y 6,3 m de altura | Medida sobre el alzado |
+| Moldura, matacanes, cuerpo superior | A 10,2, de 17,65 a 22,7 y hasta 31 m | Medida sobre el alzado |
+| Panel sobre la puerta | 11 calles, las tres centrales con arco | Contadas en el alzado de detalle |
+| Cara a la ciudad | Dos salas abiertas por torre, la central y la escalera oeste | Medida sobre el alzado sur |
+| Foso | 4,4 m de profundidad y talud de 3,15 m | Medido sobre los planos |
+
+Son estimados los espesores ocultos, el interior de las bóvedas, la posición exacta de las escaleras de caracol, el despiece de los sillares y los colores. La tracería, los escudos, las gárgolas y la moldura de cabezas están simplificados. No se han modelado las rejas, los bolardos ni las estancias bajas. La esquina exterior del foso se ha recortado para no invadir la calzada estimada.
+
+En el juego los fosos detienen a los vehículos y reciben los escombros. Al ceder, parte de las hiladas se deshace para que las torres no queden en pie una vez sueltas.
 
 ## Mestalla
 
