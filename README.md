@@ -1,4 +1,6 @@
 # València Demolition
+<img width="1672" height="941" alt="Excavadora y bola de demolición en Valencia" src="https://github.com/user-attachments/assets/ec3e4038-324e-4abc-9928-873bb7083d1f" />
+
 
 Versión 0.4.0 · Ciudad abierta. Diez monumentos demolibles de València en un único mundo, unidos por las calles reales de OpenStreetMap. Las cinco máquinas pasan de uno a otro conduciendo o volando, sin cargas ni cortes.
 
