@@ -2,6 +2,7 @@ import type { City, Ground } from '../geo/city.ts'
 import type { ComplexMap } from '../geo/complex.ts'
 import type { GardenMap } from '../geo/garden.ts'
 import type { XY } from '../geo/projection.ts'
+import type { Ramp } from '../geo/river.ts'
 import { toComplex } from '../mission/frame.ts'
 import type { Spot } from '../mission/spots.ts'
 import type { World } from '../mission/world.ts'
@@ -33,12 +34,12 @@ export class CityMap {
   private actions: Actions
   /** Way along the streets to the destination. */
   way?: XY[]
-  constructor(city: City, complex: ComplexMap, garden: GardenMap, world: World, extra: Spot[], actions: Actions) {
+  constructor(city: City, complex: ComplexMap, garden: GardenMap, world: World, extra: Spot[], actions: Actions, ramps: Ramp[] = []) {
     this.world = world
     this.actions = actions
     this.north = (complex.axis * Math.PI) / 180
     this.origin = [city.bounds.x0, city.bounds.z0]
-    this.draw(city, complex, garden)
+    this.draw(city, complex, garden, ramps)
     this.spots = world.places.map((p, i) => {
       const parts = world.sims[i].structure.parts
       return toComplex(p, parts.reduce((n, q) => n + q.pos.x, 0) / parts.length, parts.reduce((n, q) => n + q.pos.z, 0) / parts.length)
@@ -87,7 +88,7 @@ export class CityMap {
   private forth(x: number, z: number): XY { const c = Math.cos(this.north), s = Math.sin(this.north); return [x * c - z * s, x * s + z * c] }
   private back(e: number, s: number): XY { const c = Math.cos(this.north), k = Math.sin(this.north); return [e * c + s * k, s * c - e * k] }
 
-  private draw(city: City, complex: ComplexMap, garden: GardenMap) {
+  private draw(city: City, complex: ComplexMap, garden: GardenMap, ramps: Ramp[]) {
     const { x0, x1, z0, z1 } = city.bounds, g = this.sheet.getContext('2d')!
     this.sheet.width = (x1 - x0) * SCALE
     this.sheet.height = (z1 - z0) * SCALE
@@ -120,6 +121,11 @@ export class CityMap {
     }
     fill('#46515a', [...city.blocks.map((b) => b.ring), ...complex.shapes.filter((s) => s.kind === 'building').map((s) => s.ring)])
     fill('#59656c', city.blocks.filter((b) => b.height > 30).map((b) => b.ring))
+    // Arrows on the ways down to the riverbed.
+    fill('#f3e3b3', ramps.map(({ at, along, in: side }) => {
+      const p = (s: number, w: number): XY => [at[0] + along[0] * s + side[0] * w, at[1] + along[1] * s + side[1] * w]
+      return [p(2, 1), p(62, 1), p(62, -5), p(78, 6), p(62, 17), p(62, 11), p(2, 11)]
+    }))
   }
   /** Shared drawing plus the landmarks, coloured by what is left of them. */
   private scene(g: CanvasRenderingContext2D, w: number, h: number, zoom: number, [x, z]: XY) {

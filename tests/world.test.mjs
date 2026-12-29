@@ -5,11 +5,11 @@ import { PLACEMENTS } from '../src/mission/landmarks.ts'
 import { World } from '../src/mission/world.ts'
 import { idle } from '../src/physics/arsenal.ts'
 import { Town } from '../src/physics/town.ts'
-import { blocks, city } from './support/city.mjs'
+import { terrain } from './support/city.mjs'
 import { route } from './support/route.mjs'
 
 await R.init()
-const town = new Town({ blocks, bounds: city.bounds })
+const town = new Town(terrain)
 // Three neighbours and the two ends of the longest journey are enough here; each landmark has its own tests.
 const places = ['hemisferic', 'museu', 'ajuntament', 'serrans'].map((id) => PLACEMENTS.find((p) => p.id === id))
 const index = (id) => places.findIndex((p) => p.id === id)
@@ -121,7 +121,7 @@ test('a shot reaches a landmark that is not in charge, and its ruins settle', ()
 }))
 
 test('every machine keeps the landmark it was sent to, also where work sites overlap', () => {
-  const world = new World(new Town({ blocks, bounds: city.bounds }))
+  const world = new World(new Town(terrain))
   try {
     for (const tool of ['crane', 'excavator', 'tank', 'turret', 'heli']) {
       world.swap(tool)

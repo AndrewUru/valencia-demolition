@@ -37,7 +37,7 @@ export class World {
   /** Position and heading of the machine on the map. */
   get driver() {
     const d = this.sim.driver, [x, z] = toComplex(this.place, d.x, d.z)
-    return { x, z, heading: d.heading + this.place.yaw }
+    return { x, z, y: this.sim.arsenal.craft ? this.sim.arsenal.y : 0, heading: d.heading + this.place.yaw }
   }
   /** Where the machine works: under its boom, at its bucket or some way ahead. */
   private get reach() {
@@ -102,7 +102,7 @@ export class World {
       height: (x, z, from) => this.town.height(...toComplex(here, x, z), from),
       explode: (at, dir, weapon) => {
         const p = out(at), way = turn(dir, here.yaw)
-        if (p.y < 6) this.traffic?.blast(p.x, p.z, weapon.radius * 5, weapon.energy)
+        if (p.y < 6 && p.y > -1.2) this.traffic?.blast(p.x, p.z, weapon.radius * 5, weapon.energy)
         others(p, weapon.radius * 12, (sim, j, local) => {
           sim.strike(local, turn(way, -this.places[j].yaw), weapon)
           this.restless[j] = SETTLE
@@ -110,10 +110,10 @@ export class World {
       },
     }
   }
-  /** Machine at the controls as the traffic sees it. Nothing while it flies. */
+  /** Machine at the controls as the traffic sees it. Nothing while it flies or down in the riverbed. */
   get body(): Body | undefined {
     const { sim } = this, a = sim.arsenal, { x, z, heading } = this.driver
-    if (a.craft && a.y > 4) return
+    if (a.craft && (a.y > 4 || a.y < -1.5)) return
     const car = a.craft?.mode === 'road', dx = -Math.cos(heading), dz = Math.sin(heading)
     const speed = a.craft ? a.speed : sim.excavator.active ? sim.excavator.speed : sim.crane.speed
     const radius = a.craft?.radius ?? (sim.excavator.active ? 2.2 : 3 * sim.site.rig.chassis)
@@ -159,17 +159,20 @@ export class World {
     const x = tool === 'crane' ? site.rig.startX ?? site.rig.machineX : tool === 'excavator' ? site.digger?.x ?? front + 12 : front + 28
     const y = sim.arsenal.y
     sim.select(tool)
-    if (sim.arsenal.craft?.mode === 'hover') sim.arsenal.y = Math.max(y, sim.arsenal.craft.start)
+    if (sim.arsenal.craft) sim.arsenal.y = sim.arsenal.craft.mode === 'hover' ? Math.max(y, sim.arsenal.craft.start) : 0
     sim.place(x, tool === 'excavator' ? site.digger?.z ?? 0 : 0, 0)
   }
-  /** Change machine on the spot. */
+  /** Change machine on the spot. The crane and the excavator need the level of the streets, so not in the riverbed. */
   swap(tool: ToolId) {
-    const sim = this.sim, { x, z, heading } = sim.driver
-    if (tool === sim.tool) return
+    const sim = this.sim, { x, z, heading } = sim.driver, at = this.driver
+    if (tool === sim.tool) return true
+    const low = this.town.height(at.x, at.z, Math.min(at.y, 0) + 0.6)
+    if (low < -0.3 && (tool === 'crane' || tool === 'excavator')) return false
     sim.select(tool)
     const c = sim.arsenal.craft
-    if (c) sim.arsenal.y = c.mode === 'hover' ? c.start : 0
+    if (c) sim.arsenal.y = c.mode === 'hover' ? c.start : low
     sim.place(x, z, heading)
+    return true
   }
   rebuild(i: number) {
     const old = this.sims[i], next = this.build(i)

@@ -77,21 +77,21 @@ export class ArsenalView {
     model.root.visible = !inside
     model.root.position.set(a.x, a.y, a.z)
     const air = c.mode === 'hover'
-    model.root.rotation.set(-a.bank - (air ? a.side * 0.012 : 0), a.heading, air ? a.speed * 0.008 : 0, 'YZX')
+    model.root.rotation.set(-a.bank - (air ? a.side * 0.012 : 0), a.heading, air ? a.speed * 0.008 : -a.tilt, 'YZX')
     model.turret.rotation.y = a.yaw
     model.gun.rotation.z = -a.pitch
     model.animate(a, this.time, dt)
     if (air) {
       const s = c.radius * 2.8 * (1 + a.y * 0.008)
       this.blob.visible = true
-      this.blob.position.set(a.x, 0.09, a.z)
+      this.blob.position.set(a.x, a.below + 0.09, a.z)
       this.blob.scale.set(s, 1, s)
-      this.blob.rotation.y = 0
+      this.blob.rotation.set(0, 0, 0)
     } else if (c.mode === 'road') {
       this.blob.visible = true
       this.blob.position.set(a.x, a.y + 0.03, a.z)
       this.blob.scale.set(5.8, 1, 2.7)
-      this.blob.rotation.y = a.heading
+      this.blob.rotation.set(0, a.heading, -a.tilt, 'YZX')
     }
 
     const o = this.pose

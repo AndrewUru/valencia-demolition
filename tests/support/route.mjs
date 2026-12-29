@@ -3,7 +3,7 @@ export function route(world, from, to, radius, cell = 6) {
   const key = (i, j) => i * 100000 + j, free = new Map()
   const open = (i, j) => {
     const k = key(i, j)
-    if (!free.has(k)) free.set(k, !world.town.push(i * cell, j * cell, radius, 0.5) && world.places.every((_, n) => world.distance(n, i * cell, j * cell) > radius))
+    if (!free.has(k)) free.set(k, world.town.height(i * cell, j * cell, 0.5) > -0.3 && !world.town.push(i * cell, j * cell, radius, 0.5) && world.places.every((_, n) => world.distance(n, i * cell, j * cell) > radius))
     return free.get(k)
   }
   const near = ([x, z]) => {

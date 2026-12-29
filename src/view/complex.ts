@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { ComplexMap, ComplexShape } from '../geo/complex.ts'
+import type { XY } from '../geo/projection.ts'
 import { Batch } from './batch.ts'
 import type { GardenMap } from '../geo/garden.ts'
 import { gardenGround } from './garden.ts'
@@ -16,7 +17,7 @@ const box = ({ ring }: ComplexShape) => {
  * Surroundings of the mission in the frame of the complex. Outlines come from
  * OpenStreetMap. The Umbracle is only a volume and cannot be damaged.
  */
-export function complexScene(map: ComplexMap, garden: GardenMap) {
+export function complexScene(map: ComplexMap, garden: GardenMap, trench?: XY[]) {
   const root = new T.Group()
   const b = new Batch()
   // Joints every ten metres on the main axis give the eye a scale to read.
@@ -36,7 +37,7 @@ export function complexScene(map: ComplexMap, garden: GardenMap) {
     }
   }
   const trees = new Trees(garden.trees)
-  const ground = gardenGround(garden), floor = ground.getObjectByName('floor')!
+  const ground = gardenGround(garden, trench), floor = ground.getObjectByName('floor')!
   ground.remove(floor)
   root.add(ground, b.build(), streets(map), waterSurface(garden.water), trees.group)
   return { root, floor, trees, flow }

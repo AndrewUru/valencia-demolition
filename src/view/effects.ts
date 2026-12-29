@@ -44,6 +44,8 @@ export class Effects {
   private next = 0
   active = 0
   shake = 0
+  /** Level of the ground, where it is not flat. */
+  ground: (x: number, z: number) => number = () => 0
   private scale: number
   constructor(scene: T.Scene, scale = 1) {
     this.scale = scale
@@ -154,8 +156,9 @@ export class Effects {
       p.pos.addScaledVector(p.velocity, dt)
       if (p.solid) {
         p.velocity.y -= dt * g.gravity
-        if (p.pos.y < 0.03) {
-          p.pos.y = 0.03
+        const floor = p.pos.y < 0.03 ? this.ground(p.pos.x, p.pos.z) + 0.03 : -Infinity
+        if (p.pos.y < floor) {
+          p.pos.y = floor
           p.velocity.y = Math.abs(p.velocity.y) * 0.27
         }
         o.position.copy(p.pos)

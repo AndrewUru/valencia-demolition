@@ -9,11 +9,13 @@ import { AudioFX } from './audio.ts'
 import complexSource from './geo/arts.json?raw'
 import citySource from './geo/city.json?raw'
 import gardenSource from './geo/garden.json?raw'
+import riverSource from './geo/river.json?raw'
 import roadSource from './geo/roads.json?raw'
 import { cityFrom, solids } from './geo/city.ts'
 import { complexFrom } from './geo/complex.ts'
 import { gardenFrom } from './geo/garden.ts'
 import type { XY } from './geo/projection.ts'
+import { piers, riverFrom, sink } from './geo/river.ts'
 import { detailFrom, roadsFrom } from './geo/roads.ts'
 import { toComplex, toLocal } from './mission/frame.ts'
 import { PLACEMENTS } from './mission/landmarks.ts'
@@ -33,6 +35,8 @@ import { Beacon } from './view/beacon.ts'
 import { Building } from './view/building.ts'
 import { CarsView, Guide, RoadsDebug } from './view/cars.ts'
 import { CityView } from './view/city.ts'
+import { RoadDetail } from './view/road-detail.ts'
+import { riverScene } from './view/river.ts'
 import { complexScene } from './view/complex.ts'
 import { Effects } from './view/effects.ts'
 import { ExcavatorView } from './view/excavator.ts'
@@ -53,7 +57,7 @@ async function start() {
     el('loading').querySelector('small')!.textContent = 'Este juego necesita WebGL 2 y aceleración gráfica.'
     return
   }
-  const complex = complexFrom(complexSource), garden = gardenFrom(gardenSource), city = cityFrom(citySource)
+  const complex = complexFrom(complexSource), garden = gardenFrom(gardenSource), river = riverFrom(riverSource), city = sink(cityFrom(citySource), river)
   const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: false })
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.03
@@ -61,7 +65,7 @@ async function start() {
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFShadowMap
   await R.init()
-  const world = new World(new Town({ bounds: city.bounds, blocks: [...city.blocks, ...solids(complex)] }), first)
+  const world = new World(new Town({ river, bounds: city.bounds, blocks: [...city.blocks, ...solids(complex), ...piers(river)] }), first)
 
   const asked = new URLSearchParams(location.search), net = new Network(roadsFrom(roadSource)).learn(detailFrom(roadSource))
   const wanted = Number(asked.get('traffic') ?? CARS)
@@ -73,9 +77,10 @@ async function start() {
 
   const scene = new T.Scene()
   const sky = daylight(scene)
-  const scenery = complexScene(complex, garden)
-  const streets = new CityView(city)
-  scene.add(scenery.floor, scenery.root, streets.group)
+  const scenery = complexScene(complex, garden, river.map.outline)
+  const streets = new CityView(city, river)
+  const streetDetail = new RoadDetail(city, net, undefined, undefined, (p) => !river.inside(...p) || river.onDeck(...p))
+  scene.add(scenery.floor, scenery.root, streets.group, streetDetail.group, riverScene(river))
   const frames = PLACEMENTS.map((p) => {
     const frame = new T.Group()
     frame.position.set(p.origin[0], 0, p.origin[1])
@@ -96,6 +101,7 @@ async function start() {
   const arsenal = new ArsenalView(stage)
   const marks = new TrackMarks(scene)
   const effects = new Effects(scene, 2.6)
+  effects.ground = (x, z) => river.height(x, z, 0.5)
   const beacon = new Beacon(scene)
   const cars = new CarsView(), arrows = new Guide(), debug = new RoadsDebug(net)
   scene.add(cars.group, arrows.mesh, debug.group)
@@ -133,9 +139,10 @@ async function start() {
     lens.matrix.decompose(lens.position, lens.quaternion, lens.scale)
     lens.updateMatrixWorld(true)
     sky.around(lens.position)
-    const { x, z } = world.driver, a = sim.arsenal
+    streetDetail.update(lens.position.x, lens.position.z)
+    const { x, y, z } = world.driver, a = sim.arsenal
     // Trees open up in front of the machine, but not in front of a cockpit.
-    from.set(x, a.craft?.mode === 'hover' ? a.y : 2.5, z).applyMatrix4(lens.matrixWorldInverse)
+    from.set(x, a.craft?.mode === 'hover' ? a.y : y + 2.5, z).applyMatrix4(lens.matrixWorldInverse)
     focus.value.set(from.x, from.y, from.z, orbit.inside ? 0 : a.craft ? a.craft.radius * 1.3 : sim.excavator.active ? 4 : 9)
     scenery.root.visible = Math.hypot(x - 80, z + 60) < 2100
     frames.forEach((f, i) => { f.visible = world.distance(i, lens.position.x, lens.position.z) < 1500 })
@@ -143,14 +150,14 @@ async function start() {
   /** Trees give way to whichever machine is working. */
   let cleared = ''
   function clear(settled = false) {
-    const { x, z } = world.driver, a = sim.arsenal
+    const { x, y, z } = world.driver, a = sim.arsenal
     if (a.craft && a.y > 9) return
     const reach = a.craft?.mode === 'road' ? 1.3 : a.craft ? a.craft.radius * 1.15 : sim.excavator.active ? 2.4 : 3.6 * sim.site.rig.chassis
     const key = [x.toFixed(1), z.toFixed(1), sim.tool].join()
     if (key === cleared) return
     cleared = key
     if (Math.abs(x) < 1700 && Math.abs(z) < 1200) scenery.trees.fell(x, z, reach, settled ? 9 : 0)
-    if (streets.fell(x, z, reach)) renderer.shadowMap.needsUpdate = true
+    if (streets.fell(x, z, reach, Math.min(0, y))) renderer.shadowMap.needsUpdate = true
   }
   function resize() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
@@ -236,7 +243,7 @@ async function start() {
   /** Way along the streets to the destination, if both ends are near the network. */
   let course: Path | undefined, checked = 0
   function find(now = false) {
-    const { x, z, heading } = world.driver, road = sim.arsenal.craft?.mode !== 'hover'
+    const { x, y, z, heading } = world.driver, road = sim.arsenal.craft?.mode !== 'hover' && y > -1
     // While the way is being followed it only gets shorter; it is worked out again after leaving it.
     const on = !now && road && course ? new Path(course.cut(0, Math.min(course.length, 120))).near(x, z) : undefined
     const had = !!course
@@ -266,7 +273,10 @@ async function start() {
   function changeMachine(tool: ToolId) {
     showHangar(false)
     if (tool === sim.tool) return
-    world.swap(tool)
+    if (!world.swap(tool)) {
+      controls.notify('La grúa y la excavadora trabajan a nivel de calle: sube primero por una rampa', 3200)
+      return
+    }
     const digging = tool === 'excavator', craft = sim.arsenal.craft, car = craft?.mode === 'road'
     orbit.select(digging, craft && sim.arsenal)
     machine.show(tool === 'crane')
@@ -359,7 +369,7 @@ async function start() {
     close: back,
     choose: (i) => { back(); destine(i) },
     travel: (i) => { back(); travel(i) },
-  })
+  }, river.map.ramps)
   el('mini').onclick = () => el('map').click()
   el('rebuildAll').onclick = () => {
     world.sims.forEach((_, i) => { if (i !== world.current) rebuild(i) })
@@ -489,7 +499,7 @@ async function start() {
     audio.crash(Math.min(1, power + 0.15) * level)
   }
   /** Street under the wheels. */
-  let street: { name: string; speed: number } | undefined
+  let street: { name: string; speed?: number } | undefined
   const eye = { x: 0, z: 0 }
   let blink = 0
   function frame(now: number) {
@@ -510,7 +520,7 @@ async function start() {
       for (const w of sim.arsenal.fired) audio.fire(w)
       const d = world.driver, a = sim.arsenal
       const print = (m: { leftTrack: number; rightTrack: number }, scale?: number) =>
-        marks.step({ x: d.x, z: d.z, heading: d.heading, leftTrack: m.leftTrack, rightTrack: m.rightTrack }, scale)
+        marks.step({ x: d.x, z: d.z, heading: d.heading, leftTrack: m.leftTrack, rightTrack: m.rightTrack }, scale, d.y)
       world.flow(visible)
       listen()
       if (a.bump) crash(d.x - Math.cos(d.heading) * 2, d.z + Math.sin(d.heading) * 2, a.bump / 16)
@@ -539,7 +549,7 @@ async function start() {
       buildings[i].sync(world.sims[i])
       buildings[i].rest(world.resting(i))
     }
-    const c = sim.crane, e = sim.excavator, a = sim.arsenal, { x, z, heading } = world.driver
+    const c = sim.crane, e = sim.excavator, a = sim.arsenal, { x, y, z, heading } = world.driver
     const near = world.distance(world.current, x, z) < SITE
     if (steps > 0 || moving) {
       if (pilot) {
@@ -596,7 +606,7 @@ async function start() {
     if (now - checked > 700) {
       checked = now
       const here = net.nearest(x, z, a.craft?.mode === 'road' ? heading : undefined)
-      street = here.d < 9 ? net.links[here.link] : undefined
+      street = y < -1 ? { name: 'Jardí del Túria', speed: undefined } : here.d < 9 ? net.links[here.link] : undefined
       if (goal >= 0) find()
     }
     renderer.render(scene, lens)

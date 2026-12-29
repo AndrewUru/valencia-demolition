@@ -6,7 +6,8 @@ import type { ComplexMap } from './complex.ts'
  * complex. Coordinates travel as zigzag varints in units of 20 cm, each point
  * relative to the previous one, so that the whole city fits in the single file.
  */
-export type Block = { height: number; ring: XY[]; seed: number }
+/** `height` is the level of the roof; `base` is where the walls start, below zero in the riverbed. */
+export type Block = { height: number; ring: XY[]; seed: number; base?: number }
 export type Street = { width: number; walk: boolean; line: XY[] }
 export type Ground = 'park' | 'grass' | 'pitch' | 'water'
 export const GROUNDS: Ground[] = ['park', 'grass', 'pitch', 'water']

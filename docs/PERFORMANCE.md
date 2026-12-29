@@ -1,5 +1,18 @@
 # Rendimiento y validación
 
+## Cubiertas PNOA · 29 de diciembre de 2026
+
+- 21 394 mediciones y un atlas JPEG compartido de 2048 × 2048 (1 239 218 bytes). La textura añade aproximadamente 16 MiB de memoria gráfica base, sin mipmaps. Las coordenadas de cubierta usan dos enteros normalizados de 16 bits por vértice. No se añaden mallas, llamadas de dibujo ni triángulos.
+- La carga utiliza datos incorporados al paquete y funciona sin conexión. Hasta cargar la imagen se muestra el color medido, evitando cubiertas negras. Las fachadas no reciben coordenadas del atlas.
+- Pasan las 22 pruebas de cubiertas, ciudad, detalle viario, controles e inicio, y dos pruebas de Python de proyección y filtrado de muestras. La reconstrucción completa desde caché sin red produce un archivo idéntico. TypeScript, Vite y el HTML autónomo compilan; esta muestra ocupa 9 777 430 bytes.
+- Se inspeccionaron recortes de ortofoto, colores medidos y patrones reducidos. Falta validar la iluminación del material y medir FPS y memoria real de GPU en una partida; estos controles de datos y de geometría no sustituyen esa medición.
+
+## Aceras y detalle viario de Serrans · 29 de diciembre de 2026
+
+- Piloto visual limitado a 650 m alrededor de Serrans: 34 mallas en celdas de 180 m, de las que 21 están visibles desde el inicio del turismo. La geometría completa añade 35 027 triángulos y aproximadamente 2 MB de atributos. Las cifras no incluyen las pasadas de sombras ni el resto de la escena.
+- Preparar el detalle tarda unos 0,4 s en una muestra de Node. Los índices espaciales y los arrays temporales se liberan tras construir las mallas. No hay cuerpos físicos adicionales ni trabajo de generación por fotograma.
+- Pasan las 12 pruebas de ciudad y detalle viario, además de TypeScript, Vite y el empaquetado autónomo. Se inspeccionó una proyección en planta del entorno de Santa Mònica y Guadalaviar; no sustituye la revisión de materiales en WebGL. El acceso al navegador no estaba disponible y no se ha medido el cambio de FPS en GPU.
+
 El juego usa instancias, un máximo de 68 fragmentos físicos adicionales por simulación, 440 partículas visuales y una densidad de renderizado máxima de 1,5. Cada monumento tiene su mundo físico: avanza el activo, más los dañados o abandonados en los últimos doce segundos. La ciudad no crea cuerpos físicos. Los apartados siguientes son históricos: las cifras corresponden a la versión de cada fecha, incluido el primer escenario, ya retirado.
 
 ## Pruebas del prototipo

@@ -128,6 +128,9 @@ export class Arsenal {
   rise = 0
   angular = 0
   bank = 0
+  /** Nose up, following the slope of the ground, and level of the ground under an aircraft. */
+  tilt = 0
+  below = 0
   /** Barrel relative to the hull. */
   yaw = 0
   pitch = 0
@@ -172,7 +175,7 @@ export class Arsenal {
     if (this.craft) this.places.set(this.craft.id, { x: this.x, y: this.y, z: this.z, heading: this.heading })
     this.craft = id && CRAFTS[id]
     this.halt()
-    this.yaw = this.pitch = this.bank = 0
+    this.yaw = this.pitch = this.bank = this.tilt = this.below = 0
     this.timers = [0, 0]
     if (!this.craft) return
     const c = this.craft, air = c.mode === 'hover'
@@ -188,7 +191,7 @@ export class Arsenal {
     const { x, y, z } = move(from)
     Object.assign(this, {
       x, y, z, heading: wrap(from.heading + turn), speed: from.speed, side: from.side, rise: from.rise, angular: from.angular,
-      bank: from.bank, wheel: from.wheel, yaw: from.yaw, pitch: from.pitch, leftTrack: from.leftTrack, rightTrack: from.rightTrack, count: from.count,
+      bank: from.bank, tilt: from.tilt, below: from.below, wheel: from.wheel, yaw: from.yaw, pitch: from.pitch, leftTrack: from.leftTrack, rightTrack: from.rightTrack, count: from.count,
       timers: [...from.timers], ready: from.ready, reachable: from.reachable,
     })
     this.aim = from.aim && move(from.aim)
@@ -349,6 +352,8 @@ export class Arsenal {
       }
     }
     const travelled = (x - this.x) * d.x + (z - this.z) * d.z
+    if (ground) this.lean(y - this.y, travelled)
+    else this.below = this.field.height(x, z, 0.5)
     this.leftTrack += travelled - this.angular * 1.7 * dt
     this.rightTrack += travelled + this.angular * 1.7 * dt
     this.x = x; this.y = y; this.z = z
@@ -394,9 +399,15 @@ export class Arsenal {
       this.blocked = true
       return
     }
-    this.y += clamp(ground - this.y, -6 * dt, 2 * dt)
+    const rise = clamp(ground - this.y, -6 * dt, 5 * dt)
+    this.y += rise
+    this.lean(rise, this.speed * dt)
     this.leftTrack += this.speed * dt; this.rightTrack = this.leftTrack
     this.x = x; this.z = z; this.heading = heading
+  }
+  /** Follow the slope that has just been climbed or descended. */
+  private lean(rise: number, run: number) {
+    if (Math.abs(run) > 0.004) this.tilt += (clamp(rise / run, -0.28, 0.28) - this.tilt) * Math.min(1, dt * 7)
   }
   private knock(loss: number) { if (Math.abs(loss) > 2.5) this.bump = Math.max(this.bump, Math.abs(loss)) }
 

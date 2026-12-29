@@ -7,10 +7,10 @@ import { World } from '../../src/mission/world.ts'
 import { Town } from '../../src/physics/town.ts'
 import { Network } from '../../src/traffic/network.ts'
 import { Traffic, touch } from '../../src/traffic/traffic.ts'
-import { blocks, city } from './city.mjs'
+import { terrain } from './city.mjs'
 
 export const source = readFileSync(new URL('../../src/geo/roads.json', import.meta.url), 'utf8')
-export const net = new Network(roadsFrom(source)).learn(detailFrom(source)), town = new Town({ blocks, bounds: city.bounds })
+export const net = new Network(roadsFrom(source)).learn(detailFrom(source)), town = new Town(terrain)
 const serrans = PLACEMENTS.find((p) => p.id === 'serrans')
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const corners = (c) => [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]].map(([a, b]) => {

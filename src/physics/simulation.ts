@@ -28,7 +28,7 @@ export class Simulation {
   private queue = new R.EventQueue(true)
   private rand = random(814)
   private ids = new Map<number, number>()
-  private floor: number
+  private floor: R.Collider
   private hitDelay = 0
   private lastHit: Point = { x: 0, y: 0, z: 0 }
   crane: Crane
@@ -59,7 +59,7 @@ export class Simulation {
     w.numSolverIterations = 5
     this.floor = w.createCollider(
       R.ColliderDesc.cuboid(3000, 0.5, 3000).setTranslation(0, -0.5, 0).setFriction(0.84),
-    ).handle
+    )
     this.crane = new Crane(w, site.rig)
     this.excavator = new Excavator(w, site.digger)
     if (outside) this.crane.obstructed = this.excavator.obstructed = (x, z, radius) =>
@@ -118,7 +118,7 @@ export class Simulation {
   /** Move the machine in use, to the nearest free spot. */
   place(x: number, z: number, heading: number) {
     const radius = this.tool === 'crane' ? 4.5 * this.site.rig.chassis : this.tool === 'excavator' ? 3 : this.arsenal.craft!.radius + 0.5
-    const low = this.arsenal.craft?.mode === 'hover' ? this.arsenal.y - radius : 0.5
+    const { craft, y } = this.arsenal, low = craft?.mode === 'hover' ? y - radius : craft ? y + 0.5 : 0.5
     const free = this.outside?.push(x, z, radius, low) ?? { x, z }
     if (this.tool === 'crane') this.crane.place(free.x, free.z, heading)
     else if (this.tool === 'excavator') this.excavator.place(free.x, free.z, heading)
@@ -126,15 +126,19 @@ export class Simulation {
   }
   /** Distance to the nearest piece of this site alone. */
   cast(from: Point, dir: Point, max: number) {
-    return this.world.castRay(new R.Ray(from, dir), max, true)?.timeOfImpact
+    return this.look(from, dir, max)?.timeOfImpact
   }
   touches(at: Point, radius: number) { return this.field.touch(at, radius) !== undefined }
   /** An explosion that started at another site. */
   strike: Field['explode'] = (at, dir, weapon) => this.blast(at, dir, weapon, this.field.touch(at, 0.7))
 
+  /** The city knows its own ground, which is not always at zero; without it, the floor of this site serves. */
+  private look(from: Point, dir: Point, max: number) {
+    return this.world.castRay(new R.Ray(from, dir), max, true, undefined, undefined, this.outside ? this.floor : undefined)
+  }
   private field: Field = {
     ray: (from, dir, max) => {
-      const hit = this.world.castRay(new R.Ray(from, dir), max, true)
+      const hit = this.look(from, dir, max)
       const far = this.outside?.ray(from, dir, hit?.timeOfImpact ?? max)
       if (far !== undefined) return { distance: far }
       if (!hit) return
@@ -152,10 +156,10 @@ export class Simulation {
       return id
     },
     height: (x, z, from) => {
-      const hit = this.world.castRay(new R.Ray({ x, y: from, z }, { x: 0, y: -1, z: 0 }), from, true)
+      const hit = this.look({ x, y: from, z }, { x: 0, y: -1, z: 0 }, Math.max(0, from) + 12)
       // Inside a piece of rubble there is no surface to stand on: stay at the present height.
-      const own = !hit ? 0 : hit.timeOfImpact === 0 ? from - 2.6 : Math.max(0, from - hit.timeOfImpact)
-      return Math.max(own, this.outside?.height(x, z, from) ?? 0)
+      const own = !hit ? -Infinity : hit.timeOfImpact === 0 ? from - 2.6 : from - hit.timeOfImpact
+      return Math.max(own, this.outside ? this.outside.height(x, z, from) : 0)
     },
     push: (x, z, radius, low) => this.outside?.push(x, z, radius, low),
     explode: (at, dir, weapon, part) => {
@@ -413,8 +417,8 @@ export class Simulation {
         if (id === undefined || this.hitDelay > 0 || speed < 3.25 || v.x * direction.x + v.z * direction.z < 0.8) continue
         const part = this.structure.parts[id]
         if (attached(part)) this.impact(part, ball.translation(), speed)
-      } else if (a === this.floor || b === this.floor) {
-        const id = this.ids.get(a === this.floor ? b : a)
+      } else if (a === this.floor.handle || b === this.floor.handle) {
+        const id = this.ids.get(a === this.floor.handle ? b : a)
         if (id === undefined) continue
         const p = this.structure.parts[id]
         if (p.state === 'falling') {

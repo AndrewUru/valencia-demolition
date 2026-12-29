@@ -15,12 +15,34 @@ node scripts/import-city.ts --input extracto.json # usa un extracto ya descargad
 
 - **De OpenStreetMap:** contorno de 21 419 edificios, trazado de 6 277 tramos de calle, 5 514 zonas verdes, pistas y láminas de agua, y 44 251 árboles.
 - **Altura:** 12 084 edificios tienen altura o número de plantas en el mapa. En los otros 9 335 se estima a partir de los vecinos.
-- **Estimado:** fachadas, colores, tejados, anchura de muchas calles y forma de los árboles. Las fachadas no representan las reales.
+- **Estimado:** fachadas, perfiles tridimensionales de cubiertas, anchura de muchas calles y forma de los árboles. Las fachadas no representan las reales. El color y el patrón visto desde arriba de casi todas las cubiertas ordinarias se obtienen del PNOA, como se explica a continuación.
 - El terreno es plano: no hay cauce hundido, túneles ni pasos elevados, y los puentes corrientes sobre el Túria se dibujan a ras de suelo.
 
 ## Comportamiento
 
 Los edificios corrientes son sólidos: hay que rodearlos o sobrevolarlos, y detienen los disparos. No se pueden derribar. Los árboles caen al paso de las máquinas. No hay personas; el tráfico circula por toda la ciudad, alrededor del jugador.
+
+## Cubiertas medidas en PNOA
+
+`src/geo/roofs.json` contiene 21 394 mediciones de cubiertas ordinarias, identificadas por el contorno completo y la altura del edificio. Algunos contornos repetidos comparten medición; 18 edificios sin muestras utilizables conservan el acabado estimado. Reordenar los edificios no cambia la correspondencia; modificar su geometría invalida la medición hasta volver a importar.
+
+La fuente es el [WMS oficial PNOA Máxima Actualidad](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities), capa `OI.OrthoimageCoverage`. Las consultas de la capa `OI.MosaicElement` realizadas en las 51 regiones de extracción indican **mayo de 2024**, con resolución de origen de **0,25 m**. La descarga se realizó el 29 de diciembre de 2026. Las URL de cada petición y la fecha identificada en cada región se guardan en los metadatos; la resolución de descarga es menor y variable según el tamaño de la región.
+
+El servicio declara `CC BY 4.0 scne.es`. Atribución de esta transformación: **Obra derivada de PNOA 2024 CC-BY 4.0 scne.es**. Se conservan el reconocimiento visible al iniciar y en la ayuda, las [condiciones del IGN](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf) y la procedencia dentro del HTML autónomo. Los contornos utilizados para delimitar las cubiertas siguen siendo de OpenStreetMap bajo ODbL.
+
+El importador calcula la mediana de color dentro de cada contorno, apartándose de sus bordes y rechazando vegetación verde y sombras muy oscuras. También genera un pequeño recorte reproyectado de 11 × 11 muestras por cubierta en una sola textura de 2048 × 2048, con márgenes repetidos y sin mipmaps para evitar mezclar edificios vecinos. La confianza almacenada es el porcentaje de píxeles interiores utilizables, no una medida de precisión geográfica.
+
+Los datos describen el **aspecto en planta**: terrazas, teja, manchas y divisiones visibles desde arriba. No determinan alturas, pendientes, cumbreras ni fachadas. El contorno de la geometría sigue procediendo de OpenStreetMap y las cubiertas del modelo siguen siendo planas, con algunos pretiles estimados. La textura solo se aplica a las caras superiores.
+
+Para regenerar los datos se necesita Python con `numpy` y `Pillow`:
+
+```sh
+npm run import:roofs -- --retrieved AAAA-MM-DD
+python scripts/import-roofs.py --offline --retrieved AAAA-MM-DD --output cubiertas-reproducidas.json
+python -m unittest discover -s tests -p roof_import_test.py
+```
+
+Las ortofotos originales quedan en la caché temporal externa `valencia-pnoa-roofs`, configurable con `--cache`. El juego distribuye únicamente las mediciones y el atlas reducido, y funciona sin red. La reconstrucción sin conexión se comprobó idéntica byte a byte utilizando la misma caché y fecha de extracción.
 
 ## Jardín del Turia
 
@@ -38,4 +60,12 @@ Las texturas fotográficas de césped, asfalto y pavimento proceden de [ambientC
 - **Estimado:** el número de carriles y el límite donde faltan, la anchura de carril (3,3 m), la línea de parada, las trayectorias dentro de los cruces y la preferencia (calle de mayor categoría y, a igualdad, quien viene por la derecha).
 - **Fuera de la red:** calles peatonales y residenciales de prioridad peatonal, accesos restringidos, tramos cartografiados bajo un edificio y callejones sin salida. También los tramos que atraviesan un monumento, los giros que cortarían la esquina de un edificio y, donde dos calzadas de sentido contrario quedan una sobre otra, la de menor categoría.
 - **Simplificado:** el terreno es plano, así que un paso a distinto nivel se convierte en un cruce que solo se puede seguir recto.
-- No hay semáforos, pasos de peatones ni carriles bus.
+- No hay semáforos ni carriles bus. Los pasos de peatones del piloto de Serrans son decoración estimada.
+
+## Aceras y detalle viario de Serrans
+
+`src/view/road-detail.ts` añade detalle visual en un radio de 650 m alrededor de Serrans. Las aceras tienen una altura de 15 cm respecto a la calzada, textura de pavimento, caras de bordillo y rampas hacia los pasos de peatones. Las marcas se orientan con los carriles de la red de tráfico; los dos sentidos de una misma calle comparten aceras y pasos.
+
+Los pasos se sitúan en los accesos a cruces de tres o más calles. El aparcamiento en línea ocupa una franja adicional fuera de los carriles de circulación. En algunas vías anchas se dibujan tramos ciclistas separados, conservando únicamente recorridos continuos de al menos 25 m. Se rechazan superficies que invaden edificios u otras calzadas.
+
+Estas ubicaciones y dimensiones son **estimadas**, no un inventario municipal. Las plazas todavía no tienen coches estacionados y los bordillos son visuales: no cambian la física ni añaden normas de prioridad al tráfico. Las superficies se agrupan por celdas y se ocultan a distancia; reutilizan la textura fotográfica de pavimento incluida en el juego autónomo.

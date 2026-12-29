@@ -19,7 +19,8 @@ export function triangles(ring: XY[], holes: XY[][] = []): XY[] {
 }
 
 /** Surface detail worked out in the shader, so that it needs neither textures nor repeats. */
-const PAVED = 0, GRASS = 1, DRY = 2, TILES = 3, PLAIN = 4
+export const PAVED = 0, GRASS = 1
+const DRY = 2, TILES = 3, PLAIN = 4
 const detail = (settings: T.MeshLambertMaterialParameters) => {
   const mat = new T.MeshLambertMaterial({ vertexColors: true, ...settings })
   mat.onBeforeCompile = (shader) => {
@@ -52,11 +53,11 @@ const detail = (settings: T.MeshLambertMaterialParameters) => {
   }
   return mat
 }
-const base = detail({})
+export const base = detail({})
 /** Painted in order over the base, so neighbouring layers never fight for depth. */
 const painted = detail({ depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })
 
-class Sheet {
+export class Sheet {
   position: number[] = []
   color: number[] = []
   kind: number[] = []
@@ -105,12 +106,14 @@ const covers: Record<Cover, [number, number]> = {
   forest: [0x5c7a3f, GRASS], sand: [0xd9c79a, PLAIN], rock: [0xa7a198, PLAIN],
 }
 
+/** Colour of the ground that nothing else covers. */
+export const GROUND = 0xcfc9ba
 /** Lawns, paths, pool floors, kerbs, hedges and shrubs. Scenery only: machines drive through it. */
-export function gardenGround(map: GardenMap) {
+export function gardenGround(map: GardenMap, trench?: XY[]) {
   const root = new T.Group()
   const floor = new Sheet(), ground = new Sheet()
   const [x0, x1, z0, z1] = [-9000, 4500, -7000, 6500]
-  floor.add([[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]], 0xcfc9ba, PAVED, -0.1)
+  floor.add(triangles([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], trench ? [trench] : []), GROUND, PAVED, -0.1)
   for (const { kind, ring, holes } of map.areas) ground.add(triangles(ring, holes), ...covers[kind])
   for (const { deep, ring, holes } of map.water) ground.add(triangles(ring, holes), deep ? 0x55614a : 0xc3dfdb, deep ? PLAIN : TILES)
   for (const { kind, width, line } of map.paths) {

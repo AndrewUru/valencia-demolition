@@ -21,6 +21,8 @@ const css = read(asset(single('.css'))).replace(
 const licenses = ['three', '@dimforge/rapier3d-compat', '@fontsource-variable/inter']
   .map((name) => name + '\n' + read(join('node_modules', name, 'LICENSE')))
   .join('\n\n')
+const roofs = JSON.parse(read('src/geo/roofs.json'))
+const roofCredits = [roofs.source, 'Colores y textura de cubiertas derivados de la ortofoto; sin inferencia de alturas ni pendientes.', roofs.service, roofs.conditions, roofs.licence, 'Consulta: ' + roofs.retrieved].join('\n')
 const page = read(join(root, 'index.html'))
   .replace(/<script [^>]+src="\/assets\/[^"]+"><\/script>/, () => '<script type="module">' + js + '</script>')
   .replace(/<link [^>]+href="\/assets\/[^"]+">/, () => '<style>' + css + '</style>')
@@ -28,7 +30,7 @@ const page = read(join(root, 'index.html'))
     '</body>',
     () =>
       '<template id="licencias"><pre>' +
-      licenses.replaceAll('&', '&amp;').replaceAll('<', '&lt;') +
+      (licenses + '\n\n' + roofCredits).replaceAll('&', '&amp;').replaceAll('<', '&lt;') +
       '</pre></template>\n</body>',
   )
 assert.ok(page.includes(js) && page.includes(css) && page.includes('data:font/woff2;base64,'))

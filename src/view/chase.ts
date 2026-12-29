@@ -58,7 +58,7 @@ export class Chase {
       const rise = clearance(this.sees, { x: a.x, y: top + 1.5, z: a.z }, yaw + Math.PI / 2, base, d)
       this.up += (rise - this.up) * (this.snap ? 1 : 1 - Math.exp(-dt * 4))
       const tilt = Math.min(1.45, base + this.up), side = Math.cos(tilt) * d
-      eye.position.set(a.x - fx * side, Math.max(1.2, top + Math.sin(tilt) * d), a.z - fz * side)
+      eye.position.set(a.x - fx * side, Math.max(Math.min(0, a.y) + 1.2, top + Math.sin(tilt) * d), a.z - fz * side)
       // Looking past the machine keeps it in the lower half, clear of the reticle.
       const past = d * 0.75 * Math.cos(tilt)
       this.look.set(a.x + fx * past, top - d * (c.mode === 'ground' ? 0.06 : c.mode === 'road' ? 0.17 : 0.2), a.z + fz * past)
