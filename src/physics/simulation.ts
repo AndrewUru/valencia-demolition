@@ -266,7 +266,8 @@ export class Simulation {
     // Explosives bring down far more than the crane. Past the budget, small pieces turn to dust.
     const dusted = this.arsenal.active && this.awake > g.maxAwake && Math.max(p.size.x, p.size.y, p.size.z) < 14
     if (dusted) this.bursts.push({ at: p.pos, material: p.material, power: 1, hit: false })
-    if (dusted || p.material === 'glass' || (p.material === 'brick' && power > 0.4 && this.fragment(p))) {
+    if (p.crumbles) for (const k of [-0.3, 0.3]) this.bursts.push({ at: { x: p.pos.x, y: p.pos.y + p.size.y * k, z: p.pos.z }, material: p.material, power: 0.8, hit: false })
+    if (dusted || p.crumbles || p.material === 'glass' || (p.material === 'brick' && power > 0.4 && this.fragment(p))) {
       this.ids.delete(b.collider(0).handle)
       this.world.removeRigidBody(b)
       this.bodies[p.id] = null

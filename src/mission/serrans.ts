@@ -290,6 +290,10 @@ export function generateSerrans(): Part[] {
     prior = add(hung ? 'floor' : 'sill', body, hung ? [prior, pillar] : [], hung ? 1 : 0, pale, [{ color: pale, solid: join(...treads, block(W + 0.3, E, 0.02, 0.06, z0, z0 + 0.05)) },
       { color: warm, solid: slab([[W, up(z0) - 0.1 > 0.02 ? up(z0) - 0.1 : 0.02, z0], [W, up(z1) - 0.1, z1], [W, up(z1) + 1.05, z1], [W, up(z0) + 1.05, z0]], [0.3, 0, 0]) }, ...(i % 2 ? [] : [plain(trim, post(z0 + 0.2))])])
   })
+  // One course of wall in two is crushed when it fails, so that the towers come down.
+  const crushed = [[0, 4.6], [10, 15], [21, 25.5]]
+  for (const p of m.parts)
+    p.crumbles = p.kind === 'sill' ? p.id % 2 > 0 : (p.kind === 'pier' || p.kind === 'column') && crushed.some(([a, b]) => p.pos.y > a && p.pos.y < b)
   return m.parts
 }
 

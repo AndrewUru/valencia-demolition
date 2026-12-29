@@ -20,6 +20,8 @@ export type Part = {
   state: 'intact' | 'cracked' | 'loose' | 'falling' | 'rubble'
   delay: number
   solid?: Solid
+  /** Crushed under the load when it gives way. Walls that fit too well would otherwise stay up once loose. */
+  crumbles?: boolean
   look?: {
     color: number
     glass?: boolean

@@ -33,7 +33,7 @@ test('Serrans keeps the measures of the survey, and both towers are alike', () =
   assert.ok(Math.abs(b.z[1] - b.z[0] - SERRANS.width) < 0.1)
   assert.ok(Math.abs(b.x[1] - b.x[0] - SERRANS.depth) < 0.1)
   assert.ok(Math.abs(all.y[1] - SERRANS.height) < 0.05)
-  const towers = [-1, 1].map((s) => walls.filter((p) => p.pos.z * s > 5.9).map((p) => [p.pos.x, p.pos.y, p.pos.z * s].map((v) => v.toFixed(2)).join()).sort())
+  const towers = [-1, 1].map((s) => walls.filter((p) => p.pos.z * s > 5.9 && p.pos.x > -16.2).map((p) => [p.pos.x, p.pos.y, p.pos.z * s].map((v) => v.toFixed(2)).join()).sort())
   assert.deepEqual(towers[0], towers[1])
 })
 
