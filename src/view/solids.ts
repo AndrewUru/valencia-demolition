@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Simulation } from '../physics/simulation.ts'
 import { attached, type Part, type Solid, type Tie } from '../physics/structure.ts'
+import { grain } from './grain.ts'
 import { type Batch, cone, nullPose, paint, solid as matt, tube } from './batch.ts'
 
 const cladding = new T.MeshStandardMaterial({ roughness: 0.42, metalness: 0.35, side: T.DoubleSide })
@@ -11,6 +12,38 @@ const pane = new T.MeshStandardMaterial({
 
 const painted = new T.MeshStandardMaterial({ roughness: 0.72, side: T.DoubleSide, vertexColors: true })
 
+/** Dressed stone: `course` holds metres along the face, metres up and how strongly the joints show. */
+const ashlar = new T.MeshStandardMaterial({ roughness: 0.9, side: T.DoubleSide, vertexColors: true })
+ashlar.onBeforeCompile = (s) => {
+  s.uniforms.grain = grain
+  s.vertexShader = s.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec3 course; varying vec3 vCourse; varying float vFar;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvCourse = course; vFar = -mvPosition.z;')
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vCourse; varying float vFar; uniform sampler2D grain;')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      float row = floor(vCourse.y / .31), shift = fract(sin(row * 91.7) * 437.5);
+      float len = .62 + .4 * fract(sin(row * 37.1) * 953.1);
+      vec2 cell = vec2(vCourse.x / len + shift, vCourse.y / .31);
+      vec2 d = abs(fract(cell - .5) - .5) * vec2(len, .31), w = fwidth(cell) * vec2(len, .31);
+      float joint = max(1. - smoothstep(.006, .012 + w.x, d.x), 1. - smoothstep(.006, .012 + w.y, d.y));
+      float tone = fract(sin(dot(vec2(floor(cell.x), row), vec2(12.9, 78.2))) * 43758.5);
+      float near = 1. - smoothstep(35., 130., vFar), broad = texture2D(grain, vCourse.xy * .021).r;
+      diffuseColor.rgb *= .84 + broad * .27 + (texture2D(grain, vCourse.xy * .33).g - .5) * .12 * near;
+      diffuseColor.rgb *= 1. + vCourse.z * ((tone - .5) * (.09 + .09 * near) - joint * .17 * near);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.07, .96, .88), vCourse.z * smoothstep(.55, .95, tone) * .35);`)
+}
+/** Joints run along each face, whatever the piece it belongs to. */
+function courses(geo: T.BufferGeometry, p: Part, plain: number) {
+  const pos = geo.getAttribute('position'), normal = geo.getAttribute('normal'), out = new Float32Array(pos.count * 3)
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) + p.pos.x, y = pos.getY(i) + p.pos.y, z = pos.getZ(i) + p.pos.z, nx = normal.getX(i), nz = normal.getZ(i), l = Math.hypot(nx, nz)
+    if (l > 0.5) out.set([(x * nz - z * nx) / l + 60, y + 10, 0], i * 3)
+    else out.set([x + 60, z + 60, 0], i * 3)
+    out[i * 3 + 2] = i < plain ? 1 : 0
+  }
+  geo.setAttribute('course', new T.BufferAttribute(out, 3))
+}
 /** One mesh for a part and its paving, so that each one costs a single draw call. */
 function paved(body: Solid, color: number, skins: { color: number; solid: Solid }[]) {
   const vertices: number[] = [], indices: number[] = [], colors: number[] = []
@@ -61,13 +94,20 @@ export function drawSolid(b: Batch, p: Part) {
   const look = p.look!
   let cache = meshes.get(b)
   if (!cache) { cache = new Map(); meshes.set(b, cache) }
-  const key = solidKey(p.solid!) + (look.skins ? ':' + look.color + ':' + look.skins.map((s) => s.color + ':' + solidKey(s.solid)).join(';') : '')
+  if (look.skins && look.ashlar) look.skins.sort((a, b) => Number(!!a.plain) - Number(!!b.plain))
+  const key = (look.ashlar ? p.id + '#' : '') + solidKey(p.solid!) + (look.skins ? ':' + look.color + ':' + look.skins.map((s) => s.color + ':' + solidKey(s.solid)).join(';') : '')
   let geo = cache.get(key)
   if (!geo) {
-    geo = look.skins ? paved(p.solid!, look.color, look.skins) : geometry(p.solid!)
+    geo = look.skins || look.ashlar ? paved(p.solid!, look.color, look.skins ?? []) : geometry(p.solid!)
+    if (look.ashlar) {
+      // Skins with joints come first, so that one limit tells them from the plain ones.
+      const own = [p.solid!, ...(look.skins ?? []).filter((s) => !s.plain).map((s) => s.solid)]
+      courses(geo, p, own.reduce((n, s) => n + s.vertices.length / 3, 0))
+    }
     cache.set(key, geo)
   }
-  if (look.skins) b.shape(geo, 0xffffff, [0, 0, 0], [1, 1, 1], painted)
+  if (look.ashlar) b.shape(geo, 0xffffff, [0, 0, 0], [1, 1, 1], ashlar)
+  else if (look.skins) b.shape(geo, 0xffffff, [0, 0, 0], [1, 1, 1], painted)
   else b.shape(geo, look.color, [0, 0, 0], [1, 1, 1],
     look.glass ? pane : p.material === 'steel' ? cladding : concrete)
   for (const { a, b: end, r } of look.lines ?? []) b.beam(look.lineColor ?? 0xf2f2ec, a, end, r, paint)

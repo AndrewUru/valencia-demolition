@@ -6,7 +6,7 @@ import { ajuntamentFrame, ajuntamentSite } from './ajuntament.ts'
 import { mestallaFrame, mestallaSite } from './mestalla.ts'
 import { nouFrame, nouSite } from './nou-mestalla.ts'
 import { serransFrame, serransSite } from './serrans.ts'
-import { facing, type Frame } from './frame.ts'
+import { facing, toComplex, type Frame } from './frame.ts'
 import { hemisfericSite } from './hemisferic.ts'
 import { montolivetFrame, montolivetSite } from './montolivet.ts'
 import { museuFrame, museuSite } from './museu.ts'
@@ -42,3 +42,10 @@ export const PLACEMENTS: Placement[] = [
   { id: 'mestalla', name: 'Mestalla', short: 'MESTALLA', site: mestallaSite, ties: [], ...mestallaFrame },
   { id: 'nou-mestalla', name: 'Nou Mestalla', short: 'NOU MESTALLA', site: nouSite, ties: [], ...nouFrame },
 ]
+/** Moats on the map: holes in the ground that no machine can enter. */
+export const PITS = PLACEMENTS.flatMap((p) => (p.site.pit?.rings ?? []).map((r) => {
+  const ring = r.map(([x, z]) => toComplex(p, x, z))
+  return { ring, closed: [...ring, ring[0]] }
+}))
+/** The low walls around the moats, which stop machines and cars. */
+export const MOATS = PITS.map(({ ring }) => ({ seed: 0, height: 0.9, ring }))

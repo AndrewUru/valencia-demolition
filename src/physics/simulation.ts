@@ -28,7 +28,7 @@ export class Simulation {
   private queue = new R.EventQueue(true)
   private rand = random(814)
   private ids = new Map<number, number>()
-  private floor: R.Collider
+  private floor = new Set<number>()
   private hitDelay = 0
   private lastHit: Point = { x: 0, y: 0, z: 0 }
   crane: Crane
@@ -57,9 +57,11 @@ export class Simulation {
     const w = this.world
     w.timestep = g.step
     w.numSolverIterations = 5
-    this.floor = w.createCollider(
-      R.ColliderDesc.cuboid(3000, 0.5, 3000).setTranslation(0, -0.5, 0).setFriction(0.84),
-    )
+    const ground = (d: R.ColliderDesc) => this.floor.add(w.createCollider(d.setFriction(0.84)).handle)
+    const pit = site.pit
+    ground(R.ColliderDesc.cuboid(3000, 0.5, 3000).setTranslation(0, -0.5 - (pit?.depth ?? 0), 0))
+    for (const ring of pit?.lids ?? []) ground(R.ColliderDesc.convexHull(new Float32Array(ring.flatMap(([x, z]) => [x, 0, z, x, -pit!.depth - 0.5, z])))!)
+    for (const s of pit?.solids ?? []) ground(R.ColliderDesc.convexHull(new Float32Array(s.vertices))!)
     this.crane = new Crane(w, site.rig)
     this.excavator = new Excavator(w, site.digger)
     if (outside) this.crane.obstructed = this.excavator.obstructed = (x, z, radius) =>
@@ -134,7 +136,8 @@ export class Simulation {
 
   /** The city knows its own ground, which is not always at zero; without it, the floor of this site serves. */
   private look(from: Point, dir: Point, max: number) {
-    return this.world.castRay(new R.Ray(from, dir), max, true, undefined, undefined, this.outside ? this.floor : undefined)
+    return this.world.castRay(new R.Ray(from, dir), max, true, undefined, undefined, undefined, undefined,
+      this.outside ? (c) => !this.floor.has(c.handle) : undefined)
   }
   private field: Field = {
     ray: (from, dir, max) => {
@@ -417,8 +420,8 @@ export class Simulation {
         if (id === undefined || this.hitDelay > 0 || speed < 3.25 || v.x * direction.x + v.z * direction.z < 0.8) continue
         const part = this.structure.parts[id]
         if (attached(part)) this.impact(part, ball.translation(), speed)
-      } else if (a === this.floor.handle || b === this.floor.handle) {
-        const id = this.ids.get(a === this.floor.handle ? b : a)
+      } else if (this.floor.has(a) || this.floor.has(b)) {
+        const id = this.ids.get(this.floor.has(a) ? b : a)
         if (id === undefined) continue
         const p = this.structure.parts[id]
         if (p.state === 'falling') {

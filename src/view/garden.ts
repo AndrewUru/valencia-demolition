@@ -109,11 +109,11 @@ const covers: Record<Cover, [number, number]> = {
 /** Colour of the ground that nothing else covers. */
 export const GROUND = 0xcfc9ba
 /** Lawns, paths, pool floors, kerbs, hedges and shrubs. Scenery only: machines drive through it. */
-export function gardenGround(map: GardenMap, trench?: XY[]) {
+export function gardenGround(map: GardenMap, trenches: XY[][] = []) {
   const root = new T.Group()
   const floor = new Sheet(), ground = new Sheet()
   const [x0, x1, z0, z1] = [-9000, 4500, -7000, 6500]
-  floor.add(triangles([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], trench ? [trench] : []), GROUND, PAVED, -0.1)
+  floor.add(triangles([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], trenches), GROUND, PAVED, -0.1)
   for (const { kind, ring, holes } of map.areas) ground.add(triangles(ring, holes), ...covers[kind])
   for (const { deep, ring, holes } of map.water) ground.add(triangles(ring, holes), deep ? 0x55614a : 0xc3dfdb, deep ? PLAIN : TILES)
   for (const { kind, width, line } of map.paths) {

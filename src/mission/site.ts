@@ -1,4 +1,4 @@
-import type { Part } from '../physics/structure.ts'
+import type { Part, Solid } from '../physics/structure.ts'
 
 /** Crane geometry in metres and metres per second. */
 export type Rig = {
@@ -31,6 +31,11 @@ export type Site = {
   /** Camera preset. It follows the crane. */
   view: { distance: number; height: number; ahead: number; roof?: number; under?: number; halfWidth: number; azimuth?: number }
   generate: () => Part[]
+  /**
+   * Dry moat around the building. `lids` are the convex pieces of ground at street
+   * level, `solids` the sloping masonry inside and `rings` what machines cannot enter.
+   */
+  pit?: { depth: number; lids: [number, number][][]; solids: Solid[]; rings: [number, number][][] }
   /** Drawn on the ground, but neither solid nor a target. */
   ground?: () => Part[]
 }

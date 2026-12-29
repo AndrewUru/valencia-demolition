@@ -132,8 +132,8 @@ export class Model {
       solid: { vertices: solid.vertices.map((v, i) => v - c[i % 3]), indices: solid.indices },
       look: {
         ...look,
-        skins: look.skins?.map(({ color, solid }) => ({
-          color, solid: { vertices: solid.vertices.map((v, i) => v - c[i % 3]), indices: solid.indices },
+        skins: look.skins?.map(({ color, solid, plain }) => ({
+          color, plain, solid: { vertices: solid.vertices.map((v, i) => v - c[i % 3]), indices: solid.indices },
         })),
         lines: look.lines?.map(({ a, b, r }) => ({
           a: [a[0] - c[0], a[1] - c[1], a[2] - c[2]], b: [b[0] - c[0], b[1] - c[1], b[2] - c[2]], r,

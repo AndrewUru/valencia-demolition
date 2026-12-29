@@ -14,11 +14,11 @@ import roadSource from './geo/roads.json?raw'
 import { cityFrom, solids } from './geo/city.ts'
 import { complexFrom } from './geo/complex.ts'
 import { gardenFrom } from './geo/garden.ts'
-import type { XY } from './geo/projection.ts'
+import { contains, type XY } from './geo/projection.ts'
 import { piers, riverFrom, sink } from './geo/river.ts'
 import { detailFrom, roadsFrom } from './geo/roads.ts'
 import { toComplex, toLocal } from './mission/frame.ts'
-import { PLACEMENTS } from './mission/landmarks.ts'
+import { MOATS, PITS, PLACEMENTS } from './mission/landmarks.ts'
 import { CAR_START, CARS, SPOTS } from './mission/spots.ts'
 import { World } from './mission/world.ts'
 import type { Simulation, ToolId } from './physics/simulation.ts'
@@ -58,6 +58,8 @@ async function start() {
     return
   }
   const complex = complexFrom(complexSource), garden = gardenFrom(gardenSource), river = riverFrom(riverSource), city = sink(cityFrom(citySource), river)
+  const dry = (p: XY) => !PITS.some((q) => contains(q.closed, p))
+  city.trees = city.trees.filter(dry)
   const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: false })
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.03
@@ -65,7 +67,7 @@ async function start() {
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFShadowMap
   await R.init()
-  const world = new World(new Town({ river, bounds: city.bounds, blocks: [...city.blocks, ...solids(complex), ...piers(river)] }), first)
+  const world = new World(new Town({ river, bounds: city.bounds, blocks: [...city.blocks, ...solids(complex), ...piers(river), ...MOATS] }), first)
 
   const asked = new URLSearchParams(location.search), net = new Network(roadsFrom(roadSource)).learn(detailFrom(roadSource))
   const wanted = Number(asked.get('traffic') ?? CARS)
@@ -77,9 +79,9 @@ async function start() {
 
   const scene = new T.Scene()
   const sky = daylight(scene)
-  const scenery = complexScene(complex, garden, river.map.outline)
+  const scenery = complexScene(complex, garden, [river.map.outline, ...PITS.map((p) => p.ring)])
   const streets = new CityView(city, river)
-  const streetDetail = new RoadDetail(city, net, undefined, undefined, (p) => !river.inside(...p) || river.onDeck(...p))
+  const streetDetail = new RoadDetail(city, net, undefined, undefined, (p) => dry(p) && (!river.inside(...p) || river.onDeck(...p)))
   scene.add(scenery.floor, scenery.root, streets.group, streetDetail.group, riverScene(river))
   const frames = PLACEMENTS.map((p) => {
     const frame = new T.Group()
