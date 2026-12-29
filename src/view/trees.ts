@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Tree } from '../geo/garden.ts'
 import { grain, shade } from './grain.ts'
+import { Splinters } from './splinters.ts'
 import { reveal } from './reveal.ts'
 
 type P = [number, number, number]
@@ -25,6 +26,20 @@ class Sculpt {
     for (let k = 0; k < sides; k++)
       for (const [i, top] of [[k, 0], [k, 1], [k + 1, 1], [k, 0], [k + 1, 1], [k + 1, 0]])
         this.corner(at(i, top), [Math.cos((i / sides) * 2 * Math.PI), 0, Math.sin((i / sides) * 2 * Math.PI)], color, 1)
+  }
+  /** Tapered bough with a triangular cross section, batched into the crown. */
+  branch(start: P, end: P, radius: number) {
+    const axis = new T.Vector3(...end).sub(new T.Vector3(...start)).normalize()
+    const u = axis.clone().cross(UP).normalize(), v = axis.clone().cross(u)
+    const normal = (i: number) => u.clone().multiplyScalar(Math.cos(i * 2 * Math.PI / 3))
+      .addScaledVector(v, Math.sin(i * 2 * Math.PI / 3))
+    for (let k = 0; k < 3; k++) {
+      for (const [i, tip] of [[k, 0], [k+1, 0], [k, 1], [k, 1], [k+1, 0], [k+1, 1]]) {
+        const n = normal(i)
+        const point = new T.Vector3(...(tip ? end : start)).addScaledVector(n, radius * (tip ? 0.32 : 1))
+        this.corner(point.toArray(), n.toArray(), bark, 0.86)
+      }
+    }
   }
   /** Uneven clump of leaves. Shading darkens towards the bottom and inside of the crown. */
   clump(color: number, centre: P, size: P, rounds: number, seed: number, crown: P) {
@@ -66,6 +81,8 @@ const shapes: [() => T.BufferGeometry, () => T.BufferGeometry][] = [
   [() => {
     const s = new Sculpt(), mid: P = [0, 1.65, 0]
     s.trunk(bark, 0, 1.3, 0.1, 0.07, 6)
+    for (const tip of [[0.56, 1.43, 0.24], [-0.49, 1.41, 0.24], [0, 1.36, -0.57]] as P[])
+      s.branch([0, 0.65, 0], tip, 0.071)
     s.clump(0x66863f, [0.02, 1.78, 0], [0.74, 0.78, 0.74], 1, 1, mid)
     s.clump(0x5c7c3b, [0.42, 1.45, 0.24], [0.56, 0.5, 0.56], 1, 4, mid)
     s.clump(0x5f8040, [-0.4, 1.5, 0.22], [0.56, 0.52, 0.56], 1, 7, mid)
@@ -81,8 +98,8 @@ const shapes: [() => T.BufferGeometry, () => T.BufferGeometry][] = [
     const s = new Sculpt()
     s.trunk(0x8b7a62, 0, 3.7, 0.11, 0.085, 6)
     s.trunk(0x9a7d52, 3.35, 3.85, 0.09, 0.17, 6)
-    for (let i = 0; i < 9; i++) s.frond(0x6b8a45, 3.8, (i / 9) * 2 * Math.PI, 0.75, 4, 0.13)
-    for (let i = 0; i < 9; i++) s.frond(0x5b7a3c, 3.74, ((i + 0.5) / 9) * 2 * Math.PI, 0.22, 4, 0.13)
+    for (let i = 0; i < 9; i++) s.frond(0x6b8a45, 3.8, (i / 9) * 2 * Math.PI, 0.95 + 0.48 * Math.sin(i * 4), 5, 0.13)
+    for (let i = 0; i < 9; i++) s.frond(0x5b7a3c, 3.74, ((i + 0.5) / 9) * 2 * Math.PI, 0.25 + 0.24 * Math.cos(i * 5), 4, 0.13)
     return s.build()
   }, () => {
     const s = new Sculpt()
@@ -93,6 +110,8 @@ const shapes: [() => T.BufferGeometry, () => T.BufferGeometry][] = [
   [() => {
     const s = new Sculpt(), mid: P = [0.1, 1.9, 0]
     s.trunk(0x7d5f4a, 0, 1.9, 0.09, 0.06, 6, 0.1)
+    s.branch([0.06, 1.15, 0], [0.66, 1.83, 0.19], 0.074)
+    s.branch([0.06, 1.27, 0], [-0.53, 1.82, -0.27], 0.067)
     s.clump(0x4d6c3a, [0.1, 2.1, 0], [0.8, 0.42, 0.8], 1, 2, mid)
     s.clump(0x456235, [0.55, 1.88, 0.2], [0.5, 0.3, 0.48], 1, 5, mid)
     s.clump(0x486637, [-0.4, 1.8, -0.25], [0.55, 0.3, 0.52], 1, 8, mid)
@@ -106,10 +125,14 @@ const shapes: [() => T.BufferGeometry, () => T.BufferGeometry][] = [
   [() => {
     const s = new Sculpt()
     s.trunk(bark, 0, 0.8, 0.12, 0.12, 5)
-    s.clump(0x3f5d38, [0, 2.9, 0], [0.62, 2.5, 0.62], 1, 3, [0, 2.9, 0])
+    const mid: P = [0, 2.65, 0]
+    s.clump(0x34563b, [0, 1.72, 0], [0.58, 1.31, 0.58], 1, 3, mid)
+    s.clump(0x44633a, [0, 3.14, 0], [0.52, 1.42, 0.52], 1, 6, mid)
+    s.clump(0x527141, [0, 4.26, 0], [0.32, 1.12, 0.32], 0, 9, mid)
     return s.build()
   }, () => {
     const s = new Sculpt()
+    s.trunk(bark, 0, 0.9, 0.12, 0.1, 3)
     s.clump(0x3f5d38, [0, 2.9, 0], [0.62, 2.7, 0.62], 1, 3, [0, 2.9, 0])
     return s.build()
   }],
@@ -121,7 +144,7 @@ foliage.onBeforeCompile = fronds.onBeforeCompile = (shader) => {
   shader.uniforms.grain = grain
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vLeaf; varying float vFar;')
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvLeaf = position * vec3(instanceMatrix[1][1]); vFar = -mvPosition.z;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvLeaf = position * length(instanceMatrix[1].xyz); vFar = -mvPosition.z;')
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>
       varying vec3 vLeaf; varying float vFar;
@@ -129,9 +152,12 @@ foliage.onBeforeCompile = fronds.onBeforeCompile = (shader) => {
     // Crowns between the camera and the machine dissolve instead of hiding it.
     .replace('#include <color_fragment>', `#include <color_fragment>
       if (vFar < 15. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(7., 15., vFar)) discard;
-      float close = smoothstep(150., 40., vFar);
+      float close = 1. - smoothstep(40., 150., vFar);
       if (close > 0.) {
-        float leaf = texture2D(grain, vLeaf.xy * .11 + vLeaf.zz * vec2(.083, -.071)).g;
+        bool wood = diffuseColor.r > diffuseColor.g;
+        vec2 uvDetail = wood ? vec2((vLeaf.x + vLeaf.z) * .32, vLeaf.y * .035)
+                             : vLeaf.xy * .11 + vLeaf.zz * vec2(.083, -.071);
+        float leaf = texture2D(grain, uvDetail).g;
         diffuseColor.rgb *= mix(1., .62 + leaf * .78, close);
       }`)
 }
@@ -141,17 +167,45 @@ const CELL = 130, NEAR = 190
 const UP = new T.Vector3(0, 1, 0)
 
 type Planted = { x: number; z: number; r: number; near: T.InstancedMesh; far: T.InstancedMesh; index: number; upright: T.Matrix4; down: boolean }
-type Falling = { tree: Planted; number: number; age: number; axis: T.Vector3 }
+type Falling = { tree: Planted; age: number; axis: T.Vector3; angle: number; duration: number }
+
+const GRID = 16
+const CUT = 0.16
+
+/** Exact limiting vertex across both LODs. Lift the cut end by CUT * radius * sin(angle). */
+function contactAngle(tree: Planted, dx: number, dz: number) {
+  const local = new T.Vector3(), m = tree.upright.elements
+  let slope = 0
+  for (const mesh of [tree.near, tree.far]) {
+    const vertices = mesh.geometry.getAttribute('position')
+    for (let i = 0; i < vertices.count; i++) {
+      local.fromBufferAttribute(vertices, i)
+      if (local.y <= 0) continue
+      const run = (m[0] * dx + m[2] * dz) * local.x + (m[8] * dx + m[10] * dz) * local.z
+      slope = Math.max(slope, (run - CUT * tree.r) / (local.y * m[5]))
+    }
+  }
+  return Math.atan2(1, slope)
+}
 
 /** Trees grouped by square cells, so that hidden ones are skipped and distant ones use simpler shapes. */
 export class Trees {
   readonly group = new T.Group()
   private all: Planted[] = []
   private falling: Falling[] = []
+  private grid = new Map<string, number[]>()
+  private chips = new Splinters()
+  private stumps: T.InstancedMesh
+  private pose = new T.Matrix4()
+  private spin = new T.Matrix4()
   private blobs: T.InstancedMesh
   constructor(trees: readonly Tree[]) {
     const cells = new Map<string, { kind: number; cx: number; cz: number; list: number[] }>()
     trees.forEach(([x, z, , kind], i) => {
+      const bucket = Math.floor(x / GRID) + ',' + Math.floor(z / GRID)
+      const ids = this.grid.get(bucket) ?? []
+      ids.push(i)
+      this.grid.set(bucket, ids)
       const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), key = [cx, cz, kind].join()
       const cell = cells.get(key) ?? { kind, cx: (cx + 0.5) * CELL, cz: (cz + 0.5) * CELL, list: [] }
       cell.list.push(i)
@@ -173,6 +227,17 @@ export class Trees {
         }
         this.all[id] = { x, z, r, near, far, index, upright, down: false }
       })
+      // Include the full sweep of each crown, even after its instance rotates.
+      for (const mesh of [near, far]) {
+        mesh.computeBoundingSphere()
+        const bounds = mesh.geometry.boundingSphere!
+        const extent = bounds.center.length() + bounds.radius
+        for (const id of list) {
+          const matrix = this.all[id].upright
+          const radius = extent * matrix.getMaxScaleOnAxis() + CUT * trees[id][2]
+          mesh.boundingSphere!.union(new T.Sphere(new T.Vector3().setFromMatrixPosition(matrix), radius))
+        }
+      }
       const lod = new T.LOD()
       lod.position.set(cx, 0, cz)
       lod.addLevel(near, 0).addLevel(far, NEAR, 0.08)
@@ -180,39 +245,68 @@ export class Trees {
     }
     this.blobs = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shade, trees.length)
     trees.forEach(([x, z, r], i) => this.blobs.setMatrixAt(i, pose.makeScale(r * 2.3, 1, r * 2.3).setPosition(x, 0.05, z)))
-    this.group.add(this.blobs)
+    const stump = new T.CylinderGeometry(0.1, 0.14, CUT, 7).translate(0, CUT / 2, 0)
+    this.stumps = new T.InstancedMesh(stump, new T.MeshLambertMaterial({ color: 0x996c42 }), trees.length)
+    this.stumps.count = 0
+    this.group.add(this.blobs, this.stumps, this.chips.mesh)
   }
   /** Knock down what stands within reach of a machine, away from it. */
   fell(x: number, z: number, reach: number, at = 0) {
-    this.all.forEach((tree, number) => {
-      const dx = tree.x - x, dz = tree.z - z, l = Math.hypot(dx, dz)
-      if (tree.down || l > reach + Math.min(1, tree.r * 0.3)) return
-      tree.down = true
-      this.falling.push({ tree, number, age: at, axis: new T.Vector3(l ? dz / l : 0, 0, l ? -dx / l : 1) })
-      this.blobs.setMatrixAt(number, new T.Matrix4().makeScale(0, 0, 0))
-      this.blobs.instanceMatrix.needsUpdate = true
-    })
+    const range = reach + 1
+    for (let ix = Math.floor((x - range) / GRID); ix <= Math.floor((x + range) / GRID); ix++) {
+      for (let iz = Math.floor((z - range) / GRID); iz <= Math.floor((z + range) / GRID); iz++) {
+        const ids = this.grid.get(ix + ',' + iz)
+        if (!ids) continue
+        for (const id of ids) {
+          const tree = this.all[id]
+          if (tree.down) continue
+          const dx = tree.x - x, dz = tree.z - z, distance = Math.hypot(dx, dz)
+          if (distance > reach + Math.min(1, tree.r * 0.3)) continue
+          tree.down = true
+          const axis = new T.Vector3(distance ? dz / distance : 0, 0, distance ? -dx / distance : 1)
+          const angle = contactAngle(tree, -axis.z, axis.x)
+          const duration = Math.min(1.7, 0.8 + 0.28 * Math.sqrt(tree.r))
+          this.falling.push({ tree, age: at, axis, angle, duration })
+          this.blobs.setMatrixAt(id, this.pose.makeScale(0, 0, 0))
+          this.blobs.instanceMatrix.needsUpdate = true
+          const r = tree.r
+          this.stumps.setMatrixAt(this.stumps.count++, this.pose.makeScale(r, r, r).setPosition(tree.x, 0, tree.z))
+          this.stumps.instanceMatrix.needsUpdate = true
+          this.stumps.boundingSphere = null
+          if (!at) this.chips.burst(tree.x, CUT * r, tree.z, id)
+        }
+      }
+    }
   }
-  /** Returns whether anything moved, so that shadows can follow. */
+  /** Only moving trees require a shadow pass. */
   update(dt: number) {
+    this.chips.update(dt)
     if (!this.falling.length) return false
-    const pose = new T.Matrix4(), spin = new T.Matrix4()
+    const { pose, spin } = this
+    let active = 0
     for (const fall of this.falling) {
       fall.age += dt
-      const { near, far, index, upright } = fall.tree, t = Math.min(1, fall.age / 1.5)
-      spin.makeRotationAxis(fall.axis, t ** 2.6 * 1.47)
-      const p = new T.Vector3().setFromMatrixPosition(upright)
-      pose.copy(upright).setPosition(0, 0, 0).premultiply(spin).setPosition(p)
+      const { near, far, index, upright, r } = fall.tree
+      const t = Math.min(1, fall.age / fall.duration)
+      const rebound = (t - 0.8) / 0.2
+      const angle = t < 0.8 ? fall.angle * (t / 0.8) ** 2.3
+        : fall.angle - 0.12 * Math.sin(Math.PI * rebound) * (1 - rebound)
+      spin.makeRotationAxis(fall.axis, angle)
+      pose.copy(upright).setPosition(0, 0, 0).premultiply(spin)
+        .setPosition(upright.elements[12], CUT * r * Math.sin(angle), upright.elements[14])
       for (const mesh of [near, far]) {
         mesh.setMatrixAt(index, pose)
         mesh.instanceMatrix.needsUpdate = true
       }
+      if (t < 1) this.falling[active++] = fall
     }
-    this.falling = this.falling.filter((f) => f.age < 1.5)
+    this.falling.length = active
     return true
   }
-  get felled() { return this.all.filter((t) => t.down).length }
+  get felled() { return this.stumps.count }
   replant() {
+    this.stumps.count = 0
+    this.chips.reset()
     this.falling = []
     this.all.forEach((tree, i) => {
       if (!tree.down) return

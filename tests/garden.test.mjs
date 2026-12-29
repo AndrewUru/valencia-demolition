@@ -72,8 +72,45 @@ test('machines fell only the trees they reach, and rebuilding replants them', ()
   assert.equal(trees.felled, 2)
   for (let i = 0; i < 100; i++) trees.update(1 / 60)
   assert.equal(trees.update(1 / 60), false)
-  assert.equal(heights().filter((y) => y < 0.2).length, 4) // two trees, near and far shapes
+  assert.equal(heights().filter((y) => y < 0.6).length, 4) // two trees, near and far shapes
   trees.replant()
   assert.equal(trees.felled, 0)
   assert.ok(heights().every((y) => y > 0.99))
+})
+
+test('both detail levels stay above ground and the limiting crown touches down', () => {
+  for (const kind of [0, 1, 2, 3]) {
+    const trees = new Trees([[-16.1, 0, 3, kind]])
+    trees.fell(-15.9, 0, 0.1, 9)
+    assert.equal(trees.felled, 1)
+    trees.update(0)
+    assert.equal(trees.update(0.1), false)
+    let lowest = Infinity
+    trees.group.traverse((mesh) => {
+      if (!(mesh.parent instanceof T.LOD)) return
+      const matrix = new T.Matrix4(), vertex = new T.Vector3()
+      mesh.getMatrixAt(0, matrix)
+      assert.ok(vertex.set(0, 1, 0).transformDirection(matrix).x < -0.5)
+      const positions = mesh.geometry.getAttribute('position')
+      for (let i = 0; i < positions.count; i++) {
+        vertex.fromBufferAttribute(positions, i).applyMatrix4(matrix)
+        lowest = Math.min(lowest, vertex.y)
+      }
+    })
+    assert.ok(Math.abs(lowest) < 1e-5, 'ground contact for kind ' + kind)
+  }
+})
+
+test('reset cancels moving trees and chips, and the same tree can fall again', () => {
+  const trees = new Trees([[0, 0, 2, 0]])
+  trees.fell(0, 0, 1)
+  trees.update(0.1)
+  assert.ok(trees.chips.mesh.visible)
+  trees.replant()
+  assert.equal(trees.chips.mesh.visible, false)
+  assert.equal(trees.update(0.1), false)
+  trees.fell(0, 0, 1, 9)
+  trees.update(0)
+  assert.equal(trees.chips.mesh.visible, false)
+  assert.equal(trees.felled, 1)
 })
