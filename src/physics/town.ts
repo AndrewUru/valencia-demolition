@@ -10,6 +10,8 @@ export class Town {
   readonly bounds: City['bounds']
   /** Trench of the old river, if the city has one. Without it all the ground is at zero. */
   readonly river?: River
+  /** Trains near the machine: walls that move. */
+  movers: Block[] = []
   constructor({ blocks, bounds, river }: Pick<City, 'blocks' | 'bounds'> & { river?: River }) {
     this.river = river
     this.bounds = bounds
@@ -49,7 +51,7 @@ export class Town {
       x = clamp(x, x0 + radius, x1 - radius); z = clamp(z, z0 + radius, z1 - radius)
       const kept = this.river?.push(x, z, radius, low - 0.5)
       if (kept) [x, z] = kept
-      for (const b of this.near(x, z, radius)) {
+      for (const b of [...this.near(x, z, radius), ...this.movers]) {
         if (b.height <= low) continue
         const n = b.ring.length
         let best = Infinity, px = 0, pz = 0, nx = 0, nz = 0
@@ -79,8 +81,8 @@ export class Town {
     const si = Math.sign(dir.x), sj = Math.sign(dir.z)
     const next = (v: number, c: number, d: number) => (d ? ((c + (d > 0 ? 1 : 0)) * CELL - v) / d : Infinity)
     let ti = next(from.x, i, dir.x), tj = next(from.z, j, dir.z)
-    for (let entry = 0; entry <= best; ) {
-      for (const b of this.cells.get(this.key(i, j)) ?? []) {
+    const meet = (list: Block[]) => {
+      for (const b of list) {
         if (seen.has(b)) continue
         seen.add(b)
         const n = b.ring.length
@@ -96,6 +98,10 @@ export class Town {
           if (t < best && inside(b.ring, from.x + dir.x * t, from.z + dir.z * t)) { best = t; hit = true }
         }
       }
+    }
+    meet(this.movers)
+    for (let entry = 0; entry <= best; ) {
+      meet(this.cells.get(this.key(i, j)) ?? [])
       if (flat < 1e-6) break
       if (ti < tj) { entry = ti; i += si; ti = next(from.x, i, dir.x) } else { entry = tj; j += sj; tj = next(from.z, j, dir.z) }
     }

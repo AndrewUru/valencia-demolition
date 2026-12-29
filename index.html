@@ -11,11 +11,12 @@
   <main id="scenarios" aria-labelledby="startTitle">
     <div class="start-content">
       <p class="start-brand">VALÈNCIA <em>DEMOLITION</em></p>
-      <h1 id="startTitle">Diez monumentos, una ciudad abierta.</h1>
-      <p class="start-intro">Elige dónde empezar. Después conduce o vuela de un monumento a otro por las calles de València, sin cortes.</p>
+      <h1 id="startTitle">Doce monumentos, una ciudad abierta.</h1>
+      <p class="start-intro">Elige dónde empezar. Después conduce o vuela de un monumento a otro por las calles de València, sin cortes, o sube al metro, al tranvía, a Cercanías o al AVE.</p>
       <div class="start-drives">
         <a class="start-drive" href="?mission=serrans&amp;vehicle=car&amp;to=arts"><span><small>De Serrans a la Ciutat de les Arts · 4,7 km</small><b>Cruzar la ciudad en coche</b></span><i id="driveIcon"></i></a>
         <a class="start-drive" href="?mission=serrans&amp;vehicle=car"><span><small>De Serrans al cauce del Túria · 1,6 km</small><b>Paseo corto</b></span></a>
+        <a class="start-drive" href="?mission=nord&amp;vehicle=car"><span><small>Estació del Nord · Plaça de Bous</small><b>Coger un tren</b></span></a>
       </div>
       <nav id="places" aria-label="Punto de partida"></nav>
       <p class="start-note">Los edificios corrientes son sólidos: hay que rodearlos o sobrevolarlos. Los monumentos combinan medidas publicadas y perfiles estimados.</p>
@@ -54,6 +55,12 @@
       <canvas id="mini" role="img" aria-label="Minimapa, con el norte arriba" title="Abrir el mapa (M)"></canvas>
       <button id="objective" title="Elegir el siguiente destino (N)"><i data-icon="pin"></i><span><b id="objectiveName"></b><small id="goalDistance"></small></span><kbd>N</kbd></button>
       <button id="travel" hidden title="Ir al destino sin conducir (B)"><i data-icon="blast"></i><span>Viaje rápido</span><kbd>B</kbd></button>
+    </section>
+    <button id="station" hidden title="Ver trenes y subir (X)"><i data-icon="pin"></i><span><b id="stationName"></b><small>Ver trenes</small></span><kbd>X</kbd></button>
+    <section id="departures" hidden aria-label="Próximos trenes"></section>
+    <section id="ride" hidden aria-label="Viaje en tren">
+      <div id="rideLine"></div><span id="rideSpeed"></span><div id="rideStop" aria-live="polite"></div>
+      <div class="ride-tools"><button id="alight" aria-pressed="false" title="Bajar en la próxima parada (X)"><span id="alightName">Bajar en la próxima</span><kbd>X</kbd></button><span><kbd>Espacio</kbd> Ir más deprisa · <kbd>C</kbd> Cambiar de vista</span></div>
     </section>
     <section id="hangar" hidden aria-label="Hangar: elige máquina"></section>
     <div id="reticle" hidden aria-hidden="true"><i></i></div>
@@ -143,6 +150,7 @@
       <dt>Mapa de la ciudad</dt><dd>M</dd>
       <dt>Siguiente destino</dt><dd>N</dd>
       <dt>Viaje rápido al destino</dt><dd>B</dd>
+      <dt>Trenes: subir o bajar</dt><dd>X</dd>
       <dt>Cámara lenta</dt><dd>T</dd>
       <dt>Reconstruir</dt><dd>R</dd>
       <dt>Ocultar interfaz</dt><dd>H</dd>

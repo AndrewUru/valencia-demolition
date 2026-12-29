@@ -17,13 +17,13 @@ test('PNOA measurements are attributed and match the actual city geometry', () =
   assert.ok(source.dates.length > 0)
   assert.equal(source.citySha256, createHash('sha256').update(readFileSync(new URL('../src/geo/city.json', import.meta.url))).digest('hex'))
   // As mapped: the game corrects the height of the buildings with a front of their own.
-  const keys = new Set(cityFrom(readFileSync(new URL('../src/geo/city.json', import.meta.url), 'utf8')).blocks.map(roofKey))
-  assert.ok(source.records.length > city.blocks.length * .8)
+  const mapped = cityFrom(readFileSync(new URL('../src/geo/city.json', import.meta.url), 'utf8')).blocks, keys = new Set(mapped.map(roofKey))
+  assert.ok(source.records.length > mapped.length * .8)
   assert.equal(new Set(source.records.map((r) => r[0])).size, source.records.length)
   for (const [key, color, slot, confidence] of source.records) {
     assert.ok(keys.has(key), 'a measurement must match a complete footprint and height')
     assert.ok(Number.isInteger(color) && color >= 0 && color <= 0xffffff)
-    assert.ok(Number.isInteger(slot) && slot >= 0 && slot < city.blocks.length)
+    assert.ok(Number.isInteger(slot) && slot >= 0 && slot < mapped.length)
     assert.ok(confidence >= 25 && confidence <= 100)
   }
 })

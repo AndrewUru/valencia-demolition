@@ -42,6 +42,8 @@ export class Traffic {
   /** Cars wanted around the player. */
   amount: number
   readonly net: Network
+  /** Where a lane or a turn is closed at present by a level crossing. */
+  closing?: (t: Track) => number[]
   private rand: () => number
   private on = new Map<number, Car[]>()
   private claims = new Map<Turn, Car[]>()
@@ -111,6 +113,11 @@ export class Traffic {
       if (i && base > 0) want = Math.min(want, Math.sqrt(top(t) ** 2 + 2 * BRAKE * base))
       for (const { s, v } of t.path.slow) if (base + s > -2) want = Math.min(want, Math.sqrt(v * v + 2 * BRAKE * Math.max(0, base + s - 2)))
       for (const o of this.on.get(t.id) ?? []) if (o !== c && (i || o.s > c.s || (o.s === c.s && o.id < c.id))) follow(base + o.s - (o.length + c.length) / 2, o.v, 1)
+      for (const s of this.closing?.(t) ?? []) {
+        // Whoever can no longer stop, or is on the rails already, carries on.
+        const d = base + s - c.length / 2 - 3.2
+        if (d > -1.2 && d > (c.v * c.v) / 11 - 0.6) follow(Math.max(0.05, d + GAP), 0, 4)
+      }
       if (!isTurn(t)) for (const l of t.over) if (!c.route.includes(l)) for (const r of [l, ...l.into]) for (const o of this.on.get(r.id) ?? []) {
         if (o === c) continue
         // At an angle, the bonnet or the tail may be in the way while the middle is not.

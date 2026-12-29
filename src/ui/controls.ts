@@ -14,6 +14,8 @@ export class Controls {
   private toastTime = 0
   private menu = el('menu') as HTMLDialogElement
   exploring = false
+  /** On board a train only the commands of the trip answer. */
+  riding = false
   paused = false
   slow = false
   hit = false
@@ -36,6 +38,7 @@ export class Controls {
       objective?: () => void
       travel?: () => void
       roads?: () => void
+      train?: () => void
       camera: () => void
       silence: () => void
     },
@@ -129,6 +132,7 @@ export class Controls {
       actions.unlock()
       this.keys.add(e.code)
       const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code)
+      if (this.riding && !['KeyX', 'KeyC', 'KeyH', 'F3'].includes(e.code)) return
       if (digit) actions.pick?.((Number(digit[1]) + 9) % 10)
       switch (e.code) {
         case 'Space':
@@ -157,6 +161,9 @@ export class Controls {
           break
         case 'KeyB':
           actions.travel?.()
+          break
+        case 'KeyX':
+          actions.train?.()
           break
         case 'KeyC':
           actions.camera()

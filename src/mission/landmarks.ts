@@ -3,6 +3,8 @@ import type { Tie } from '../physics/structure.ts'
 import { agoraFrame, agoraSite } from './agora.ts'
 import { assutModel, assutSite } from './assut.ts'
 import { ajuntamentFrame, ajuntamentSite } from './ajuntament.ts'
+import { bousFrame, bousSite } from './bous.ts'
+import { nordFrame, nordSite } from './nord.ts'
 import { mestallaFrame, mestallaSite } from './mestalla.ts'
 import { nouFrame, nouSite } from './nou-mestalla.ts'
 import { serransFrame, serransSite } from './serrans.ts'
@@ -38,6 +40,8 @@ export const PLACEMENTS: Placement[] = [
   { id: 'palau', name: 'Palau de les Arts', short: 'PALAU DE LES ARTS', site: palauSite, ties: [], ...palauFrame },
   { id: 'agora', name: 'Àgora · CaixaForum', short: 'ÀGORA · CAIXAFORUM', site: agoraSite, ties: [], ...agoraFrame },
   { id: 'ajuntament', name: 'Ajuntament de València', short: 'AJUNTAMENT', site: ajuntamentSite, ties: [], ...ajuntamentFrame },
+  { id: 'nord', name: 'Estació del Nord', short: 'ESTACIÓ DEL NORD', site: nordSite, ties: [], ...nordFrame },
+  { id: 'bous', name: 'Plaça de Bous', short: 'PLAÇA DE BOUS', site: bousSite, ties: [], ...bousFrame },
   { id: 'serrans', name: 'Torres de Serrans', short: 'TORRES DE SERRANS', site: serransSite, ties: [], ...serransFrame },
   { id: 'mestalla', name: 'Mestalla', short: 'MESTALLA', site: mestallaSite, ties: [], ...mestallaFrame },
   { id: 'nou-mestalla', name: 'Nou Mestalla', short: 'NOU MESTALLA', site: nouSite, ties: [], ...nouFrame },

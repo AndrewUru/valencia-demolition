@@ -2,6 +2,7 @@ import './ui/style.css'
 import './ui/machinery.css'
 import './ui/start.css'
 import './ui/map.css'
+import './ui/ride.css'
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { GAME as g, DIGGER, type Point } from './config.ts'
@@ -11,25 +12,32 @@ import citySource from './geo/city.json?raw'
 import gardenSource from './geo/garden.json?raw'
 import riverSource from './geo/river.json?raw'
 import roadSource from './geo/roads.json?raw'
+import railSource from './geo/rail.json?raw'
 import { cityFrom, solids } from './geo/city.ts'
 import { complexFrom } from './geo/complex.ts'
 import { gardenFrom } from './geo/garden.ts'
 import { contains, type XY } from './geo/projection.ts'
 import { piers, riverFrom, sink } from './geo/river.ts'
+import { railFrom } from './geo/rail.ts'
 import { detailFrom, roadsFrom } from './geo/roads.ts'
 import { toComplex, toLocal } from './mission/frame.ts'
 import { MOATS, PITS, PLACEMENTS } from './mission/landmarks.ts'
 import { fronts, OBSTACLES, planted } from './mission/plaza.ts'
+import { QUARTER, QUARTER_OBSTACLES, vacate, within } from './mission/quarter.ts'
 import { CAR_START, CARS, SPOTS } from './mission/spots.ts'
 import { World } from './mission/world.ts'
 import type { Simulation, ToolId } from './physics/simulation.ts'
 import { attached } from './physics/structure.ts'
 import { Town } from './physics/town.ts'
+import { onRails, platforms, PLATFORM, portals } from './rail/lay.ts'
+import { Railway, type Barrier } from './rail/railway.ts'
+import { board, boardable, Ride, type Call } from './rail/ride.ts'
 import { Network, Path } from './traffic/network.ts'
 import { Traffic } from './traffic/traffic.ts'
 import { Controls, el } from './ui/controls.ts'
 import { changeCraft, changeTool, carInstruments, craftInstruments, craneInstruments, hangar, instruments, TOOLS } from './ui/fleet.ts'
 import { CityMap } from './ui/map.ts'
+import { RidePanel } from './ui/ride.ts'
 import { enter } from './ui/start.ts'
 import { ArsenalView } from './view/arsenal.ts'
 import { Beacon } from './view/beacon.ts'
@@ -44,6 +52,9 @@ import { ExcavatorView } from './view/excavator.ts'
 import { Machine } from './view/machine.ts'
 import { Operator } from './view/operator.ts'
 import { PlazaView } from './view/plaza.ts'
+import { QuarterView } from './view/quarter.ts'
+import { BELOW, TracksView, TrainsView } from './view/rail.ts'
+import { TunnelView } from './view/tunnel.ts'
 import { focus } from './view/reveal.ts'
 import { fronted } from './view/facades.ts'
 import { daylight } from './view/sky.ts'
@@ -60,10 +71,13 @@ async function start() {
     el('loading').querySelector('small')!.textContent = 'Este juego necesita WebGL 2 y aceleración gráfica.'
     return
   }
-  const complex = complexFrom(complexSource), garden = gardenFrom(gardenSource), river = riverFrom(riverSource), city = sink(cityFrom(citySource), river)
+  const complex = complexFrom(complexSource), garden = gardenFrom(gardenSource), river = riverFrom(riverSource), city = sink(vacate(cityFrom(citySource)), river)
   const dry = (p: XY) => !PITS.some((q) => contains(q.closed, p))
   city.trees = city.trees.filter((p) => dry(p) && !planted(p))
-  const square = fronts(city)
+  const square = [...fronts(city), ...fronts(city, QUARTER)]
+  const railMap = railFrom(railSource), railway = new Railway(railMap), net = new Network(roadsFrom(roadSource)).learn(detailFrom(roadSource))
+  const lane = (x: number, z: number) => [...net.around(x, z, 6)].some((l) => l.path.near(x, z).d < 4.4)
+  const mouths = portals(railway.routes, lane), decks = platforms(railMap).map(({ ring }) => ({ seed: 0, height: PLATFORM, ring }))
   const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: false })
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.03
@@ -71,13 +85,16 @@ async function start() {
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFShadowMap
   await R.init()
-  const world = new World(new Town({ river, bounds: city.bounds, blocks: [...city.blocks, ...solids(complex), ...piers(river), ...MOATS, ...OBSTACLES] }), first)
+  const world = new World(new Town({ river, bounds: city.bounds, blocks: [...city.blocks, ...solids(complex), ...piers(river), ...MOATS, ...OBSTACLES, ...QUARTER_OBSTACLES, ...decks, ...mouths.flatMap((m) => m.blocks)] }), first)
 
-  const asked = new URLSearchParams(location.search), net = new Network(roadsFrom(roadSource)).learn(detailFrom(roadSource))
+  const asked = new URLSearchParams(location.search)
   const wanted = Number(asked.get('traffic') ?? CARS)
   const traffic = (world.traffic = new Traffic(net, Math.min(60, Math.max(0, Number.isFinite(wanted) ? wanted : CARS)), (x, z, r) => world.town.push(x, z, r)))
-  // Some mapped trees stand where the estimated lanes run.
-  const clearOf = ([x, z]: readonly [number, number, ...unknown[]]) => ![...net.around(x, z, 2)].some((l) => l.path.near(x, z).d < 1.6)
+  traffic.closing = railway.closing
+  if (asked.get('trains') !== '0') railway.fill()
+  // Some mapped trees stand where the estimated lanes run, or on the tracks.
+  const tracked = onRails(railMap)
+  const clearOf = ([x, z]: readonly [number, number, ...unknown[]]) => !tracked(x, z) && ![...net.around(x, z, 2)].some((l) => l.path.near(x, z).d < 1.6)
   city.trees = city.trees.filter(clearOf)
   garden.trees = garden.trees.filter(clearOf)
 
@@ -88,6 +105,11 @@ async function start() {
   const streetDetail = new RoadDetail(city, net, undefined, undefined, (p) => dry(p) && (!river.inside(...p) || river.onDeck(...p)))
   const plaza = new PlazaView(), facing = new Town({ bounds: city.bounds, blocks: city.blocks })
   plaza.group.add(fronted(square, ([x, z]) => facing.height(x, z) === 0))
+  const quarter = new QuarterView(), trains = new TrainsView(), tunnel = new TunnelView()
+  const tracks = new TracksView(railMap, mouths, (x, z) => { const { link, s, d } = net.nearest(x, z); if (d > 60) return 0; const p = net.middles[link].at(s); return Math.atan2(-p.dz, p.dx) }, (x, z) => world.town.height(x, z) === 0 && !lane(x, z) && !within([x, z]))
+  scene.add(quarter.group, tracks.group, trains.group, tunnel.group)
+  // The tunnels are lit by the same soft light as the streets.
+  scene.traverse((o) => { if ((o as T.HemisphereLight).isHemisphereLight) o.layers.enable(BELOW) })
   scene.add(plaza.group, scenery.floor, scenery.root, streets.group, streetDetail.group, riverScene(river))
   const frames = PLACEMENTS.map((p) => {
     const frame = new T.Group()
@@ -146,12 +168,16 @@ async function start() {
     lens.matrix.multiplyMatrices(stage.matrixWorld, camera.matrixWorld)
     lens.matrix.decompose(lens.position, lens.quaternion, lens.scale)
     lens.updateMatrixWorld(true)
-    sky.around(lens.position)
-    streetDetail.update(lens.position.x, lens.position.z)
     const { x, y, z } = world.driver, a = sim.arsenal
     // Trees open up in front of the machine, but not in front of a cockpit.
     from.set(x, a.craft?.mode === 'hover' ? a.y : y + 2.5, z).applyMatrix4(lens.matrixWorldInverse)
     focus.value.set(from.x, from.y, from.z, orbit.inside ? 0 : a.craft ? a.craft.radius * 1.3 : sim.excavator.active ? 4 : 9)
+    surround(x, z)
+  }
+  /** What depends on where the camera stands. */
+  function surround(x: number, z: number) {
+    sky.around(lens.position)
+    streetDetail.update(lens.position.x, lens.position.z)
     scenery.root.visible = Math.hypot(x - 80, z + 60) < 2100
     frames.forEach((f, i) => { f.visible = world.distance(i, lens.position.x, lens.position.z) < 1500 })
   }
@@ -165,7 +191,7 @@ async function start() {
     if (key === cleared) return
     cleared = key
     if (Math.abs(x) < 1700 && Math.abs(z) < 1200) scenery.trees.fell(x, z, reach, settled ? 9 : 0)
-    if ([streets.fell(x, z, reach, Math.min(0, y)), plaza.fell(x, z, reach, settled ? 9 : 0)].some(Boolean)) renderer.shadowMap.needsUpdate = true
+    if ([streets.fell(x, z, reach, Math.min(0, y)), plaza.fell(x, z, reach, settled ? 9 : 0), quarter.fell(x, z, reach)].some(Boolean)) renderer.shadowMap.needsUpdate = true
   }
   function resize() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
@@ -210,6 +236,7 @@ async function start() {
     if (near) world.travel(world.current)
     scenery.trees.replant()
     plaza.replant()
+    quarter.restore()
     effects.clear()
     orbit.look(world.place.site.view)
     if (sim.tool !== 'crane') orbit.select(sim.tool === 'excavator', world.sim.arsenal.craft && world.sim.arsenal)
@@ -224,10 +251,10 @@ async function start() {
     const [u, v] = toLocal(world.place, p.x, p.z)
     world.sim.place(u, v, Math.atan2(p.dz, -p.dx) - world.place.yaw)
   }
-  function travel(index: number) {
-    const spot = index >= PLACEMENTS.length, far = PLACEMENTS.map((_, i) => world.distance(i, ...middles[index]))
+  function travel(index: number, at = middles[index], name = goals[index]) {
+    const spot = index < 0 || index >= PLACEMENTS.length, far = PLACEMENTS.map((_, i) => world.distance(i, ...at))
     world.travel(spot ? far.indexOf(Math.min(...far)) : index)
-    if (spot) park(...middles[index])
+    if (spot) park(...at)
     else if (world.sim.arsenal.craft?.mode === 'road') park(...toComplex(world.place, world.sim.arsenal.x, world.sim.arsenal.z))
     effects.clear()
     audio.motor(-1, 0)
@@ -239,7 +266,7 @@ async function start() {
     traffic.clear()
     traffic.fill(x, z)
     if (goal === index) destine(-1)
-    controls.notify(goals[index], 1500)
+    controls.notify(name, 1500)
   }
   function destine(index: number) {
     goal = index
@@ -346,7 +373,12 @@ async function start() {
   const controls: Controls = new Controls(view, orbit, {
     map: () => map.open(goal),
     vehicle: () => showHangar(undefined, sim.tool),
-    pick: (i) => { if (TOOLS[i]) changeMachine(TOOLS[i]) },
+    train: () => {
+      if (ride) ride.leaving = !ride.leaving
+      else if (panel.open) panel.close()
+      else if (station) panel.list(station.name, station.calls, railway)
+    },
+    pick: (i) => { if (panel.open) panel.key(i); else if (TOOLS[i]) changeMachine(TOOLS[i]) },
     special: () => { if (sim.arsenal.craft?.mode === 'road') audio.horn(); else if (sim.arsenal.active) sim.arsenal.trigger(1) },
     roads: () => controls.notify(debug.toggle() ? 'Red de tráfico: carriles por categoría, giros en violeta, rutas en verde' : 'Red de tráfico oculta', 2600),
     objective: () => {
@@ -355,6 +387,7 @@ async function start() {
     travel: () => { if (goal >= 0) travel(goal) },
     silence: () => audio.motor(-1, 0),
     camera: () => {
+      if (ride) { ride.outside = !ride.outside; return }
       orbit.changeCamera()
       if (sim.excavator.active) changeTool(true, orbit.inside)
       if (sim.arsenal.craft) changeCraft(sim.arsenal.craft, orbit.inside)
@@ -379,6 +412,8 @@ async function start() {
     choose: (i) => { back(); destine(i) },
     travel: (i) => { back(); travel(i) },
   }, river.map.ramps)
+  map.rail = railway
+  const panel = new RidePanel(() => panel.list(station!.name, station!.calls, railway), getOn, () => { if (ride) ride.leaving = !ride.leaving })
   el('mini').onclick = () => el('map').click()
   el('rebuildAll').onclick = () => {
     world.sims.forEach((_, i) => { if (i !== world.current) rebuild(i) })
@@ -485,9 +520,10 @@ async function start() {
   }
   /** Whether a car at this point would be on screen, so none appears or vanishes there. */
   const point = new T.Vector3(), sightline = new T.Vector3()
-  function visible(x: number, z: number) {
+  const watched = (x: number, z: number) => visible(x, z, 1100)
+  function visible(x: number, z: number, far = 330) {
     const d = Math.hypot(x - lens.position.x, z - lens.position.z)
-    if (d > 330) return false
+    if (d > far) return false
     point.set(x, 1, z).project(lens)
     if (point.z > 1 || Math.abs(point.x) > 1.15 || Math.abs(point.y) > 1.3) return false
     from.set(x, 1.4, z)
@@ -509,13 +545,86 @@ async function start() {
   }
   /** Street under the wheels. */
   let street: { name: string; speed?: number } | undefined
-  const eye = { x: 0, z: 0 }
+  const eyeAt = { x: 0, z: 0 }
   let blink = 0
+  /** Station within reach of the machine, and the trip in progress. */
+  let station: ReturnType<typeof boardable>, ride: Ride | undefined, hurry = 0
+  const barriers = (): Barrier[] => {
+    const b = world.body
+    return [...(b ? b.circles.map(([x, z]) => ({ x, z, r: b.radius })) : []), ...traffic.cars.map((c) => ({ x: c.x, z: c.z, r: 1.1 }))]
+  }
+  function getOn(call: Call) {
+    ride = board(railway, call, barriers())
+    if (!ride) { controls.notify('Ahora no pasa ningún tren de esta línea', 2600); return }
+    controls.riding = true
+    controls.clear()
+    guide.hidden = true
+    audio.motor(-1, 0)
+    tunnel.show(ride.route)
+    panel.offer()
+    panel.ride(ride)
+    machine.show(false)
+    destine(-1)
+  }
+  function getOff(stop: number) {
+    const { route } = ride!, { name } = route.stops[stop], at = name === 'Estació del Nord' ? toComplex(PLACEMENTS[nord], 48, 0) : Ride.exit(route, stop, railMap.entrances)
+    ride = undefined
+    controls.riding = false
+    lens.layers.set(0)
+    tunnel.show()
+    panel.ride()
+    machine.show(sim.tool === 'crane')
+    travel(-1, at, `Has bajado en ${name}`)
+  }
+  const nord = PLACEMENTS.findIndex((p) => p.id === 'nord')
+  const front = new T.Vector3(), up = new T.Vector3(0, 1, 0)
+  /** The trip: the machine waits where it was left while the train crosses the city. */
+  function travelling(now: number, real: number) {
+    const r = ride!, t = r.train, dt = Math.min(0.09, real)
+    hurry += ((controls.drive(), controls.hit ? 6 : 1) - hurry) * Math.min(1, dt * 4)
+    lag = Math.min(lag + dt * hurry, g.maxSteps * g.step * 6)
+    let left: number | undefined
+    while (lag >= g.step && left === undefined) {
+      lag -= g.step
+      railway.step(g.step, watched, barriers())
+      if (!r.deep && hurry < 2) { traffic.step(undefined, t.coaches[0], visible); listen() }
+      left = r.arrived(railway)
+    }
+    if (left !== undefined) { getOff(left); return }
+    const { route: { path }, s } = t, y = (d: number) => r.route.y(d), out = r.outside && !r.deep
+    const eye = path.at(out ? s - r.route.length * 0.35 : s + 0.5), aim = path.at(out ? s + 10 : s + 26), turn = -((controls.pointer.x / innerWidth) * 2 - 1) * 1.1
+    lens.position.set(eye.x - (out ? eye.dz * 13 : 0), y(s) + (out ? 9 : 2.55), eye.z + (out ? eye.dx * 13 : 0))
+    front.set(aim.x, y(s + 26) + (out ? 1.5 : 2.3), aim.z).sub(lens.position).applyAxisAngle(up, out ? 0 : turn * Math.abs(turn)).add(lens.position)
+    lens.matrix.lookAt(lens.position, front, up).setPosition(lens.position)
+    lens.quaternion.setFromRotationMatrix(lens.matrix)
+    const { camera } = orbit
+    lens.projectionMatrix.copy(camera.projectionMatrix); lens.projectionMatrixInverse.copy(camera.projectionMatrixInverse)
+    lens.near = camera.near; lens.far = camera.far
+    lens.updateMatrixWorld(true)
+    lens.layers.set(r.deep ? BELOW : 0)
+    focus.value.set(0, 0, 0, 0)
+    const { x, z } = lens.position
+    if (!r.deep) {
+      if (Math.hypot(x - eyeAt.x, z - eyeAt.z) > 20 || blink) { blink = Number(streets.update(x, z)); eyeAt.x = x; eyeAt.z = z }
+      surround(x, z)
+      if (sky.follow(aim.x, aim.z) || shade++ % 5 === 0) renderer.shadowMap.needsUpdate = true
+      scenery.flow(dt)
+      trains.near(railway, net.around(x, z, 420), x, z)
+    }
+    trains.sync(railway, x, z, dt)
+    cars.sync(traffic)
+    panel.ride(r)
+    renderer.render(scene, lens)
+    count++; time += real
+    if (time >= 0.55) { fps = Math.round(count / time); el('fps').textContent = String(fps); time = count = 0 }
+    void now
+  }
   function frame(now: number) {
     requestAnimationFrame(frame)
     const real = (now - last) / 1000 || 0.016
     last = now
     if (document.hidden || controls.paused || controls.exploring) return
+    if (ride) { travelling(now, real); return }
     const dt = Math.min(0.09, real)
     const drive = controls.drive(), digDrive = sim.excavator.active ? controls.digDrive() : undefined, pilot = sim.arsenal.active ? controls.pilot() : undefined
     if (pilot && sim.arsenal.craft!.weapons.length) sight()
@@ -530,6 +639,8 @@ async function start() {
       const d = world.driver, a = sim.arsenal
       const print = (m: { leftTrack: number; rightTrack: number }, scale?: number) =>
         marks.step({ x: d.x, z: d.z, heading: d.heading, leftTrack: m.leftTrack, rightTrack: m.rightTrack }, scale, d.y)
+      railway.step(g.step, watched, barriers())
+      world.town.movers = railway.walls(d.x, d.z, 45)
       world.flow(visible)
       listen()
       if (a.bump) crash(d.x - Math.cos(d.heading) * 2, d.z + Math.sin(d.heading) * 2, a.bump / 16)
@@ -600,9 +711,9 @@ async function start() {
     if (sky.follow(x - Math.cos(heading) * ahead, z + Math.sin(heading) * ahead)) renderer.shadowMap.needsUpdate = true
     clear()
     // New ground appears a tile at a time, starting with the nearest.
-    if (Math.hypot(x - eye.x, z - eye.z) > 20 || blink) {
+    if (Math.hypot(x - eyeAt.x, z - eyeAt.z) > 20 || blink) {
       blink = Number(streets.update(x, z))
-      eye.x = x; eye.z = z
+      eyeAt.x = x; eyeAt.z = z
     }
     scenery.flow(dt)
     if ([scenery.trees.update(dt), plaza.update(dt)].some(Boolean) && !pilot) renderer.shadowMap.needsUpdate = true
@@ -610,6 +721,8 @@ async function start() {
     shoot()
     beacon.update(now, lens.position)
     cars.sync(traffic)
+    trains.near(railway, net.around(x, z, 420), x, z)
+    trains.sync(railway, lens.position.x, lens.position.z, dt)
     arrows.update(now)
     debug.sync(traffic, x, z)
     if (now - checked > 700) {
@@ -617,6 +730,9 @@ async function start() {
       const here = net.nearest(x, z, a.craft?.mode === 'road' ? heading : undefined)
       street = y < -1 ? { name: 'Jardí del Túria', speed: undefined } : here.d < 9 ? net.links[here.link] : undefined
       if (goal >= 0) find()
+      railway.shut = world.sims[nord].structure.progress > 2
+      station = y < 5 && y > -1 ? boardable(railway, railMap.entrances, [x, z], world.distance(nord, x, z) < 60 && !railway.shut) : undefined
+      panel.offer(station?.name)
     }
     renderer.render(scene, lens)
     map.mini(now, goal, goal < 0 ? undefined : middles[goal])

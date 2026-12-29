@@ -11,7 +11,7 @@ const { values } = parseArgs({ options: { input: { type: 'string' }, save: { typ
 const BOX = '39.4470,-0.4060,39.4960,-0.3380'
 const query = `[out:json][timeout:120][bbox:${BOX}];
 (way["railway"~"^(rail|subway|light_rail|tram|platform)$"];node["railway"~"^(station|halt|stop|tram_stop|subway_entrance)$"];
-relation["route"~"^(train|subway|light_rail|tram)$"];relation["railway"="platform"];);out body;>;out skel qt;`
+relation["route"~"^(train|subway|light_rail|tram)$"];relation["railway"="platform"];)->.a;.a out body;node(r.a);out body;.a>;out skel qt;`
 type Element = {
   type: string; id: number; lat: number; lon: number; nodes?: number[]
   tags?: Record<string, string>; members?: { type: string; ref: number; role: string }[]
@@ -73,8 +73,8 @@ const LINES: [number, string, string, string, string][] = [
   [14166106, 'tram', 'L10', 'Natzaret', '#a4cf8b'], [14166107, 'tram', 'L10', 'Alacant', '#a4cf8b'],
 ]
 type Run = { ways: number[]; ids: number[] }
-/** Longest stretch of consecutive tracks inside the map, turned so that each one starts where the last one ends. */
-function follow(rel: Element): Run {
+/** Stretches of consecutive tracks inside the map, turned so that each one starts where the last one ends. */
+function follow(rel: Element): Run[] {
   const list = rel.members!.filter((m) => m.type === 'way' && tracks.has(m.ref) && !/platform/.test(m.role)).map((m) => tracks.get(m.ref)!)
   const runs: Run[] = []
   let run: Run | undefined
@@ -95,19 +95,29 @@ function follow(rel: Element): Run {
     return out
   })
   const long = (r: Run) => r.ids.reduce((n, id, i) => (i ? n + dist(nodes.get(id)!, nodes.get(r.ids[i - 1])!) : 0), 0)
-  if (cut.length > 1) console.log('  trozos', rel.tags!.name, cut.map((r) => Math.round(long(r))))
-  return cut.sort((a, b) => long(b) - long(a))[0]
+  return cut.filter((r) => long(r) > 900)
 }
-const label = (name: string) => name.replace(/ - .*Manuel Broseta| Manuel Broseta/, '').replace(/^València - (Estació del )?Nord$/, 'València Nord').replace('València - Sant Isidre', 'Sant Isidre')
+const label = (name: string) => name.replace(/ - .*Manuel Broseta| Manuel Broseta/, '').replace(/^València - (Estació del )?Nord$/, 'València Nord').replace('València - Sant Isidre', 'Sant Isidre').replace('València - Cabanyal', 'Cabanyal')
   .replace('València Joaquín Sorolla', 'Joaquín Sorolla').replace('València Nord', 'Estació del Nord').replace(/^la /, 'La ').replace(' - Justícia', '')
+const signs = [...tags].filter(([, t]) => ['station', 'halt', 'tram_stop', 'stop'].includes(t.railway) && t.name).map(([id, t]) => ({ name: t.name, at: nodes.get(id)! }))
+/** Some stopping points have no name of their own: take that of the nearest station. */
+const named = (p: XY) => { const n = signs.reduce((a, b) => (dist(b.at, p) < dist(a.at, p) ? b : a)); return dist(n.at, p) < 250 ? n.name : '?' }
 /** A tunnel belongs to the track between two nodes; both ends of a piece share it. */
 const pieceOf = new Map<string, Track>()
 for (const t of tracks.values()) for (let i = 1; i < t.ids.length; i++) pieceOf.set([t.ids[i - 1], t.ids[i]].sort((a, b) => a - b).join(), t)
 const used = new Set<number>()
-const lines = LINES.map(([id, system, ref, to, color]) => {
+/** Metres along the mapped way itself, so that lines sharing a track agree on every point of it. */
+const along = (t: Track, id: number, side: number) => {
+  const i = side > 0 ? t.ids.lastIndexOf(id) : t.ids.indexOf(id)
+  let s = 0
+  for (let k = 1; k <= i; k++) s += dist(nodes.get(t.ids[k])!, nodes.get(t.ids[k - 1])!)
+  return r1(s)
+}
+const lines = LINES.flatMap(([id, system, ref, to, color]) => {
   const rel = elements.find((e) => e.type === 'relation' && e.id === id)
   if (!rel) throw Error('Missing line ' + ref)
-  const run = follow(rel), points = run.ids.map((n) => nodes.get(n)!), at = [0]
+  return follow(rel).flatMap((run) => {
+  const points = run.ids.map((n) => nodes.get(n)!), at = [0]
   for (let i = 1; i < points.length; i++) at.push(at[i - 1] + dist(points[i], points[i - 1]))
   const pieces: { track: Track; from: number; to: number; same: boolean }[] = []
   for (let i = 1; i < run.ids.length; i++) {
@@ -120,10 +130,13 @@ const lines = LINES.map(([id, system, ref, to, color]) => {
     const p = nodes.get(m.ref)!
     let best = 0
     points.forEach((q, i) => { if (dist(p, q) < dist(p, points[best])) best = i })
-    return dist(p, points[best]) < 40 ? [{ name: label(tags.get(m.ref)?.name ?? '?'), s: r1(at[best]) }] : []
+    return dist(p, points[best]) < 40 ? [{ name: label(tags.get(m.ref)?.name ?? named(p)), s: r1(at[best]) }] : []
   }).sort((a, b) => a.s - b.s)
+  // Some lines leave the map and come back; a stretch without stops is of no use.
+  if (!stops.length) return []
   console.log(ref.padEnd(4), to.padEnd(22), Math.round(at.at(-1)!), 'm', pieces.length, 'vías', stops.map((v) => v.name + '@' + Math.round(v.s)).join(' '))
-  return { system, ref, to, color, points: pack(points), pieces: pieces.flatMap((p) => [p.track.id, r1(at[p.from]), r1(at[p.to]), p.same ? 1 : 0, p.track.level]), stops }
+  return { system, ref, to, color, points: pack(points), pieces: pieces.flatMap((p) => [p.track.id, along(p.track, run.ids[p.from], p.same ? -1 : 1), along(p.track, run.ids[p.to], p.same ? 1 : -1), p.same ? 1 : 0, p.track.level]), stops }
+  })
 })
 
 /** Closed outlines, or a strip 3 m wide where only the middle line was mapped. */

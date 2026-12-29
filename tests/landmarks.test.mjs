@@ -10,12 +10,12 @@ import { attached, Structure } from '../src/physics/structure.ts'
 import { bounds, demolish, volume } from './support/models.mjs'
 
 await R.init()
-const names = ['ajuntament', 'serrans', 'mestalla', 'nou-mestalla']
+const names = ['nord', 'bous', 'ajuntament', 'serrans', 'mestalla', 'nou-mestalla']
 const at = (id) => PLACEMENTS.find((p) => p.id === id)
 
 test('landmarks have their own place, name and address', () => {
-  assert.equal(PLACEMENTS.length, 10)
-  assert.equal(new Set(PLACEMENTS.map((p) => p.id)).size, 10)
+  assert.equal(PLACEMENTS.length, 12)
+  assert.equal(new Set(PLACEMENTS.map((p) => p.id)).size, 12)
   for (const p of PLACEMENTS) for (const q of PLACEMENTS)
     if (p !== q) assert.ok(Math.hypot(p.origin[0] - q.origin[0], p.origin[1] - q.origin[1]) > 20, p.id + q.id)
   // From the opera house to the new stadium there are about six kilometres.

@@ -4,6 +4,7 @@ import type { XY } from '../geo/projection.ts'
 export type Spot = { id: string; name: string; at: XY }
 export const SPOTS: Spot[] = [
   { id: 'cauce', name: 'Cauce del Túria · Serrans', at: [-3176, -652] },
+  { id: 'sorolla', name: 'Estació Joaquín Sorolla · AVE', at: [-1935, 1290] },
   { id: 'arts', name: 'Ciutat de les Arts i les Ciències', at: [50, 201] },
 ]
 /** Where the car starts: plaça de Santa Mònica, across the river from the towers. */

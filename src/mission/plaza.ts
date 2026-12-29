@@ -70,8 +70,8 @@ export const FRONTS: Style[] = [
 ]
 export type Front = { style: Style; block: Block }
 /** Give the mapped blocks around the square their own height; the city view leaves them out. */
-export function fronts(city: City): Front[] {
-  return FRONTS.flatMap((style) => {
+export function fronts(city: City, list = FRONTS): Front[] {
+  return list.flatMap((style) => {
     const p = place(...style.at), block = city.blocks.find((b) => contains([...b.ring, b.ring[0]], p))
     if (!block || block.dressed) return []
     block.height = style.height

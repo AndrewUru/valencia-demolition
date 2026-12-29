@@ -2,6 +2,7 @@ import type { City, Ground } from '../geo/city.ts'
 import type { ComplexMap } from '../geo/complex.ts'
 import type { GardenMap } from '../geo/garden.ts'
 import type { XY } from '../geo/projection.ts'
+import type { Railway } from '../rail/railway.ts'
 import type { Ramp } from '../geo/river.ts'
 import { toComplex } from '../mission/frame.ts'
 import type { Spot } from '../mission/spots.ts'
@@ -32,6 +33,9 @@ export class CityMap {
   private world: World
   private spots: XY[]
   private actions: Actions
+  /** Lines and trains, if there are any. */
+  rail?: Railway
+  private lines?: { path: Path2D; color: string }[]
   /** Way along the streets to the destination. */
   way?: XY[]
   constructor(city: City, complex: ComplexMap, garden: GardenMap, world: World, extra: Spot[], actions: Actions, ramps: Ramp[] = []) {
@@ -150,6 +154,7 @@ export class CityMap {
       }
       g.restore()
     })
+    if (this.rail) this.trains(g, zoom, x, z, reach)
     if (this.way) {
       g.strokeStyle = '#2ea6ff'
       g.lineWidth = Math.max(4, 3.5 / zoom)
@@ -159,6 +164,22 @@ export class CityMap {
       g.stroke()
     }
     g.restore()
+  }
+  /** Lines in their own colour, stations in white and trains where they are now. */
+  private trains(g: CanvasRenderingContext2D, zoom: number, x: number, z: number, reach: number) {
+    const rail = this.rail!
+    this.lines ??= rail.routes.map((r) => { const path = new Path2D(); r.path.points.forEach(([u, v], i) => (i ? path.lineTo(u, v) : path.moveTo(u, v))); return { path, color: r.color || '#c3cdcd' } })
+    g.lineWidth = Math.max(2.5, 1.8 / zoom)
+    g.globalAlpha = 0.75
+    for (const l of this.lines) { g.strokeStyle = l.color; g.stroke(l.path) }
+    g.globalAlpha = 1
+    g.fillStyle = '#f4f3ee'
+    if (zoom > 0.07) for (const r of rail.routes) for (const s of r.stops) { const p = r.path.at(s.s - r.length / 2); if (Math.hypot(p.x - x, p.z - z) < reach) { g.beginPath(); g.arc(p.x, p.z, Math.max(5, 2.6 / zoom), 0, 7); g.fill() } }
+    for (const t of rail.trains) {
+      const a = t.coaches[0], b = t.coaches.at(-1)!
+      if (Math.hypot(a.x - x, a.z - z) > reach + 200) continue
+      for (const [w, c] of [[7, '#14191b'], [4.4, t.route.color || '#ffffff']] as const) { g.strokeStyle = c; g.lineWidth = Math.max(w, w / zoom); g.beginPath(); g.moveTo(b.x, b.z); g.lineTo(a.x, a.z); g.stroke() }
+    }
   }
   private arrow(g: CanvasRenderingContext2D, x: number, y: number, size: number, heading: number) {
     const [dx, dy] = this.forth(-Math.cos(heading), Math.sin(heading))

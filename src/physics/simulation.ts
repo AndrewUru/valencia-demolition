@@ -362,8 +362,10 @@ export class Simulation {
       const low = target.pos.y + target.size.y / 2 < radius + 0.5
       const spot = this.exposed(target, front + 20, radius + 0.5) ?? { ...target.pos, x: low ? target.pos.x : face(target) }
       const lane = clamp(spot.z, -travel, travel)
-      const ahead = this.laneEdge(lane, lane) + machineX - reach - radius - spot.x
-      this.crane.aimAt(Math.max(spot.y, radius + 0.5), spot.z, ahead, true, low ? face(target) - spot.x : 0)
+      const gap = this.laneEdge(lane, lane) - spot.x, ahead = gap + machineX - reach - radius
+      // A sloping stand far behind the front would be cleared by the rising ball: come closer too.
+      const advance = low ? face(target) - spot.x : spot.y <= radius + 0.51 ? clamp(gap - 3, 0, 8) : 0
+      this.crane.aimAt(Math.max(spot.y, radius + 0.5), spot.z, ahead, true, advance)
     }
   }
 

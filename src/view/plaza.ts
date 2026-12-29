@@ -12,7 +12,7 @@ import { grain } from './grain.ts'
 import { Trees } from './trees.ts'
 import { time, waterSurface } from './water.ts'
 
-const coat = new T.MeshLambertMaterial({ vertexColors: true })
+export const coat = new T.MeshLambertMaterial({ vertexColors: true })
 /** Paving with joints: `slab` holds the size of the tiles in metres. */
 const paving = new T.MeshLambertMaterial({ vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })
 paving.onBeforeCompile = (s) => {
@@ -30,7 +30,7 @@ paving.onBeforeCompile = (s) => {
         diffuseColor.rgb *= 1. + ((tone - .5) * .16 - joint * .2) * near;
       }`)
 }
-const rect = (x0: number, x1: number, z0: number, z1: number): XY[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
+export const rect = (x0: number, x1: number, z0: number, z1: number): XY[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
 const disc = (x: number, z: number, r: number, n = 40) => regular(x, z, r, n) as XY[]
 /** Colour, size of the tiles and outline, in painting order. */
 const FLOORS: [number, number, XY[]][] = [
@@ -43,7 +43,7 @@ const FLOORS: [number, number, XY[]][] = [
 /** Gravel round the fountain, laid over the mapped lawn. */
 const RINGS: [number, number, XY[]][] = [[0xa97f70, 0, disc(FOUNTAIN.x, FOUNTAIN.z, 13.4)], [0xb8aa9c, 0.5, rect(27, 29.2, -82.4, -79.8)]]
 
-function floor(list: [number, number, XY[]][], y: number, order: number) {
+export function floor(list: [number, number, XY[]][], y: number, order: number) {
   const position: number[] = [], color: number[] = [], size: number[] = [], tint = new T.Color()
   for (const [hex, tile, ring] of list) {
     tint.setHex(hex)
@@ -167,7 +167,7 @@ function stall() {
   return r.geometry()
 }
 /** Cast-iron lamp post with three lanterns. */
-function lamp() {
+export function lamp() {
   const r = new Relief(), black = 0x24282b, glow = 0xe9dfc2, ring = (k: number, x = 0, z = 0) => regular(x, z, k, 8)
   r.add(black, extrude(ring(0.34), 0, 0.5, ring(0.3)), extrude(ring(0.24), 0.5, 1.1, ring(0.18)), extrude(ring(0.12), 1.1, 4, ring(0.09)), extrude(ring(0.16), 4, 4.25))
   for (const [x, z, y] of [[0, 0, 4.85], [-0.95, 0, 4.4], [0.95, 0, 4.4]]) {
@@ -177,7 +177,7 @@ function lamp() {
   }
   return r.geometry()
 }
-function bench() {
+export function bench() {
   const r = new Relief()
   r.add(0x7b5638, ...[0, 0.17, 0.34].map((x) => box(x - 0.25, x - 0.11, 0.43, 0.48, -1, 1)), box(0.27, 0.32, 0.58, 0.72, -1, 1), box(0.29, 0.34, 0.8, 0.94, -1, 1))
   r.add(0x2a2d2f, ...[-0.8, 0.8].map((z) => join(box(-0.25, 0.3, 0.36, 0.43, z - 0.04, z + 0.04), box(-0.22, -0.16, 0, 0.4, z - 0.04, z + 0.04), box(0.24, 0.3, 0, 0.94, z - 0.04, z + 0.04))))
