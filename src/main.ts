@@ -3,6 +3,7 @@ import './ui/machinery.css'
 import './ui/start.css'
 import './ui/map.css'
 import './ui/ride.css'
+import './ui/story.css'
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { GAME as g, DIGGER, type Point } from './config.ts'
@@ -33,6 +34,10 @@ import { onRails, platforms, PLATFORM, portals } from './rail/lay.ts'
 import { Railway, type Barrier } from './rail/railway.ts'
 import { board, boardable, Ride, type Call } from './rail/ride.ts'
 import { Network, Path } from './traffic/network.ts'
+import { Career } from './story/career.ts'
+import { forget, recall, remember } from './story/memory.ts'
+import { cityOf } from './story/places.ts'
+import { Police } from './traffic/police.ts'
 import { Signals } from './traffic/signals.ts'
 import { discs, Traffic } from './traffic/traffic.ts'
 import { Controls, el } from './ui/controls.ts'
@@ -40,6 +45,7 @@ import { changeCraft, changeTool, carInstruments, craftInstruments, craneInstrum
 import { CityMap } from './ui/map.ts'
 import { RidePanel } from './ui/ride.ts'
 import { enter } from './ui/start.ts'
+import { StoryPanel } from './ui/story.ts'
 import { ArsenalView } from './view/arsenal.ts'
 import { Beacon } from './view/beacon.ts'
 import { Building } from './view/building.ts'
@@ -193,7 +199,7 @@ async function start() {
   function clear(settled = false) {
     const { x, y, z } = world.driver, a = sim.arsenal
     if (a.craft && a.y > 9) return
-    const reach = a.craft?.mode === 'road' ? 1.3 : a.craft ? a.craft.radius * 1.15 : sim.excavator.active ? 2.4 : 3.6 * sim.site.rig.chassis
+    const reach = a.craft?.wheels ? (a.craft.wheels.leans ? 0.35 : 1.3) : a.craft ? a.craft.radius * 1.15 : sim.excavator.active ? 2.4 : 3.6 * sim.site.rig.chassis
     const key = [x.toFixed(1), z.toFixed(1), sim.tool].join()
     if (key === cleared) return
     cleared = key
@@ -250,7 +256,8 @@ async function start() {
     settle()
     controls.notify(`${world.place.name} · reconstruido`, 1050)
   }
-  const goals = [...PLACEMENTS.map((p) => p.name), ...SPOTS.map((s) => s.name)]
+  // The last one is wherever the story sends the player.
+  const goals = [...PLACEMENTS.map((p) => p.name), ...SPOTS.map((s) => s.name), ''], ERRAND = goals.length - 1
   const away = (i: number, x: number, z: number) => (i < PLACEMENTS.length ? world.distance(i, x, z) : Math.hypot(middles[i][0] - x, middles[i][1] - z))
   /** Leave the machine on the nearest lane, facing the right way. */
   function park(x: number, z: number) {
@@ -305,7 +312,7 @@ async function start() {
     const parts = world.sims[i].structure.parts, mean = (f: (q: Point) => number) => parts.reduce((n, q) => n + f(q.pos), 0) / parts.length
     return toComplex(p, mean((q) => q.x), mean((q) => q.z))
   })
-  middles.push(...SPOTS.map((s) => s.at))
+  middles.push(...SPOTS.map((s) => s.at), [0, 0])
   function showGoal() {
     const { x, z } = world.driver, text = goal < 0 ? 'Pulsa N o abre el mapa (M)' : distance(course?.length ?? away(goal, x, z))
     if (el('goalDistance').textContent !== text) el('goalDistance').textContent = text
@@ -332,7 +339,7 @@ async function start() {
     settle()
     if (tool === 'crane') audio.motor(-1, 0)
     find(true)
-    controls.notify(car ? 'Turismo · W/S y A/D para conducir, Espacio para el freno de mano' : craft ? `${craft.name} · apunta con el ratón y dispara con Espacio` : digging ? 'Excavadora · Espacio para excavar' : 'Grúa · W/S y A/D para conducir', 2100)
+    controls.notify(car ? craft!.name + ' · W/S y A/D para conducir, Espacio para el freno de mano' : craft ? `${craft.name} · apunta con el ratón y dispara con Espacio` : digging ? 'Excavadora · Espacio para excavar' : 'Grúa · W/S y A/D para conducir', 2100)
   }
   const showHangar = hangar(changeMachine)
   const reticle = el('reticle'), ray = new T.Raycaster(), spot = new T.Vector2(), seen = new T.Vector3()
@@ -378,20 +385,22 @@ async function start() {
     sim.aim()
   }
   const controls: Controls = new Controls(view, orbit, {
-    map: () => map.open(goal),
-    vehicle: () => showHangar(undefined, sim.tool),
+    map: () => map.open(goal === ERRAND ? -1 : goal),
+    vehicle: () => (tale ? tale.swap() : showHangar(undefined, sim.tool)),
     train: () => {
+      if (tale) return
       if (ride) ride.leaving = !ride.leaving
       else if (panel.open) panel.close()
       else if (station) panel.list(station.name, station.calls, railway)
     },
-    pick: (i) => { if (panel.open) panel.key(i); else if (TOOLS[i]) changeMachine(TOOLS[i]) },
+    pick: (i) => { if (panel.open) panel.key(i); else if (TOOLS[i] && !tale) changeMachine(TOOLS[i]) },
     special: () => { if (sim.arsenal.craft?.mode === 'road') audio.horn(); else if (sim.arsenal.active) sim.arsenal.trigger(1) },
     roads: () => controls.notify(debug.toggle() ? 'Red de tráfico: carriles por categoría, giros en violeta, rutas en verde' : 'Red de tráfico oculta', 2600),
     objective: () => {
-      destine(((goal < 0 ? world.current : goal) + 1) % goals.length)
+      if (tale) return
+      destine(((goal < 0 ? world.current : goal) + 1) % ERRAND)
     },
-    travel: () => { if (goal >= 0) travel(goal) },
+    travel: () => { if (goal >= 0 && !tale) travel(goal) },
     silence: () => audio.motor(-1, 0),
     camera: () => {
       if (ride) { ride.outside = !ride.outside; return }
@@ -401,7 +410,7 @@ async function start() {
       moving = true
     },
     swing,
-    reset,
+    reset: () => { if (!tale) reset() },
     guide: aimNext,
     unlock: () => audio.unlock(),
     audio: () => {
@@ -416,8 +425,8 @@ async function start() {
   }
   const map = new CityMap(city, complex, garden, world, SPOTS, {
     close: back,
-    choose: (i) => { back(); destine(i) },
-    travel: (i) => { back(); travel(i) },
+    choose: (i) => { back(); if (!tale) destine(i) },
+    travel: (i) => { back(); if (!tale) travel(i) },
   }, river.map.ramps)
   map.rail = railway
   const panel = new RidePanel(() => panel.list(station!.name, station!.calls, railway), getOn, () => { if (ride) ride.leaving = !ride.leaving })
@@ -431,7 +440,98 @@ async function start() {
   changeTool(false, false)
   resize()
   settle()
-  if (asked.get('vehicle') === 'car') {
+  /**
+   * Story mode: puts together the career, the police and what the player sees of them.
+   * In free play none of this exists.
+   */
+  function begin() {
+    if (asked.get('story') === 'new') {
+      forget()
+      history.replaceState(null, '', '?story=1')
+    }
+    const city = cityOf(net), career = new Career(city, recall(), Date.now() & 0xffff)
+    const sight = (ax: number, az: number, bx: number, bz: number) => {
+      const l = Math.hypot(bx - ax, bz - az)
+      return l < 0.1 || world.town.ray({ x: ax, y: 1.4, z: az }, { x: (bx - ax) / l, y: 0, z: (bz - az) / l }, l) === undefined
+    }
+    const police = new Police(traffic, net, sight)
+    const panel = new StoryPanel(career, {
+      errand: () => { if (!career.errand(player())) controls.notify('Ahora no hay encargos por aquí') },
+      bought: () => { audio.chime(true); tune(); keep() },
+      calm: () => police.level === 0,
+      quiet: () => { controls.clear(); audio.motor(-1, 0) },
+    })
+    const player = () => ({ x: world.driver.x, z: world.driver.z, speed: sim.arsenal.speed, heat: police.level })
+    const keep = () => remember(career.save())
+    const tune = () => { for (const s of world.sims) s.arsenal.tuned = career.owned.has('battery') ? 1.28 : 1 }
+    const mark = () => {
+      const to = career.task || !career.next?.auto ? career.goal : undefined
+      if (to) { goals[ERRAND] = to.name; middles[ERRAND] = to.at }
+      destine(to ? ERRAND : -1)
+    }
+    const jump = (at: XY) => { police.reset(); goal = -1; travel(-1, at, ''); mark() }
+    let kept = 0
+    const tell = {
+      panel, police,
+      swap() {
+        if (!career.owned.has('car')) controls.notify('De momento solo tienes el patinete')
+        else if (police.level) controls.notify('Con la policía detrás no se cambia de vehículo')
+        else if (Math.abs(sim.arsenal.speed) > 0.6) controls.notify('Para antes de cambiar de vehículo')
+        else changeMachine(sim.tool === 'scooter' ? 'car' : 'scooter')
+      },
+      /** One step, in place of the traffic of free play. */
+      step() {
+        const d = world.driver, a = sim.arsenal, before = Math.abs(a.speed)
+        police.step({ x: d.x, z: d.z, speed: before, heading: d.heading, hidden: d.y < -1.5 }, visible, tell.crash)
+        world.flow(visible)
+        tell.crash = Math.max(0, before - Math.abs(a.speed))
+        career.knock(Math.max(tell.crash, a.bump))
+        career.step(player(), g.step)
+        for (const e of police.events.splice(0)) {
+          if (e.kind === 'wanted') panel.flash(police.level > 1 ? 'Te buscan más patrullas' : 'Te busca la policía', e.why ?? 'Que no te vean', true)
+          else if (e.kind === 'lost') { panel.flash('Los has despistado'); audio.chime(true) }
+          else {
+            const busy = !!career.task, fine = career.busted()
+            if (!busy) { panel.flash('Te han detenido', `Multa de ${fine} €`, true); audio.chime(false) }
+            keep()
+          }
+        }
+        for (const n of career.news.splice(0)) {
+          if (n.kind === 'talk') panel.say(n.lines)
+          else if (n.kind === 'goal') mark()
+          else if (n.kind === 'heat') police.raise(n.level)
+          else if (n.kind === 'hint') controls.notify(n.text)
+          else if (n.kind === 'begin') panel.flash(n.title)
+          else if (n.kind === 'done') { panel.flash(n.title, `+${n.paid.toLocaleString('es-ES')} €`); audio.chime(true); tune(); keep() }
+          else {
+            audio.chime(false)
+            police.clear()
+            panel.say([['movil', n.why + '.']], [
+              { text: 'Reintentar', act: () => { const at = career.retry(); if (at) jump(at) } },
+              { text: 'Dejarlo por ahora', act: mark },
+            ])
+          }
+          if (n.kind === 'talk' || n.kind === 'fail') { a.speed = 0; lag = 0 }
+        }
+        const siren = Math.max(0, ...[...police.units.keys()].map((c) => 1 - Math.hypot(c.x - d.x, c.z - d.z) / 170))
+        if (police.level) audio.siren(siren, performance.now())
+        if ((kept += g.step) > 20) { kept = 0; if (!career.task) career.at = [d.x, d.z]; keep() }
+      },
+      crash: 0,
+      show(dt: number) {
+        panel.sync(dt, police)
+        map.patrols = [...police.units.keys()].filter((c) => c.steer && police.level)
+      },
+    }
+    changeMachine(career.owned.has('car') && career.done >= 6 ? 'car' : 'scooter')
+    tune()
+    jump(career.done ? career.at ?? city.at(career.next?.from ?? 'amparo') : city.at('estacio'))
+    controls.notify('W/S y A/D para conducir · Espacio frena · J abre el móvil', 5000)
+    return tell
+  }
+  const tale = asked.has('story') ? begin() : undefined
+  if (tale) tale.show(0)
+  else if (asked.get('vehicle') === 'car') {
     changeMachine('car')
     if (PLACEMENTS[first].id === 'serrans') {
       park(...CAR_START)
@@ -633,6 +733,7 @@ async function start() {
     const real = (now - last) / 1000 || 0.016
     last = now
     if (document.hidden || controls.paused || controls.exploring) return
+    if (tale?.panel.busy) { tale.show(real); lag = 0; renderer.render(scene, lens); return }
     if (ride) { travelling(now, real); return }
     const dt = Math.min(0.09, real)
     const drive = controls.drive(), digDrive = sim.excavator.active ? controls.digDrive() : undefined, pilot = sim.arsenal.active ? controls.pilot() : undefined
@@ -650,7 +751,8 @@ async function start() {
         marks.step({ x: d.x, z: d.z, heading: d.heading, leftTrack: m.leftTrack, rightTrack: m.rightTrack }, scale, d.y)
       railway.step(g.step, watched, barriers())
       world.town.movers = railway.walls(d.x, d.z, 45)
-      world.flow(visible)
+      if (tale) tale.step()
+      else world.flow(visible)
       listen()
       if (a.bump) crash(d.x - Math.cos(d.heading) * 2, d.z + Math.sin(d.heading) * 2, a.bump / 16)
       if (pilot) { if (a.craft!.mode === 'ground') print(a, 0.9) }
@@ -686,7 +788,8 @@ async function start() {
         const load = Math.min(1, Math.abs(a.speed) / a.craft!.speed + Math.abs(a.angular) * 0.4)
         // The gears of the car keep the revs within bounds.
         const gear = Math.abs(a.speed) / 7.5, revs = gear < 4 ? 0.15 + 0.75 * (gear % 1) + 0.1 * Math.floor(gear) : 0.6 + load * 0.4
-        if (a.craft!.mode === 'road') audio.motor(Math.min(1.1, revs), 0)
+        if (a.craft!.wheels?.leans) audio.motor(Math.min(0.5, load * 0.4), 0)
+        else if (a.craft!.mode === 'road') audio.motor(Math.min(1.1, revs), 0)
         else audio.motor(a.craft!.mode === 'ground' ? load : 0.55 + load * 0.45, a.craft!.mode === 'ground' ? 0 : 0.35)
       } else if (e.active) {
         digger.sync(e, orbit.inside)
@@ -719,6 +822,7 @@ async function start() {
     const ahead = pilot ? 20 : e.active ? 10 : near ? sim.site.rig.machineX + 20 : 15
     if (sky.follow(x - Math.cos(heading) * ahead, z + Math.sin(heading) * ahead)) renderer.shadowMap.needsUpdate = true
     clear()
+    tale?.show(real)
     // New ground appears a tile at a time, starting with the nearest.
     if (Math.hypot(x - eyeAt.x, z - eyeAt.z) > 20 || blink) {
       blink = Number(streets.update(x, z))
@@ -741,14 +845,14 @@ async function start() {
       street = y < -1 ? { name: 'Jardí del Túria', speed: undefined } : here.d < 9 ? net.links[here.link] : undefined
       if (goal >= 0) find()
       railway.shut = world.sims[nord].structure.progress > 2
-      station = y < 5 && y > -1 ? boardable(railway, railMap.entrances, [x, z], world.distance(nord, x, z) < 60 && !railway.shut) : undefined
+      station = tale ? undefined : y < 5 && y > -1 ? boardable(railway, railMap.entrances, [x, z], world.distance(nord, x, z) < 60 && !railway.shut) : undefined
       panel.offer(station?.name)
     }
     renderer.render(scene, lens)
     map.mini(now, goal, goal < 0 ? undefined : middles[goal])
     showGoal()
     // Some landmarks stand far from any street: the end of the way also counts.
-    if (goal >= 0 && (away(goal, x, z) < (goal < PLACEMENTS.length ? 45 : 16) || (course && course.length < 14 && a.craft?.mode === 'road'))) {
+    if (goal >= 0 && goal !== ERRAND && (away(goal, x, z) < (goal < PLACEMENTS.length ? 45 : 16) || (course && course.length < 14 && a.craft?.mode === 'road'))) {
       controls.notify(`Has llegado: ${goals[goal]}`, 2600)
       destine(-1)
     }

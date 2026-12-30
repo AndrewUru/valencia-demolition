@@ -1,7 +1,6 @@
 import type { Point } from '../config.ts'
 import { Simulation, type Outside, type ToolId } from '../physics/simulation.ts'
 import type { Town } from '../physics/town.ts'
-import { CAR_REACH } from '../physics/arsenal.ts'
 import type { Body, Traffic } from '../traffic/traffic.ts'
 import { PLACEMENTS, type Placement } from './landmarks.ts'
 import { toComplex, toLocal } from './frame.ts'
@@ -114,10 +113,10 @@ export class World {
   get body(): Body | undefined {
     const { sim } = this, a = sim.arsenal, { x, z, heading } = this.driver
     if (a.craft && (a.y > 4 || a.y < -1.5)) return
-    const car = a.craft?.mode === 'road', dx = -Math.cos(heading), dz = Math.sin(heading)
+    const car = a.craft?.mode === 'road', wheels = a.craft?.wheels, reach = wheels?.reach ?? 0, dx = -Math.cos(heading), dz = Math.sin(heading)
     const speed = a.craft ? a.speed : sim.excavator.active ? sim.excavator.speed : sim.crane.speed
     const radius = a.craft?.radius ?? (sim.excavator.active ? 2.2 : 3 * sim.site.rig.chassis)
-    return { x, z, vx: dx * speed, vz: dz * speed, radius, heavy: !car, circles: car ? [[x + dx * CAR_REACH, z + dz * CAR_REACH], [x - dx * CAR_REACH, z - dz * CAR_REACH]] : [[x, z]] }
+    return { x, z, vx: dx * speed, vz: dz * speed, radius, heavy: !car, mass: wheels?.mass, circles: car ? [[x + dx * reach, z + dz * reach], [x - dx * reach, z - dz * reach]] : [[x, z]] }
   }
   /** Advance the traffic around the machine, which gives way if it is a car and hits another. */
   flow(seen?: (x: number, z: number) => boolean) {

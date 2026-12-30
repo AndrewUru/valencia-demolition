@@ -90,7 +90,7 @@ export class ArsenalView {
     } else if (c.mode === 'road') {
       this.blob.visible = true
       this.blob.position.set(a.x, a.y + 0.03, a.z)
-      this.blob.scale.set(5.8, 1, 2.7)
+      this.blob.scale.set(c.wheels!.leans ? 1.9 : 5.8, 1, c.wheels!.leans ? 1 : 2.7)
       this.blob.rotation.set(0, a.heading, -a.tilt, 'YZX')
     }
 

@@ -138,7 +138,7 @@ export function changeCraft(c: Craft, inside: boolean) {
     node('special').title = 'Claxon (F)'
     node('headingLabel').textContent = 'LÍMITE'
     node('heightLabel').textContent = 'RUTA'
-    node('view').setAttribute('aria-label', 'Turismo. Conduce con W, A, S y D; arrastra para mirar.')
+    node('view').setAttribute('aria-label', `${c.name}. Conduce con W, A, S y D; arrastra para mirar.`)
     node('craneHelp').hidden = node('digHelp').hidden = true
     node('pauseText').textContent = 'Conduce con W/S y A/D. Espacio es el freno de mano y F el claxon. Las flechas azules llevan al destino por calles abiertas al tráfico; N cambia de destino.'
     return

@@ -9,10 +9,10 @@
 | 5 | Prototipo de tráfico en Serrans: red de carriles, 8 coches, turismo conducible y ruta hasta el cauce | Hecho; pendiente de prueba del jugador |
 | 6 | Tráfico en el resto de la ciudad y conducción de Serrans a la Ciutat de les Arts | Hecho; pendiente de prueba del jugador |
 | 7 | Túria con desnivel: jardín bajo las calles, puentes, muros y bajadas para vehículos | Hecho; pendiente de prueba del jugador |
-| 8 | Policía y tres niveles de búsqueda | Siguiente |
-| 9 | Primera misión completa, con inicio, objetivo, éxito, fallo y reinicio | Propuesto |
+| 8 | Policía y tres niveles de búsqueda | Hecho en el modo historia; pendiente de prueba del jugador |
+| 9 | Modo historia «Llegar sin nada»: patinete, diez misiones, encargos y negocios | Hecho; pendiente de prueba del jugador |
 | 10 | Peatones y vida urbana | Propuesto |
-| 11 | Progresión, garajes y guardado | Propuesto |
+| 11 | Progresión, garajes y guardado | Dinero, negocios y guardado hechos; faltan garajes y sedes visibles |
 | 12 | Más monumentos: Torres de Quart, Plaça de Bous, Mercat Central, Estació del Nord, Micalet, Umbracle y Oceanogràfic | Propuesto |
 | 13 | Modo multijugador tipo arena | Propuesto, sin confirmar |
 | 14 | Iluminación avanzada, repeticiones y partidas guardadas | Propuesto |
@@ -27,4 +27,5 @@
 - Fuera del cauce, los cruces a distinto nivel se representan al mismo nivel: los coches los cruzan de frente, sin puente ni túnel.
 - En algunos nudos de calles muy juntas, dos vehículos del tráfico pueden rozarse. Los sitios encontrados están en [rendimiento](PERFORMANCE.md).
 - Los escombros no cortan el paso a los coches del tráfico. El turismo del jugador no muestra daños.
-- Saltarse un semáforo no tiene consecuencias para el jugador.
+- En el modo libre, saltarse un semáforo no tiene consecuencias.
+- Los negocios de la historia dan dinero y título, pero no se ven en la ciudad. Los personajes solo aparecen en los diálogos.

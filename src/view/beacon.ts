@@ -28,6 +28,8 @@ export class Beacon {
     if (!this.at) return
     const dx = this.at[0] - eye.x, dz = this.at[1] - eye.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, 950 / d)
     this.mesh.position.set(eye.x + dx * k, -5, eye.z + dz * k)
+    // From inside it would only tint the screen.
+    this.mesh.visible = d > 13
     const w = 3 + d * k * 0.009
     this.mesh.scale.set(w, 300, w)
     this.mesh.material.uniforms.time.value = now / 1000

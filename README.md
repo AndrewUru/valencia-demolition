@@ -19,9 +19,22 @@ La pantalla de inicio permite elegir por dónde empezar. Enlace directo: `?missi
 
 El destino se señala con una columna de luz, una línea en el minimapa y la distancia. El progreso se cuenta por monumento y para toda la ciudad. **R** reconstruye el monumento más cercano; el menú de pausa, la ciudad entera. No hay guardado entre recargas.
 
+## Modo historia: «Llegar sin nada»
+
+`?story=1`, o la primera tarjeta de la pantalla de inicio. Álex llega a la Estació del Nord con doce euros y un patinete, reparte para una casa de comidas de Russafa y acaba peleando la calle entera a una inmobiliaria. Son diez misiones, encargos sueltos entre ellas y negocios que dan ingresos. La partida se guarda en el navegador; `?story=new` la borra y empieza de nuevo. El guion está en [docs/HISTORIA.md](docs/HISTORIA.md).
+
+| Tecla | Acción |
+| --- | --- |
+| W/S, A/D, Espacio | Conducir y frenar |
+| J | Móvil: encargos, negocios y dejar la misión |
+| V | Cambiar entre patinete y turismo, parado |
+| Espacio o Intro | Seguir una conversación |
+
+Si una patrulla te ve saltarte un semáforo, correr 25 km/h por encima del límite o chocar, te sigue. Hay tres niveles de búsqueda. Se termina al pasar un rato sin que nadie te vea; en el cauce del Túria, bajo el nivel de las calles, no te ven.
+
 ## Conducir entre el tráfico
 
-En la pantalla de inicio, «Cruzar la ciudad en coche» te deja al volante en la plaça de Santa Mònica, junto a las Torres de Serrans, con una ruta de 4,7 km hasta la Ciutat de les Arts. «Paseo corto» termina en el cauce del Túria, a 1,6 km. El turismo también se elige en el juego con V o 6, y la ruta a cualquier destino se marca con N o en el mapa.
+En la pantalla de inicio, «Cruzar la ciudad en coche» te deja al volante en la plaça de Santa Mònica, junto a las Torres de Serrans, con una ruta de 4,7 km hasta la Ciutat de les Arts. «Paseo corto» termina en el cauce del Túria, a 1,6 km. El turismo también se elige en el juego con V o 6, el patinete con 7, y la ruta a cualquier destino se marca con N o en el mapa.
 
 | Control | Acción |
 | --- | --- |
@@ -34,7 +47,7 @@ En la pantalla de inicio, «Cruzar la ciudad en coche» te deja al volante en la
 
 El jardín del Túria está 5 m por debajo de las calles y los puentes lo cruzan por encima. Se puede bajar con el turismo, el tanque o la torreta por las rampas señaladas con flechas claras en el mapa. La más cercana a la salida está frente a las Torres de Serrans, en la otra orilla. La grúa y la excavadora no bajan.
 
-Hay 24 vehículos alrededor del jugador en toda la ciudad: utilitarios, berlinas, SUV, taxis, furgonetas, camiones, autobuses y motos. Para probar otra cantidad, hasta 60: `?mission=serrans&vehicle=car&traffic=40`. Los cruces principales tienen semáforos; `&lights=0` los quita.
+Hay 24 vehículos alrededor del jugador en toda la ciudad: utilitarios, berlinas, SUV, taxis, furgonetas, camiones, autobuses, motos y alguna patrulla. Para probar otra cantidad, hasta 60: `?mission=serrans&vehicle=car&traffic=40`. Los cruces principales tienen semáforos; `&lights=0` los quita.
 
 ## Probar la excavadora
 

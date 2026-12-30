@@ -8,13 +8,14 @@ const dt = GAME.step
 const ACCEL = 2, BRAKE = 2.6, HEADWAY = 1.2, GAP = 2.2
 /** Metres: cars appear between the first two, out of sight, and leave beyond the third. */
 const NEAR = 45, FAR = 210, LEAVE = 260
-export type Kind = 'compact' | 'saloon' | 'suv' | 'taxi' | 'van' | 'truck' | 'bus' | 'moto'
+export type Kind = 'compact' | 'saloon' | 'suv' | 'taxi' | 'van' | 'truck' | 'bus' | 'moto' | 'police'
 /** Metres, tonnes, comfortable acceleration and how many of each hundred vehicles there are. */
 export const SIZES: Record<Kind, { length: number; width: number; mass: number; accel: number; share: number }> = {
-  compact: { length: 4, width: 1.76, mass: 1.1, accel: ACCEL, share: 30 }, saloon: { length: 4.6, width: 1.8, mass: 1.4, accel: ACCEL, share: 18 },
+  compact: { length: 4, width: 1.76, mass: 1.1, accel: ACCEL, share: 27 }, saloon: { length: 4.6, width: 1.8, mass: 1.4, accel: ACCEL, share: 18 },
   suv: { length: 4.5, width: 1.88, mass: 1.7, accel: ACCEL, share: 14 }, taxi: { length: 4.6, width: 1.8, mass: 1.5, accel: 2.2, share: 9 },
   van: { length: 5.2, width: 1.95, mass: 2.1, accel: 1.7, share: 10 }, truck: { length: 6.6, width: 2.2, mass: 5, accel: 1.3, share: 5 },
   bus: { length: 11.2, width: 2.5, mass: 13, accel: 1.1, share: 4 }, moto: { length: 2, width: 0.8, mass: 0.25, accel: 2.8, share: 10 },
+  police: { length: 4.5, width: 1.88, mass: 1.7, accel: 2.4, share: 3 },
 }
 const KINDS = Object.keys(SIZES) as Kind[]
 /** Vehicles that need wide streets, and the mass of the car of the player. */
@@ -32,15 +33,17 @@ export type Car = {
   /** Seconds wishing to overtake, and side of the indicator: -1 left, 1 right. */
   eager: number; signal: number
   x: number; z: number; heading: number
-  /** What only the drawing needs: metres run, angle of the front wheels and lean of the body. */
-  run: number; steer: number; roll: number; pitch: number
+  /** What only the drawing needs: metres run and lean of the body. */
+  run: number; roll: number; pitch: number
+  /** At the wheel by itself, off the lanes, and angle of its front wheels. */
+  steer?: () => void; turn: number
   /** Deepest dent, in the axes of the car, total damage from 0 to 1 and whether it has burnt. */
   dent?: { x: number; z: number; depth: number }; damage: number; burnt: number
   /** Knocked off its lane: slides until it stops, and stays as an obstacle. */
   wreck?: { vx: number; vz: number; spin: number; age: number }
 }
 /** The machine of the player as seen by the traffic, in map coordinates. */
-export type Body = { circles: XY[]; radius: number; x: number; z: number; vx: number; vz: number; heavy: boolean }
+export type Body = { circles: XY[]; radius: number; x: number; z: number; vx: number; vz: number; heavy: boolean; mass?: number }
 type Obstacle = { x: number; z: number; r: number; vx: number; vz: number }
 export type Push = { dx: number; dz: number; loss: number }
 
@@ -66,6 +69,8 @@ export class Traffic {
   private bodies: Obstacle[] = []
   private due = 0
   private player?: Body
+  /** The machine of the player in this step, for whoever is after it. */
+  get suspect() { return this.player }
   private ids = 0
   private solid?: (x: number, z: number, r: number) => XY | undefined
   constructor(net: Network, amount: number, solid?: Traffic['solid'], seed = 7) {
@@ -90,15 +95,16 @@ export class Traffic {
     this.player = player
     this.bodies = player ? player.circles.map(([x, z]) => ({ x, z, r: player.radius, vx: player.vx, vz: player.vz })) : []
     for (const c of this.cars) if (c.wreck) for (const d of discs(c)) this.bodies.push({ ...d, vx: c.wreck.vx, vz: c.wreck.vz })
+    else if (c.steer) for (const d of discs(c)) this.bodies.push({ ...d, vx: -Math.cos(c.heading) * c.v, vz: Math.sin(c.heading) * c.v })
     this.on.clear()
-    for (const c of this.cars) if (!c.wreck) { const t = c.route[0].id, l = this.on.get(t); if (l) l.push(c); else this.on.set(t, [c]) }
-    for (const c of this.cars) if (!c.wreck) this.plan(c)
-    for (const c of this.cars) c.wreck ? this.slide(c) : this.advance(c)
+    for (const c of this.cars) if (!c.wreck && !c.steer) { const t = c.route[0].id, l = this.on.get(t); if (l) l.push(c); else this.on.set(t, [c]) }
+    for (const c of this.cars) if (!c.wreck && !c.steer) this.plan(c)
+    for (const c of this.cars) { if (c.wreck) this.slide(c); else if (c.steer) c.steer(); else this.advance(c) }
     const push = player && this.collide(player)
     if (at && (this.due -= dt) <= 0) {
       this.due = 0.25
       this.retire(at, seen)
-      if (this.cars.length < this.amount) this.spawn(at, seen, NEAR)
+      if (this.cars.reduce((n, c) => n + Number(!c.steer), 0) < this.amount) this.spawn(at, seen, NEAR)
     }
     return push
   }
@@ -372,7 +378,7 @@ export class Traffic {
     if (ds < 0.004) { c.roll *= 0.94; return }
     // Radians per metre, positive to the left. Cars lean outwards; motorbikes, into the bend.
     const bend = clamp(wrap(c.heading - was) / ds, -0.3, 0.3), pull = bend * c.v * c.v
-    c.steer += (Math.atan(axle * 2 * bend) - c.steer) * 0.2
+    c.turn += (Math.atan(axle * 2 * bend) - c.turn) * 0.2
     c.roll += ((c.kind === 'moto' ? clamp(Math.atan(pull / 9.8), -0.6, 0.6) : clamp(-pull * 0.011, -0.05, 0.05)) - c.roll) * 0.1
   }
 
@@ -380,18 +386,14 @@ export class Traffic {
     const lanes = [...this.net.around(at.x, at.z, FAR)]
     if (!lanes.length) return
     let pick = this.rand() * 100
-    const kind = KINDS.find((k) => (pick -= SIZES[k].share) < 0) ?? 'compact', { length, width, mass } = SIZES[kind], long = length > LONG
+    const kind = KINDS.find((k) => (pick -= SIZES[k].share) < 0) ?? 'compact', { length, mass } = SIZES[kind], long = length > LONG
     for (let i = 0; i < 24; i++) {
       const lane: Lane = lanes[Math.floor(this.rand() * lanes.length)]
       if (lane.path.length < length + 10 || !lane.out.length || this.rand() * 4 > lane.link.rank + 0.6 || (long && lane.link.rank < (mass > 10 ? 3 : 2))) continue
       const s = length / 2 + 3 + this.rand() * (lane.path.length - length - 6.5), p = lane.path.at(s), d = Math.hypot(p.x - at.x, p.z - at.z)
       if (d < least + (long ? 4 : 0) || d > FAR || seen(p.x, p.z)) continue
       if (this.cars.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 7.5 + (o.length + length) / 2) || this.bodies.some((b) => Math.hypot(b.x - p.x, b.z - p.z) < b.r + 10 + length / 2)) continue
-      const car: Car = {
-        id: ++this.ids, kind, paint: this.colour(kind), length, half: width / 2,
-        route: [lane], s, v: lane.link.speed * 0.5, pace: (long ? 0.74 : kind === 'moto' ? 0.92 : 0.82) + this.rand() * 0.2, braking: false, claims: [], left: new Map(), waiting: 0, blocked: 0, horn: 0,
-        eager: 0, signal: 0, x: p.x, z: p.z, heading: Math.atan2(p.dz, -p.dx), run: 0, steer: 0, roll: 0, pitch: 0, damage: 0, burnt: 0,
-      }
+      const car = this.make(kind, lane, s, long)
       this.extend(car)
       if (long && car.route.some((t) => isTurn(t) && !this.roomy(t))) continue
       this.pose(car)
@@ -399,10 +401,57 @@ export class Traffic {
       return
     }
   }
-  /** Taxis are white and city buses red; most vans are white too. */
+  private make(kind: Kind, lane: Lane, s: number, long = false): Car {
+    const { length, width } = SIZES[kind], p = lane.path.at(s)
+    return {
+      id: ++this.ids, kind, paint: this.colour(kind), length, half: width / 2,
+      route: [lane], s, v: lane.link.speed * 0.5, pace: (long ? 0.74 : kind === 'moto' ? 0.92 : 0.82) + this.rand() * 0.2, braking: false, claims: [], left: new Map(), waiting: 0, blocked: 0, horn: 0,
+      eager: 0, signal: 0, x: p.x, z: p.z, heading: Math.atan2(p.dz, -p.dx), run: 0, turn: 0, roll: 0, pitch: 0, damage: 0, burnt: 0,
+    }
+  }
+  /** A car of a given kind on its way from out of sight, some streets away. */
+  dispatch(kind: Kind, at: { x: number; z: number }, seen: (x: number, z: number) => boolean) {
+    const lanes = [...this.net.around(at.x, at.z, 200)].filter((l) => l.path.length > 14 && l.out.length && l.link.rank < 5)
+    for (let i = 0; i < 40 && lanes.length; i++) {
+      const lane = lanes[Math.floor(this.rand() * lanes.length)], s = 5 + this.rand() * (lane.path.length - 10), p = lane.path.at(s), d = Math.hypot(p.x - at.x, p.z - at.z)
+      if (d < 70 || d > 210 || seen(p.x, p.z) || this.cars.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 9 + o.length / 2)) continue
+      const car = this.make(kind, lane, s)
+      this.extend(car)
+      this.pose(car)
+      this.cars.push(car)
+      return car
+    }
+  }
+  /** From now on this car goes where `steer` takes it, and the rest see it as an obstacle that moves. */
+  enlist(c: Car, steer: () => void) {
+    this.release(c)
+    c.shift = undefined
+    c.signal = c.waiting = c.blocked = 0
+    c.steer = steer
+  }
+  /** Back to an ordinary lane, smoothly if there is one beside it, or gone if nobody is looking. */
+  discharge(c: Car, seen: (x: number, z: number) => boolean) {
+    const { link, s, d } = this.net.nearest(c.x, c.z, c.heading, 20), lane = this.net.of[link]?.reduce((a, b) => (b.path.near(c.x, c.z).d < a.path.near(c.x, c.z).d ? b : a))
+    const p = lane?.path.at(clamp(s, 0, lane.path.length))
+    if (lane && p && d < 6 && lane.path.near(c.x, c.z).d < 1.6 && lane.out.length && s > 3 && s < lane.path.length - 6 && Math.abs(wrap(Math.atan2(p.dz, -p.dx) - c.heading)) < 0.35 && c.v >= 0) {
+      const at = lane.path.near(c.x, c.z).s, q = lane.path.at(at)
+      if (this.space(c, lane, at, 3, 3)) {
+        Object.assign(c, { steer: undefined, route: [lane], last: undefined, s: at, shift: { x: c.x - q.x, z: c.z - q.z, run: 0, over: 14, from: lane } })
+        return true
+      }
+    }
+    if (seen(c.x, c.z)) return false
+    this.cars.splice(this.cars.indexOf(c), 1)
+    return true
+  }
+  /** Out of walls, if it is in one. */
+  unwedge(c: Car) {
+    for (const p of discs(c)) { const q = this.solid?.(p.x, p.z, p.r - 0.05); if (q) { c.x += q[0] - p.x; c.z += q[1] - p.z } }
+  }
+  /** Taxis and patrols are white and city buses red; most vans are white too. */
   private colour(kind: Kind) {
     const n = this.rand()
-    if (kind === 'taxi') return 0xf1f2f0
+    if (kind === 'taxi' || kind === 'police') return 0xf1f2f0
     if (kind === 'bus') return 0xc02027
     if ((kind === 'van' || kind === 'truck') && n < 0.65) return 0xe9ebea
     return paints[Math.floor(this.rand() * paints.length)]
@@ -410,6 +459,7 @@ export class Traffic {
   private retire(at: { x: number; z: number }, seen: (x: number, z: number) => boolean) {
     for (let i = this.cars.length - 1; i >= 0; i--) {
       const c = this.cars[i], d = Math.hypot(c.x - at.x, c.z - at.z)
+      if (c.steer && !c.wreck) continue
       const done = d > LEAVE || (c.wreck ? c.wreck.age > 40 : c.blocked > 14 || c.waiting > 40)
       if (!done || (d < 420 && seen(c.x, c.z))) continue
       this.release(c)
@@ -487,7 +537,15 @@ export class Traffic {
         const cv = c.wreck ? [c.wreck.vx, c.wreck.vz] : [-Math.cos(c.heading) * c.v, Math.sin(c.heading) * c.v]
         const into = -((p.vx - cv[0]) * hit.nx + (p.vz - cv[1]) * hit.nz)
         // A heavy machine sweeps cars aside; between cars both give way.
-        const give = OWN / (OWN + SIZES[c.kind].mass), share = p.heavy ? 1 : into > 2 || c.wreck ? give : 0
+        const own = p.mass ?? OWN, give = own / (own + SIZES[c.kind].mass), share = p.heavy ? 1 : into > 2 || c.wreck ? give : 0
+        // A scooter only bounces off, unless it is flung at the other.
+        if (p.mass && p.mass < 0.3 && into < 11 && !c.wreck) {
+          c.v = Math.min(c.v, 0.5)
+          out.loss = Math.max(out.loss, into * 0.95)
+          out.dx += hit.nx * hit.depth; out.dz += hit.nz * hit.depth
+          if (into > 2) this.events.push({ kind: 'crash', x: hit.px, z: hit.pz, power: clamp(into / 22, 0.05, 0.6) })
+          continue
+        }
         if (into > 2 || (p.heavy && into > 0)) {
           const k = into * (p.heavy ? 1.15 : 1.2 * give), arm = (hit.px - c.x) * -hit.nz - (hit.pz - c.z) * -hit.nx
           this.wreck(c, -hit.nx * k, -hit.nz * k, clamp((-arm * k * 0.88) / c.length, -3, 3), { x: hit.px, z: hit.pz })

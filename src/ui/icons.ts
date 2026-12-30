@@ -8,6 +8,8 @@ const icons = {
   turret: '<path d="M4 21h16M7 21l2-6h6l2 6M8 15V8h9v7M8 10H1m7 3H1M12 8V4m-3-1h6"/>',
   heli: '<path d="M2 4h16M10 4v3M3 13c0-4 3-6 7-6 3 0 4 2 5 4l7-2v3l-7 2c-1 2-3 3-6 3-4 0-6-1-6-4ZM4 20h11M7 17v3m5-3v3M22 6v6"/>',
   car: '<path d="M2 16v-3l3-1 3-5h8l4 5 2 1v3h-2M8 17h7M6 12h14M12 7v5"/><circle cx="6" cy="17" r="2.2"/><circle cx="17.5" cy="17" r="2.2"/>',
+  scooter: '<path d="M7 3h4l3 14M14 17H5m9 0h3"/><circle cx="4" cy="18.5" r="2"/><circle cx="18" cy="18.5" r="2"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10.5 18.5h3"/>',
   hangar: '<path d="M2 21V10l10-7 10 7v11M6 21v-9h12v9M6 15h12M6 18h12"/>',
   blast: '<path d="m12 2 2 6 6-3-3 6 6 2-6 2 3 6-6-3-2 5-2-5-6 3 3-6-6-2 6-2-3-6 6 3z"/>',
   camera: '<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/>',

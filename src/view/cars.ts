@@ -9,12 +9,13 @@ import { shadow } from './surfaces.ts'
 
 /** Generic bodies looking along -x; they do not copy any real model. */
 type Shape = { hood: number; tail: number; roof: number; belt: number; front: [number, number]; rear: [number, number]; axle: number }
-type Body = 'compact' | 'saloon' | 'suv' | 'taxi' | 'van'
+type Body = 'compact' | 'saloon' | 'suv' | 'taxi' | 'van' | 'police'
 const shapes: Record<Body, Shape> = {
   compact: { hood: 0.72, tail: 0.88, roof: 1.46, belt: 0.92, front: [-1.12, -0.35], rear: [1.86, 1.42], axle: 1.24 },
   saloon: { hood: 0.72, tail: 0.94, roof: 1.42, belt: 0.92, front: [-1.02, -0.22], rear: [1.62, 0.92], axle: 1.36 },
   suv: { hood: 0.94, tail: 1.08, roof: 1.7, belt: 1.06, front: [-1.18, -0.5], rear: [2.06, 1.72], axle: 1.34 },
   taxi: { hood: 0.72, tail: 0.94, roof: 1.42, belt: 0.92, front: [-1.02, -0.22], rear: [1.62, 0.92], axle: 1.36 },
+  police: { hood: 0.94, tail: 1.08, roof: 1.7, belt: 1.06, front: [-1.18, -0.5], rear: [2.06, 1.72], axle: 1.34 },
   van: { hood: 0.86, tail: 1.05, roof: 1.98, belt: 1.12, front: [-1.95, -1.3], rear: [2.52, 2.42], axle: 1.6 },
 }
 export const WHEEL = 0.325
@@ -123,6 +124,7 @@ type Look = { axles: [number, number]; wheel: number; tread: number; brake: [num
 const plain = (kind: Body, wheel = WHEEL): Look => ({ axles: [-shapes[kind].axle, shapes[kind].axle], wheel, tread: 1, brake: [shapes[kind].tail - 0.16, 0.24], side: [0.63, 0.1] })
 const LOOKS: Record<Kind, Look> = {
   compact: plain('compact'), saloon: plain('saloon'), suv: plain('suv', 0.36), taxi: plain('taxi'), van: plain('van', 0.34),
+  police: plain('police', 0.36),
   truck: { axles: [-2.3, 1.9], wheel: 0.42, tread: 1.35, brake: [0.66, 0.24], side: [0.72, 0.16] },
   bus: { axles: [-2.85, 2.9], wheel: 0.49, tread: 1.5, brake: [0.86, 0.2], side: [0.96, 0.16] },
   moto: { axles: [-0.72, 0.68], wheel: 0.26, tread: 0.55, brake: [0.66, 0.4], side: [0.72, 0.26] },
@@ -134,6 +136,13 @@ function model(kit: Kit, kind: Kind) {
   bodywork(kit, kind, 0xffffff)
   // The sign of a free taxi shows a green light.
   if (kind === 'taxi') kit.block(0xf4f4ee, 0.1, 1.53, 0, 0.18, 0.16, 0.62, matt).chip(0x27d66a, 0.1, 1.54, -0.4, 0.14, 0.12, 0.14, matt)
+  // A generic patrol: no real force's emblem or lettering.
+  if (kind === 'police') {
+    const { length, width } = SIZES.police
+    for (const e of both) kit.chip(0x1d4f9e, 0.05, 0.78, e * (width / 2 + 0.004), length - 0.5, 0.2, 0.012, matt).chip(0xf0c419, 0.05, 0.64, e * (width / 2 + 0.004), length - 0.5, 0.05, 0.012, matt)
+    kit.block(0x20262a, 0.25, 1.77, 0, 0.3, 0.07, 1.25, matt).chip(0x1d4f9e, -1.72, 0.985, 0, 0.7, 0.012, 1.1, matt)
+    for (const e of both) kit.chip(0x173f86, 0.25, 1.85, e * 0.38, 0.24, 0.1, 0.42, matt)
+  }
   if (kind === 'suv') for (const e of both) kit.rod(0x9a9fa1, [-0.4, 1.74, e * 0.62], [1.6, 1.74, e * 0.62], 0.025, metal, 0.025, 6)
 }
 
@@ -172,6 +181,8 @@ export class CarsView {
   private blobs = new T.InstancedMesh(flat, shadow, MAX)
   private lights = new T.InstancedMesh(new T.BoxGeometry(0.05, 0.12, 0.26), bulb(0xff2a18), MAX * 2)
   private blinkers = new T.InstancedMesh(new T.BoxGeometry(0.1, 0.12, 0.14), bulb(0xff9a14), MAX * 4)
+  /** Light bars of the patrols in pursuit. */
+  private beacons = new T.InstancedMesh(new T.BoxGeometry(0.27, 0.13, 0.46), bulb(0x2f7dff), 16)
   private wheels: T.InstancedMesh
   private riders: T.InstancedMesh
   private all: T.InstancedMesh[]
@@ -202,7 +213,8 @@ export class CarsView {
     this.blobs.renderOrder = 2
     add(this.lights)
     add(this.blinkers)
-    this.all = [...[...this.kinds.values()].flatMap((k) => k.meshes), this.wheels, this.riders, this.blobs, this.lights, this.blinkers]
+    add(this.beacons)
+    this.all = [...[...this.kinds.values()].flatMap((k) => k.meshes), this.wheels, this.riders, this.blobs, this.lights, this.blinkers, this.beacons]
   }
   sync(traffic: Traffic, now = performance.now()) {
     for (const m of this.all) m.count = 0
@@ -222,7 +234,7 @@ export class CarsView {
       look.axles.forEach((x, n) => {
         for (const e of bike ? [1] : both) {
           // Steering, then the turn of the wheel, and last which face looks outwards.
-          local.makeRotationFromEuler(lean.set(0, n ? 0 : c.steer, spin, 'YZX'))
+          local.makeRotationFromEuler(lean.set(0, n ? 0 : c.turn, spin, 'YZX'))
           if (e < 0) local.multiply(FLIP)
           local.scale(SIZE.set(k, k, look.tread)).setPosition(x, look.wheel, e * track)
           // Wheels of cars stay on the ground while the body leans.
@@ -232,6 +244,8 @@ export class CarsView {
       lean.order = 'XYZ'
       if (c.braking) for (const e of bike ? [1] : both) { local.makeTranslation(half + 0.012, look.brake[0], bike ? 0 : e * (c.half - look.brake[1])); put(this.lights, body) }
       if (bike && !down) this.riders.setMatrixAt(this.riders.count++, body)
+      // Each side flashes twice in turn.
+      if (c.kind === 'police' && c.steer && !c.wreck && this.beacons.count < 16 && now % 130 < 80) { local.makeTranslation(0.25, 1.85, now % 520 < 260 ? 0.38 : -0.38); put(this.beacons, body) }
       const warn = c.wreck && !bike && c.burnt < 0.3
       if ((c.signal || warn) && (now + c.id * 137) % 760 < 400) for (const e of warn ? both : [-c.signal]) for (const x of both) {
         local.makeTranslation(x * (half - (x > 0 ? 0.02 : 0.1)), look.side[0] + (x > 0 ? look.brake[0] - look.side[0] - 0.14 : 0), e * (c.half - look.side[1])); put(this.blinkers, body)

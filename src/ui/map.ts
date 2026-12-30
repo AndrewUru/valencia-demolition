@@ -38,6 +38,8 @@ export class CityMap {
   private lines?: { path: Path2D; color: string }[]
   /** Way along the streets to the destination. */
   way?: XY[]
+  /** Patrols in pursuit, drawn on the small map. */
+  patrols: readonly { x: number; z: number }[] = []
   constructor(city: City, complex: ComplexMap, garden: GardenMap, world: World, extra: Spot[], actions: Actions, ramps: Ramp[] = []) {
     this.world = world
     this.actions = actions
@@ -210,6 +212,10 @@ export class CityMap {
       if (i === goal || u < 0 || v < 0 || u > w || v > h) return
       g.beginPath(); g.arc(u, v, 4, 0, 7); g.fillStyle = '#ffbd0b'; g.fill()
     })
+    for (const p of this.patrols) {
+      const [e, s] = this.forth(p.x - x, p.z - z), u = w / 2 + e * zoom, v = h / 2 + s * zoom
+      g.beginPath(); g.arc(u, v, 5, 0, 7); g.fillStyle = now % 500 < 250 ? '#4a90ff' : '#ff5648'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke()
+    }
     if (at) {
       const [e, s] = this.forth(at[0] - x, at[1] - z), k = Math.min(1, (w / 2 - 11) / Math.max(1, Math.abs(e) * zoom), (h / 2 - 11) / Math.max(1, Math.abs(s) * zoom))
       const u = w / 2 + e * zoom * k, v = h / 2 + s * zoom * k

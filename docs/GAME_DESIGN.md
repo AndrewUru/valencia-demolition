@@ -11,6 +11,15 @@ La partida transcurre en una València evacuada. El objetivo es alcanzar el 100 
 - El botón de reconstrucción restaura el monumento más cercano. Conserva las preferencias de sonido y velocidad.
 - No hay personas en la ciudad. Las conexiones, masas y umbrales son valores ficticios para entretenimiento.
 
+## Modo historia
+
+- Las reglas viven en `src/story`: `script.ts` es el guion, `career.ts` el dinero y las misiones, sin saber nada de la pantalla.
+- El juego se detiene mientras alguien habla o con el móvil abierto. El reloj de una entrega empieza al terminar la conversación.
+- El tiempo de cada entrega sale de la ruta real desde donde está el jugador. Un conductor simulado que respeta los semáforos llega con al menos un cuarto del tiempo de sobra.
+- «Reintentar» vuelve al último punto alcanzado de la misión, con la misma búsqueda si la había.
+- El patinete cabe por cualquier sitio y sale rebotado de los coches. Los golpes estropean los pedidos frágiles y no hay heridos.
+- En la historia no hay viaje rápido, trenes ni maquinaria. El modo libre no cambia: en él las patrullas son tráfico y no persiguen a nadie.
+
 ## Moverse por la ciudad
 
 Un solo mundo, sin misiones cerradas. Se empieza en cualquier monumento y se va a otro conduciendo, volando o con el viaje rápido, que solo sirve para el destino marcado. La marcha rápida acorta los trayectos: el tanque tarda algo más de dos minutos del Hemisfèric a la plaça de l'Ajuntament. El panel muestra el monumento más cercano y el total de la ciudad.
@@ -29,6 +38,6 @@ La conducción tiene aceleración y frenada simuladas. El chasis se mantiene niv
 
 ## Conducción y tráfico
 
-El objetivo es convertir la ciudad en un mundo de servicios y emergencias en el que la demolición sea una actividad más. El primer paso es conducir: un turismo, 24 vehículos de ocho tipos alrededor del jugador en cualquier punto de la ciudad y dos rutas desde la plaça de Santa Mònica, una de 4,7 km hasta la Ciutat de les Arts y otra de 1,6 km hasta el cauce. El turismo alcanza unos 130 km/h, gira menos cuanto más corre y no derriba nada. Un golpe fuerte deja al otro coche fuera de su carril, abollado y con humo, según el peso de cada uno; las máquinas pesadas los apartan y las explosiones los lanzan. No hay daños al jugador, policía ni peatones.
+El objetivo es convertir la ciudad en un mundo de servicios y emergencias en el que la demolición sea una actividad más. El primer paso es conducir: un turismo, 24 vehículos de ocho tipos alrededor del jugador en cualquier punto de la ciudad y dos rutas desde la plaça de Santa Mònica, una de 4,7 km hasta la Ciutat de les Arts y otra de 1,6 km hasta el cauce. El turismo alcanza unos 130 km/h, gira menos cuanto más corre y no derriba nada. Un golpe fuerte deja al otro coche fuera de su carril, abollado y con humo, según el peso de cada uno; las máquinas pesadas los apartan y las explosiones los lanzan. No hay daños al jugador ni peatones.
 
 El jardín del Túria es un segundo nivel de la ciudad. El turismo, el tanque y la torreta bajan por 12 rampas, marcadas con flechas claras en el mapa, y pasan bajo los puentes. Los pretiles impiden caer. Abajo no hay tráfico ni ruta marcada.
