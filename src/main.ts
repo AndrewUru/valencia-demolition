@@ -33,7 +33,8 @@ import { onRails, platforms, PLATFORM, portals } from './rail/lay.ts'
 import { Railway, type Barrier } from './rail/railway.ts'
 import { board, boardable, Ride, type Call } from './rail/ride.ts'
 import { Network, Path } from './traffic/network.ts'
-import { Traffic } from './traffic/traffic.ts'
+import { Signals } from './traffic/signals.ts'
+import { discs, Traffic } from './traffic/traffic.ts'
 import { Controls, el } from './ui/controls.ts'
 import { changeCraft, changeTool, carInstruments, craftInstruments, craneInstruments, hangar, instruments, TOOLS } from './ui/fleet.ts'
 import { CityMap } from './ui/map.ts'
@@ -43,6 +44,7 @@ import { ArsenalView } from './view/arsenal.ts'
 import { Beacon } from './view/beacon.ts'
 import { Building } from './view/building.ts'
 import { CarsView, Guide, RoadsDebug } from './view/cars.ts'
+import { SignalsView } from './view/signals.ts'
 import { CityView } from './view/city.ts'
 import { RoadDetail } from './view/road-detail.ts'
 import { riverScene } from './view/river.ts'
@@ -91,6 +93,8 @@ async function start() {
   const wanted = Number(asked.get('traffic') ?? CARS)
   const traffic = (world.traffic = new Traffic(net, Math.min(60, Math.max(0, Number.isFinite(wanted) ? wanted : CARS)), (x, z, r) => world.town.push(x, z, r)))
   traffic.closing = railway.closing
+  const signals = new Signals(net)
+  if (asked.get('lights') !== '0') traffic.signals = signals
   if (asked.get('trains') !== '0') railway.fill()
   // Some mapped trees stand where the estimated lanes run, or on the tracks.
   const tracked = onRails(railMap)
@@ -135,6 +139,9 @@ async function start() {
   const beacon = new Beacon(scene)
   const cars = new CarsView(), arrows = new Guide(), debug = new RoadsDebug(net)
   scene.add(cars.group, arrows.mesh, debug.group)
+  // Posts stand on firm ground, away from walls, rails and every lane.
+  const posts = traffic.signals && new SignalsView(signals, net, (x, z) => world.town.height(x, z) === 0 && !tracked(x, z) && ![...net.around(x, z, 3)].some((l) => l.path.near(x, z).d < 2.1))
+  if (posts) scene.add(posts.group)
   const audio = new AudioFX()
   const track = document.querySelector<HTMLElement>('.track')!
   const hit = el('hit'), aim = el('aim'), stats = el('stats'), guide = el('guide')
@@ -443,6 +450,7 @@ async function start() {
     streets.update(x, z, true)
     traffic.fill(x, z)
     cars.sync(traffic)
+    posts?.update(x, z)
     orbit.update(0, 0, sim.excavator, sim.standingEdge, sim.crane, false)
     shoot()
     arsenal.prepare(sim.arsenal, scene, renderer, lens)
@@ -535,6 +543,7 @@ async function start() {
   function listen() {
     for (const e of traffic.events.splice(0)) {
       const level = 1 / (1 + Math.hypot(e.x - world.driver.x, e.z - world.driver.z) / 14)
+      if (e.kind === 'smoke') { effects.smoke(e.x, e.z, e.power); continue }
       if (e.kind === 'horn') audio.horn(level * 0.7)
       else crash(e.x, e.z, e.power, level)
     }
@@ -551,7 +560,7 @@ async function start() {
   let station: ReturnType<typeof boardable>, ride: Ride | undefined, hurry = 0
   const barriers = (): Barrier[] => {
     const b = world.body
-    return [...(b ? b.circles.map(([x, z]) => ({ x, z, r: b.radius })) : []), ...traffic.cars.map((c) => ({ x: c.x, z: c.z, r: 1.1 }))]
+    return [...(b ? b.circles.map(([x, z]) => ({ x, z, r: b.radius })) : []), ...traffic.cars.flatMap(discs)]
   }
   function getOn(call: Call) {
     ride = board(railway, call, barriers())
@@ -612,12 +621,12 @@ async function start() {
       trains.near(railway, net.around(x, z, 420), x, z)
     }
     trains.sync(railway, x, z, dt)
-    cars.sync(traffic)
+    cars.sync(traffic, now)
+    posts?.update(x, z)
     panel.ride(r)
     renderer.render(scene, lens)
     count++; time += real
     if (time >= 0.55) { fps = Math.round(count / time); el('fps').textContent = String(fps); time = count = 0 }
-    void now
   }
   function frame(now: number) {
     requestAnimationFrame(frame)
@@ -720,7 +729,8 @@ async function start() {
     orbit.update(dt, effects.shake, e, sim.standingEdge, c, !near)
     shoot()
     beacon.update(now, lens.position)
-    cars.sync(traffic)
+    cars.sync(traffic, now)
+    posts?.update(x, z)
     trains.near(railway, net.around(x, z, 420), x, z)
     trains.sync(railway, lens.position.x, lens.position.z, dt)
     arrows.update(now)

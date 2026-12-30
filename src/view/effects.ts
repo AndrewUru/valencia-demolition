@@ -136,6 +136,16 @@ export class Effects {
       p.color.multiplyScalar(0.72 + r() * 0.47)
     }
   }
+  /** Puff from a damaged engine, darker the worse it is. */
+  smoke(x: number, z: number, power: number) {
+    const p = this.pool[this.cursor++ % count], r = Math.random
+    p.solid = false
+    p.pos.set(x + (r() - 0.5) * 0.5, this.ground(x, z) + 0.95, z + (r() - 0.5) * 0.5)
+    p.velocity.set(0.5 + r() * 0.5, 1.7 + r() * 0.8, 0.2 + r() * 0.4)
+    p.life = p.ttl = 1.6 + r() * 1.2
+    p.size = 0.7 + r() * 0.5
+    p.color.setHex(0xb9b7b2).multiplyScalar(1.05 - 0.85 * power)
+  }
   update(dt: number, height: number) {
     this.uniforms.pixelHeight.value = height
     this.shake *= Math.exp(-dt * 7)

@@ -1,5 +1,13 @@
 # Rendimiento y validación
 
+## Vehículos, semáforos y daños · 30 de diciembre de 2026
+
+- Suite completa: 183/183, seis de ellas nuevas. TypeScript, Vite y el HTML autónomo compilan.
+- Barrido de 137 zonas con 30 vehículos durante 60 s. Versión anterior: 11 contactos, 25,3 km/h de media y 0,031 ms por paso. Esta, con semáforos: 19 contactos, 24,1 km/h y 0,046 ms, y ninguna zona por debajo de 9 km/h. Los contactos se repiten en nudos como (-2425, -1093), (-3264, 2986) y (-454, -1766), ya conflictivos antes, y varios de los nuevos son de autobuses y camiones.
+- Ocho trayectos de Serrans a la Ciutat de les Arts con el conductor de las pruebas, que no cede el paso: había algún choque en 5 con la versión anterior y en 2 con esta.
+- De 431 accesos con semáforo, 429 tienen sitio para el poste. Los otros dos funcionan sin poste a la vista.
+- Se revisaron capturas del juego en Chrome con dibujado por software. No sirven para medir FPS: falta hacerlo en un equipo con gráfica, sobre todo con 24 vehículos en lugar de 8.
+
 ## Cubiertas PNOA · 29 de diciembre de 2026
 
 - 21 394 mediciones y un atlas JPEG compartido de 2048 × 2048 (1 239 218 bytes). La textura añade aproximadamente 16 MiB de memoria gráfica base, sin mipmaps. Las coordenadas de cubierta usan dos enteros normalizados de 16 bits por vértice. No se añaden mallas, llamadas de dibujo ni triángulos.

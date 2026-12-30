@@ -25,5 +25,6 @@
 - No se ha probado en un dispositivo táctil real.
 - El rendimiento solo se ha medido en un equipo, con otros programas abiertos.
 - Fuera del cauce, los cruces a distinto nivel se representan al mismo nivel: los coches los cruzan de frente, sin puente ni túnel.
-- En algunos nudos de calles muy juntas, dos coches del tráfico pueden rozarse. Los sitios encontrados están en [rendimiento](PERFORMANCE.md).
-- Los escombros no cortan el paso a los coches del tráfico, y los accidentes no dejan daños visibles en la carrocería.
+- En algunos nudos de calles muy juntas, dos vehículos del tráfico pueden rozarse. Los sitios encontrados están en [rendimiento](PERFORMANCE.md).
+- Los escombros no cortan el paso a los coches del tráfico. El turismo del jugador no muestra daños.
+- Saltarse un semáforo no tiene consecuencias para el jugador.

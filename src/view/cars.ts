@@ -1,16 +1,20 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModifier.js'
 import type { XY } from '../geo/projection.ts'
 import { isTurn, spaced, type Network, type Turn } from '../traffic/network.ts'
 import { SIZES, type Kind, type Traffic } from '../traffic/traffic.ts'
-import { both, Kit, lamp, loft, matt, metal, mirrored, pane, prism } from './kit.ts'
+import { both, Kit, loft, matt, metal, mirrored, pane, prism } from './kit.ts'
 import { shadow } from './surfaces.ts'
 
 /** Generic bodies looking along -x; they do not copy any real model. */
 type Shape = { hood: number; tail: number; roof: number; belt: number; front: [number, number]; rear: [number, number]; axle: number }
-const shapes: Record<Kind, Shape> = {
+type Body = 'compact' | 'saloon' | 'suv' | 'taxi' | 'van'
+const shapes: Record<Body, Shape> = {
   compact: { hood: 0.72, tail: 0.88, roof: 1.46, belt: 0.92, front: [-1.12, -0.35], rear: [1.86, 1.42], axle: 1.24 },
   saloon: { hood: 0.72, tail: 0.94, roof: 1.42, belt: 0.92, front: [-1.02, -0.22], rear: [1.62, 0.92], axle: 1.36 },
+  suv: { hood: 0.94, tail: 1.08, roof: 1.7, belt: 1.06, front: [-1.18, -0.5], rear: [2.06, 1.72], axle: 1.34 },
+  taxi: { hood: 0.72, tail: 0.94, roof: 1.42, belt: 0.92, front: [-1.02, -0.22], rear: [1.62, 0.92], axle: 1.36 },
   van: { hood: 0.86, tail: 1.05, roof: 1.98, belt: 1.12, front: [-1.95, -1.3], rear: [2.52, 2.42], axle: 1.6 },
 }
 export const WHEEL = 0.325
@@ -18,7 +22,7 @@ const paint = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, 
 const dark = 0x1a1d1f, glass = 0x26343b
 
 /** Body without wheels. Painted parts take `color`. */
-export function bodywork(kit: Kit, kind: Kind, color: number) {
+export function bodywork(kit: Kit, kind: Body, color: number) {
   const s = shapes[kind], { length, width } = SIZES[kind], l = length / 2, w = width / 2
   kit.add(prism([[-l, 0.36], [-l, 0.58], [-l + 0.12, s.hood], [s.front[0], s.belt], [s.rear[0], s.belt + 0.02], [l - 0.06, s.tail], [l, 0.6], [l - 0.04, 0.36]], w, 0.09), color, paint)
   const cabin = (y: number, k: number, grow: number) => {
@@ -52,58 +56,211 @@ export function tyre(kit: Kit, x: number, y: number, z: number, e: number) {
   kit.rod(0x17191a, [x, y, z - 0.1], [x, y, z + 0.1], WHEEL, matt, WHEEL, 16)
   kit.rod(0xa9aeb0, [x, y, z + e * 0.09], [x, y, z + e * 0.108], WHEEL * 0.66, metal, WHEEL * 0.62, 10)
 }
-export const axleOf = (kind: Kind) => shapes[kind].axle
+export const axleOf = (kind: Body) => shapes[kind].axle
+
+/** City bus in one colour with a white roof; no operator's livery or logo. */
+function bus(kit: Kit) {
+  const { length, width } = SIZES.bus, l = length / 2, w = width / 2, white = 0xe9ebe8
+  kit.add(prism([[-l, 0.34], [-l, 1.0], [-l + 0.05, 1.22], [l, 1.22], [l, 0.34]], w, 0.07), 0xffffff, paint)
+  kit.add(loft([mirrored(1.18, [[-l + 0.03, w - 0.16], [-l + 0.2, w - 0.03], [l - 0.1, w - 0.03], [l - 0.02, w - 0.12]]), mirrored(2.5, [[-l + 0.2, w - 0.2], [-l + 0.36, w - 0.07], [l - 0.12, w - 0.07], [l - 0.04, w - 0.16]])]), glass, pane)
+  kit.add(prism([[-l + 0.14, 2.42], [-l + 0.2, 2.86], [-l + 0.5, 2.96], [l - 0.2, 2.96], [l - 0.02, 2.8], [l - 0.02, 2.42]], w, 0.1), 0xffffff, paint)
+  kit.block(white, 0.6, 3.02, 0, 3.4, 0.2, 1.6, matt).block(white, -2.8, 3.0, 0, 1.6, 0.14, 1.4, matt)
+  // Route sign, unlit: amber letters on black.
+  kit.chip(0x101214, -l + 0.15, 2.64, 0, 0.06, 0.3, 1.9, matt)
+  for (const z of [-0.62, -0.42, -0.1, 0.1, 0.3, 0.5, 0.7]) kit.chip(0xffb03a, -l + 0.11, 2.64, z, 0.03, 0.15, 0.12, matt)
+  for (const e of both) {
+    for (let x = -l + 1.5; x < l - 0.3; x += 1.55) kit.chip(0x15191b, x, 1.84, e * (w - 0.035), 0.09, 1.3, 0.04, matt)
+    kit.chip(0xffffff, l - 0.7, 1.84, e * (w - 0.03), 1.3, 1.3, 0.04, paint)
+    kit.chip(dark, 0, 0.4, e * (w - 0.01), length - 0.5, 0.1, 0.04, matt)
+    for (const x of LOOKS.bus.axles) kit.rod(dark, [x, 0.5, e * (w - 0.4)], [x, 0.5, e * (w + 0.006)], 0.58, matt, 0.58, 18)
+    kit.chip(0xf7f4e6, -l + 0.0, 0.72, e * (w - 0.34), 0.06, 0.2, 0.36, matt)
+    kit.chip(0x6d1512, l + 0.0, 0.86, e * (w - 0.2), 0.06, 0.4, 0.2, matt)
+    kit.rod(dark, [-l + 0.2, 2.5, e * (w - 0.1)], [-l - 0.18, 2.3, e * (w + 0.12)], 0.03, matt, 0.03, 6).block(dark, -l - 0.18, 2.08, e * (w + 0.12), 0.1, 0.46, 0.24, matt)
+  }
+  // Doors, on the side of the pavement.
+  for (const x of [-l + 0.95, -0.1]) {
+    kit.chip(0x1b2226, x, 1.4, -w - 0.004, 1.24, 2.0, 0.03, pane).chip(0xc9cdcc, x, 1.4, -w - 0.015, 0.05, 2.0, 0.03, matt)
+  }
+  kit.chip(dark, l + 0.005, 1.7, 0, 0.03, 0.9, 1.7, pane).block(dark, 0, 0.32, 0, length - 0.6, 0.16, width - 0.3, matt)
+}
+function truck(kit: Kit) {
+  const { length, width } = SIZES.truck, l = length / 2, w = width / 2, back = -l + 1.75
+  kit.add(prism([[-l, 0.42], [-l, 1.05], [-l + 0.16, 1.24], [-l + 0.5, 2.12], [back - 0.12, 2.2], [back - 0.12, 0.42]], w - 0.08, 0.09), 0xffffff, paint)
+  kit.add(loft([mirrored(1.2, [[-l + 0.1, w - 0.3], [-l + 0.24, w - 0.19], [-l + 0.5, w - 0.19], [-l + 0.52, w - 0.2]]), mirrored(1.98, [[-l + 0.4, w - 0.32], [-l + 0.52, w - 0.22], [-l + 0.62, w - 0.22], [-l + 0.64, w - 0.24]])]), glass, pane)
+  kit.block(0xe6e7e2, (back + l) / 2, 1.88, 0, l - back, 2.2, width, matt)
+  for (const x of [back + 0.03, l - 0.03]) for (const e of both) kit.chip(0xaeb3b2, x, 1.88, e * (w - 0.02), 0.08, 2.22, 0.08, matt)
+  kit.chip(0x9da3a2, l + 0.006, 1.88, 0, 0.02, 2.1, 0.04, matt).block(dark, 0.4, 0.62, 0, length - 1.2, 0.24, 0.9, matt).chip(dark, l - 0.06, 0.5, 0, 0.08, 0.12, width - 0.2, matt)
+  for (const e of both) {
+    kit.chip(0x1f292e, -l + 0.98, 1.62, e * (w - 0.075), 0.72, 0.62, 0.02, pane)
+    kit.chip(0xf7f4e6, -l - 0.0, 0.72, e * (w - 0.4), 0.05, 0.18, 0.34, matt)
+    kit.chip(0x6d1512, l + 0.0, 0.66, e * (w - 0.24), 0.05, 0.14, 0.34, matt)
+    kit.block(dark, -l + 0.32, 1.6, e * (w + 0.06), 0.1, 0.42, 0.18, matt)
+    kit.rod(dark, [LOOKS.truck.axles[0], 0.42, e * (w - 0.4)], [LOOKS.truck.axles[0], 0.42, e * (w - 0.07)], 0.5, matt, 0.5, 16)
+  }
+  kit.chip(dark, -l + 0.0, 0.52, 0, 0.05, 0.2, width * 0.7, matt)
+}
+function moto(kit: Kit) {
+  kit.add(prism([[0.02, 0.36], [0.1, 0.72], [0.86, 0.78], [0.9, 0.6], [0.5, 0.34]], 0.17, 0.05), 0xffffff, paint)
+  kit.add(prism([[-0.62, 0.34], [-0.52, 0.34], [-0.3, 0.98], [-0.42, 1.0]], 0.2, 0.04), 0xffffff, paint)
+  kit.block(dark, 0.42, 0.8, 0, 0.72, 0.1, 0.28, matt).block(dark, -0.2, 0.33, 0, 0.7, 0.07, 0.34, matt)
+  kit.rod(dark, [-0.7, 0.26, 0], [-0.36, 1.02, 0], 0.035, metal, 0.035, 8).rod(dark, [-0.34, 1.05, -0.32], [-0.34, 1.05, 0.32], 0.022, matt, 0.022, 8)
+  kit.add(prism([[-0.95, 0.42], [-0.7, 0.58], [-0.46, 0.44], [-0.7, 0.5]], 0.08, 0.02), 0xffffff, paint)
+  kit.block(0x23282b, 0.86, 1.0, 0, 0.32, 0.32, 0.36, matt).chip(0x6d1512, 0.93, 0.66, 0, 0.04, 0.08, 0.2, matt).chip(0xf7f4e6, -0.47, 0.88, 0, 0.05, 0.12, 0.16, matt)
+  for (const e of both) kit.rod(dark, [-0.36, 1.04, e * 0.2], [-0.38, 1.24, e * 0.27], 0.012, matt, 0.012, 6).chip(dark, -0.38, 1.26, e * 0.28, 0.03, 0.08, 0.12, matt)
+}
+/** Rider of the scooter, apart from it: after a crash only the scooter is left. */
+function rider(kit: Kit) {
+  const skin = 0xb98362, cloth = 0x2f3942, jeans = 0x2b3a52
+  kit.rod(cloth, [0.4, 0.86, 0], [0.22, 1.36, 0], 0.16, matt, 0.19, 10).ball(cloth, 0.21, 1.37, 0, 0.18, matt).ball(0xe6e7e4, 0.14, 1.67, 0, 0.155, matt).rod(skin, [0.2, 1.44, 0], [0.16, 1.58, 0], 0.06, matt, 0.06, 8)
+  kit.chip(0x14181a, 0.0, 1.67, 0, 0.05, 0.11, 0.2, matt)
+  for (const e of both) {
+    kit.rod(jeans, [0.38, 0.88, e * 0.1], [-0.08, 0.8, e * 0.16], 0.085, matt, 0.07, 8).rod(jeans, [-0.08, 0.8, e * 0.16], [-0.12, 0.42, e * 0.15], 0.07, matt, 0.055, 8).block(0x1a1a1a, -0.17, 0.39, e * 0.15, 0.26, 0.09, 0.1, matt)
+    kit.rod(cloth, [0.2, 1.4, e * 0.18], [-0.04, 1.16, e * 0.27], 0.06, matt, 0.05, 8).rod(cloth, [-0.04, 1.16, e * 0.27], [-0.32, 1.07, e * 0.26], 0.05, matt, 0.04, 8)
+  }
+}
+/** Where the moving parts and the lights of each kind go. `z` counts from the flank. */
+type Look = { axles: [number, number]; wheel: number; tread: number; brake: [number, number]; side: [number, number] }
+const plain = (kind: Body, wheel = WHEEL): Look => ({ axles: [-shapes[kind].axle, shapes[kind].axle], wheel, tread: 1, brake: [shapes[kind].tail - 0.16, 0.24], side: [0.63, 0.1] })
+const LOOKS: Record<Kind, Look> = {
+  compact: plain('compact'), saloon: plain('saloon'), suv: plain('suv', 0.36), taxi: plain('taxi'), van: plain('van', 0.34),
+  truck: { axles: [-2.3, 1.9], wheel: 0.42, tread: 1.35, brake: [0.66, 0.24], side: [0.72, 0.16] },
+  bus: { axles: [-2.85, 2.9], wheel: 0.49, tread: 1.5, brake: [0.86, 0.2], side: [0.96, 0.16] },
+  moto: { axles: [-0.72, 0.68], wheel: 0.26, tread: 0.55, brake: [0.66, 0.4], side: [0.72, 0.26] },
+}
+function model(kit: Kit, kind: Kind) {
+  if (kind === 'bus') return bus(kit)
+  if (kind === 'truck') return truck(kit)
+  if (kind === 'moto') return moto(kit)
+  bodywork(kit, kind, 0xffffff)
+  // The sign of a free taxi shows a green light.
+  if (kind === 'taxi') kit.block(0xf4f4ee, 0.1, 1.53, 0, 0.18, 0.16, 0.62, matt).chip(0x27d66a, 0.1, 1.54, -0.4, 0.14, 0.12, 0.14, matt)
+  if (kind === 'suv') for (const e of both) kit.rod(0x9a9fa1, [-0.4, 1.74, e * 0.62], [1.6, 1.74, e * 0.62], 0.025, metal, 0.025, 6)
+}
+
+/**
+ * Material whose instances can be dented and burnt: `dent` holds the point of the
+ * blow in the axes of the car, its depth in metres and how burnt the body is.
+ */
+function battered(from: T.MeshStandardMaterial) {
+  const mat = from.clone()
+  mat.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 dent;\nvarying float vBurnt, vCrushed;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      float crushed = dent.z * (1. - smoothstep(.15, 2.1, distance(position.xz, dent.xy)));
+      float crease = fract(sin(dot(floor(position * 5.), vec3(12.9, 78.2, 37.7))) * 4375.85);
+      transformed.xz -= normalize(dent.xy + 1e-4) * crushed * (.45 + 1.1 * crease);
+      transformed.y += crushed * (crease - .62) * .45;
+      vBurnt = dent.w;
+      vCrushed = crushed;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBurnt, vCrushed;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb * (1. - min(.45, vCrushed)), vec3(.02, .018, .017), min(1., vBurnt * 1.15));')
+      // Crumpled metal shows its facets.
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n if (vCrushed > .015) normal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));')
+  }
+  mat.customProgramCacheKey = () => 'battered'
+  return mat
+}
 
 const MAX = 64
 const flat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
-/** Every car in the streets, with a handful of draw calls. */
+const bulb = (hex: number) => new T.MeshBasicMaterial({ color: hex, toneMapped: false })
+type Set3 = { meshes: T.InstancedMesh[]; dents: T.InstancedBufferAttribute }
+/** Every vehicle in the streets, with a handful of draw calls. */
 export class CarsView {
   readonly group = new T.Group()
-  private kinds = new Map<Kind, { paint: T.InstancedMesh; trim: T.InstancedMesh[] }>()
+  private kinds = new Map<Kind, Set3>()
   private blobs = new T.InstancedMesh(flat, shadow, MAX)
-  private lights = new T.InstancedMesh(new T.BoxGeometry(0.05, 0.12, 0.26), new T.MeshBasicMaterial({ color: 0xff2a18, toneMapped: false }), MAX * 2)
+  private lights = new T.InstancedMesh(new T.BoxGeometry(0.05, 0.12, 0.26), bulb(0xff2a18), MAX * 2)
+  private blinkers = new T.InstancedMesh(new T.BoxGeometry(0.1, 0.12, 0.14), bulb(0xff9a14), MAX * 4)
+  private wheels: T.InstancedMesh
+  private riders: T.InstancedMesh
+  private all: T.InstancedMesh[]
   private pose = new T.Matrix4()
+  private body = new T.Matrix4()
   private local = new T.Matrix4()
+  private lean = new T.Euler()
   private tint = new T.Color()
   constructor() {
     const add = (m: T.InstancedMesh) => { m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(m); return m }
-    for (const kind of Object.keys(shapes) as Kind[]) {
-      const kit = new Kit(matt), { width } = SIZES[kind], holder = new T.Group()
-      bodywork(kit, kind, 0xffffff)
-      for (const x of both) for (const e of both) tyre(kit, x * shapes[kind].axle, WHEEL, e * (width / 2 - 0.1), e)
+    const skins = { paint: battered(paint), pane: battered(pane), matt: battered(matt) }
+    for (const kind of Object.keys(LOOKS) as Kind[]) {
+      const kit = new Kit(matt), holder = new T.Group()
+      model(kit, kind)
       kit.build(holder, false)
-      const parts = holder.children as T.Mesh[], own = parts.filter((m) => m.material === paint).map((m) => m.geometry)
-      const rest = parts.filter((m) => m.material !== paint)
-      const painted = add(new T.InstancedMesh(mergeGeometries(own)!, paint, MAX))
-      painted.setColorAt(0, this.tint)
-      painted.receiveShadow = true
-      // Glass keeps its shine; everything else shares one material.
-      const shiny = rest.filter((m) => m.material === pane).map((m) => m.geometry), dull = rest.filter((m) => m.material !== pane && m.material !== lamp).map((m) => m.geometry)
-      this.kinds.set(kind, { paint: painted, trim: [add(new T.InstancedMesh(mergeGeometries(shiny)!, pane, MAX)), add(new T.InstancedMesh(mergeGeometries(dull)!, matt, MAX))] })
+      const parts = holder.children as T.Mesh[], pick = (test: (m: T.Material) => boolean) => parts.filter((m) => test(m.material as T.Material)).map((m) => m.geometry)
+      // Glass keeps its shine; everything that is not painted shares one material.
+      const list: [T.BufferGeometry[], T.Material][] = [[pick((m) => m === paint).map(fine), skins.paint], [pick((m) => m === pane), skins.pane], [pick((m) => m !== paint && m !== pane), skins.matt]]
+      const dents = new T.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute
+      const meshes = list.filter(([g]) => g.length).map(([parts, m]) => { const g = mergeGeometries(parts)!; g.setAttribute('dent', dents); return add(new T.InstancedMesh(g, m, MAX)) })
+      meshes[0].setColorAt(0, this.tint)
+      meshes[0].receiveShadow = true
+      this.kinds.set(kind, { meshes, dents })
     }
+    this.wheels = add(new T.InstancedMesh(whole(wheel), matt, MAX * 4))
+    this.riders = add(new T.InstancedMesh(whole(rider), matt, MAX))
     add(this.blobs)
     this.blobs.renderOrder = 2
     add(this.lights)
+    add(this.blinkers)
+    this.all = [...[...this.kinds.values()].flatMap((k) => k.meshes), this.wheels, this.riders, this.blobs, this.lights, this.blinkers]
   }
-  sync(traffic: Traffic) {
-    const meshes = [...this.kinds.values()].flatMap((k) => [k.paint, ...k.trim])
-    for (const m of [...meshes, this.blobs, this.lights]) m.count = 0
+  sync(traffic: Traffic, now = performance.now()) {
+    for (const m of this.all) m.count = 0
+    const { lean, local, pose, body } = this, put = (m: T.InstancedMesh, base: T.Matrix4) => m.setMatrixAt(m.count++, local.premultiply(base))
     for (const c of traffic.cars.slice(0, MAX)) {
-      const { paint: body, trim } = this.kinds.get(c.kind)!, i = body.count
-      this.pose.makeRotationY(c.heading).setPosition(c.x, 0, c.z)
-      for (const m of [body, ...trim]) { m.setMatrixAt(i, this.pose); m.count++ }
-      body.setColorAt(i, this.tint.setHex(c.paint))
-      this.blobs.setMatrixAt(this.blobs.count++, this.local.makeScale(c.length * 1.25, 1, c.half * 3).setPosition(0, 0.03, 0).premultiply(this.pose))
-      if (c.braking) for (const e of both)
-        this.lights.setMatrixAt(this.lights.count++, this.local.makeTranslation(c.length / 2 + 0.01, shapes[c.kind].tail - 0.16, e * (c.half - 0.24)).premultiply(this.pose))
+      const { meshes, dents } = this.kinds.get(c.kind)!, look = LOOKS[c.kind], i = meshes[0].count, half = c.length / 2, bike = c.kind === 'moto'
+      pose.makeRotationY(c.heading).setPosition(c.x, 0, c.z)
+      // A motorbike that has been hit lies on its side.
+      const down = bike && c.wreck
+      body.makeRotationFromEuler(lean.set(down ? 1.42 : c.roll, 0, c.pitch)).setPosition(0, down ? 0.2 : 0, 0).premultiply(pose)
+      for (const m of meshes) { m.setMatrixAt(i, body); m.count++ }
+      meshes[0].setColorAt(i, this.tint.setHex(c.paint))
+      dents.setXYZW(i, c.dent?.x ?? 0, c.dent?.z ?? 0, bike ? 0 : c.dent?.depth ?? 0, c.burnt)
+      local.makeScale(c.length * 1.25, 1, c.half * 3).setPosition(0, 0.03, 0)
+      put(this.blobs, pose)
+      const track = bike ? 0 : c.half - 0.1 * look.tread, spin = c.run / look.wheel, k = look.wheel / WHEEL
+      look.axles.forEach((x, n) => {
+        for (const e of bike ? [1] : both) {
+          // Steering, then the turn of the wheel, and last which face looks outwards.
+          local.makeRotationFromEuler(lean.set(0, n ? 0 : c.steer, spin, 'YZX'))
+          if (e < 0) local.multiply(FLIP)
+          local.scale(SIZE.set(k, k, look.tread)).setPosition(x, look.wheel, e * track)
+          // Wheels of cars stay on the ground while the body leans.
+          put(this.wheels, bike ? body : pose)
+        }
+      })
+      lean.order = 'XYZ'
+      if (c.braking) for (const e of bike ? [1] : both) { local.makeTranslation(half + 0.012, look.brake[0], bike ? 0 : e * (c.half - look.brake[1])); put(this.lights, body) }
+      if (bike && !down) this.riders.setMatrixAt(this.riders.count++, body)
+      const warn = c.wreck && !bike && c.burnt < 0.3
+      if ((c.signal || warn) && (now + c.id * 137) % 760 < 400) for (const e of warn ? both : [-c.signal]) for (const x of both) {
+        local.makeTranslation(x * (half - (x > 0 ? 0.02 : 0.1)), look.side[0] + (x > 0 ? look.brake[0] - look.side[0] - 0.14 : 0), e * (c.half - look.side[1])); put(this.blinkers, body)
+      }
     }
-    for (const m of [...meshes, this.blobs, this.lights]) {
+    for (const { dents } of this.kinds.values()) dents.needsUpdate = true
+    for (const m of this.all) {
       m.instanceMatrix.needsUpdate = true
       if (m.instanceColor) m.instanceColor.needsUpdate = true
       m.visible = m.count > 0
     }
   }
 }
+const FLIP = new T.Matrix4().makeRotationY(Math.PI), SIZE = new T.Vector3()
+/** Wheel of a car with its outer face towards +z; the spokes let the turn be seen. */
+function wheel(kit: Kit) {
+  const rim = 0xb4babc
+  kit.rod(0x17191a, [0, 0, -0.1], [0, 0, 0.1], WHEEL, matt, WHEEL, 18)
+  kit.rod(0x2a2d2f, [0, 0, 0.1], [0, 0, 0.104], WHEEL * 0.7, matt, WHEEL * 0.7, 16).rod(rim, [0, 0, 0.1], [0, 0, 0.122], 0.055, matt, 0.05, 10)
+  for (let i = 0; i < 5; i++) { const a = (i * Math.PI * 2) / 5; kit.rod(rim, [0, 0, 0.11], [Math.cos(a) * WHEEL * 0.68, Math.sin(a) * WHEEL * 0.68, 0.108], 0.026, matt, 0.02, 5) }
+}
+/** Geometry of a model made of a single material. */
+function whole(draw: (kit: Kit) => void) {
+  const kit = new Kit(matt), holder = new T.Group()
+  draw(kit)
+  return (kit.build(holder, false).children[0] as T.Mesh).geometry
+}
+/** Panels cut into small pieces, so that a dent has something to bend. */
+const fine = (g: T.BufferGeometry) => new TessellateModifier(0.55, 4).modify(g)
 
 /** Arrows on the road that lead to the destination. */
 export class Guide {
