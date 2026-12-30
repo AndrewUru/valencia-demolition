@@ -28,6 +28,8 @@ export class LampsView {
   private net: Network
   private clear: (x: number, z: number) => boolean
   private at = { x: Infinity, z: Infinity }
+  /** Other lamps with a post of their own, which only need their light on the ground. */
+  others: () => XY[] = () => []
   constructor(net: Network, clear: (x: number, z: number) => boolean) {
     this.net = net
     this.clear = clear
@@ -53,9 +55,12 @@ export class LampsView {
     }
     return list
   }
+  /** Something has knocked a lamp down. */
+  refresh() { this.at = { x: Infinity, z: Infinity } }
   update(x: number, z: number) {
     const on = air.airLamps.value > 0.03
-    this.heads.visible = this.pools.visible = on && this.posts.count > 0
+    this.heads.visible = on && this.posts.count > 0
+    this.pools.visible = on && this.pools.count > 0
     if (Math.hypot(x - this.at.x, z - this.at.z) < 45) return
     this.at = { x, z }
     const links = new Set([...this.net.around(x, z, REACH)].map((l) => l.link.id)), found: (Spot & { d: number })[] = []
@@ -72,8 +77,10 @@ export class LampsView {
       this.pools.setMatrixAt(i, local.makeTranslation(0, 0.12, 2.6).premultiply(pose))
     })
     for (const m of [this.posts, this.heads, this.pools]) { m.count = kept.length; m.instanceMatrix.needsUpdate = true }
+    for (const [u, v] of this.others()) if (this.pools.count < MAX && Math.hypot(u - x, v - z) < REACH) this.pools.setMatrixAt(this.pools.count++, local.makeScale(0.62, 1, 0.76).setPosition(u, 0.12, v))
     this.posts.visible = kept.length > 0
-    this.heads.visible = this.pools.visible = on && kept.length > 0
+    this.heads.visible = on && kept.length > 0
+    this.pools.visible = on && this.pools.count > 0
   }
 }
 

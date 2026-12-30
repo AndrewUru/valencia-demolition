@@ -66,6 +66,8 @@ import { TunnelView } from './view/tunnel.ts'
 import { focus } from './view/reveal.ts'
 import { fronted } from './view/facades.ts'
 import { air, HOURS, setGlow } from './view/air.ts'
+import { BalconiesView } from './view/balconies.ts'
+import { blow } from './view/leaves.ts'
 import { Finish } from './view/finish.ts'
 import { Headlamp, LampsView } from './view/lamps.ts'
 import { LEVELS, Pace, type Level } from './view/quality.ts'
@@ -154,7 +156,12 @@ async function start() {
   const posts = traffic.signals && new SignalsView(signals, net, firm)
   if (posts) scene.add(posts.group)
   const lamps = new LampsView(net, firm), headlamp = new Headlamp(scene)
-  scene.add(lamps.group)
+  scene.add(lamps.group, streets.leaves)
+  lamps.others = () => [...plaza.lights, ...quarter.lights]
+  const balconies = new BalconiesView(city.blocks, (x, z) => world.town.height(x, z) === 0)
+  scene.add(balconies.group)
+  /** Detail that only the surroundings of the player have. */
+  const detail = (x: number, z: number) => { const q = level(); balconies.update(x, z, q.relief); streets.foliage(x, z, q.leaves) }
 
   // Quality and hour of the day.
   const finish = new Finish(renderer), pace = new Pace(), chosen = prefs()
@@ -253,7 +260,7 @@ async function start() {
     if (key === cleared) return
     cleared = key
     if (Math.abs(x) < 1700 && Math.abs(z) < 1200) scenery.trees.fell(x, z, reach, settled ? 9 : 0)
-    if ([streets.fell(x, z, reach, Math.min(0, y)), plaza.fell(x, z, reach, settled ? 9 : 0), quarter.fell(x, z, reach)].some(Boolean)) renderer.shadowMap.needsUpdate = true
+    if ([streets.fell(x, z, reach, Math.min(0, y)), plaza.fell(x, z, reach, settled ? 9 : 0), quarter.fell(x, z, reach)].some(Boolean)) { renderer.shadowMap.needsUpdate = true; lamps.refresh() }
   }
   function resize() {
     adopt()
@@ -298,6 +305,7 @@ async function start() {
     scenery.trees.replant()
     plaza.replant()
     quarter.restore()
+    lamps.refresh()
     effects.clear()
     orbit.look(world.place.site.view)
     if (sim.tool !== 'crane') orbit.select(sim.tool === 'excavator', world.sim.arsenal.craft && world.sim.arsenal)
@@ -600,6 +608,7 @@ async function start() {
     cars.sync(traffic)
     posts?.update(x, z)
     lamps.update(x, z)
+    detail(x, z)
     tick(0)
     orbit.update(0, 0, sim.excavator, sim.standingEdge, sim.crane, false)
     shoot()
@@ -778,7 +787,7 @@ async function start() {
     trains.sync(railway, x, z, dt)
     cars.sync(traffic, now)
     posts?.update(x, z)
-    if (!r.deep) lamps.update(x, z)
+    if (!r.deep) { lamps.update(x, z); detail(x, z); blow(dt) }
     panel.ride(r)
     draw()
     count++; time += real
@@ -892,6 +901,8 @@ async function start() {
     cars.sync(traffic, now)
     posts?.update(x, z)
     lamps.update(x, z)
+    detail(x, z)
+    blow(dt)
     tick(dt)
     headlamp.aim(x, y, z, heading, a.craft?.wheels ? (a.craft.wheels.leans ? 90 : 260) : a.craft?.mode === 'hover' ? 0 : 200)
     if (picked === 'auto' && pace.frame(real)) adopt()

@@ -6,6 +6,7 @@ import { BENCHES, FOUNTAIN, KIOSKS, LAMPS, TREES, VINATEA } from '../mission/pla
 import { toComplex } from '../mission/frame.ts'
 import { box, extrude, join, regular, type P3 } from '../mission/solid.ts'
 import type { Solid } from '../physics/structure.ts'
+import { air } from './air.ts'
 import { Relief } from './facades.ts'
 import { triangles } from './garden.ts'
 import { grain } from './grain.ts'
@@ -13,6 +14,12 @@ import { Trees } from './trees.ts'
 import { time, waterSurface } from './water.ts'
 
 export const coat = new T.MeshLambertMaterial({ vertexColors: true })
+coat.onBeforeCompile = (s) => {
+  s.uniforms.airLamps = air.airLamps
+  // The panes of the lanterns are told by their two colours.
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float airLamps;')
+    .replace('#include <opaque_fragment>', 'if (distance(vColor.rgb, vec3(.8148, .7379, .5395)) < .014 || distance(vColor.rgb, vec3(.8796, .7913, .5647)) < .014) outgoingLight += vec3(1., .66, .3) * 2.6 * airLamps;\n#include <opaque_fragment>')
+}
 /** Paving with joints: `slab` holds the size of the tiles in metres. */
 const paving = new T.MeshLambertMaterial({ vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })
 paving.onBeforeCompile = (s) => {
@@ -242,6 +249,8 @@ export class PlazaView {
     return hit
   }
   update(dt: number) { return this.trees.update(dt) }
+  /** Lamp posts still standing, on the map. */
+  get lights(): XY[] { return this.props[1].list.filter((o) => !o.down).map((o) => toComplex(ajuntamentFrame, o.x, o.z)) }
   replant() {
     this.trees.replant()
     for (const p of this.props) p.list.forEach((o, i) => { o.down = false; this.set(p, i) })

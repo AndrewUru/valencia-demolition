@@ -6,6 +6,7 @@ import { isTurn, spaced, type Network, type Turn } from '../traffic/network.ts'
 import { SIZES, type Kind, type Traffic } from '../traffic/traffic.ts'
 import { air, shine } from './air.ts'
 import { stain } from './lamps.ts'
+import type { V3 } from './batch.ts'
 import { both, Kit, loft, matt, metal, mirrored, pane, prism } from './kit.ts'
 import { shadow } from './surfaces.ts'
 
@@ -27,27 +28,42 @@ const dark = 0x1a1d1f, glass = 0x26343b
 /** Body without wheels. Painted parts take `color`. */
 export function bodywork(kit: Kit, kind: Body, color: number) {
   const s = shapes[kind], { length, width } = SIZES[kind], l = length / 2, w = width / 2
-  kit.add(prism([[-l, 0.36], [-l, 0.58], [-l + 0.12, s.hood], [s.front[0], s.belt], [s.rear[0], s.belt + 0.02], [l - 0.06, s.tail], [l, 0.6], [l - 0.04, 0.36]], w, 0.09), color, paint)
-  const cabin = (y: number, k: number, grow: number) => {
-    const f = s.front[0] + (s.front[1] - s.front[0]) * k - grow, r = s.rear[0] + (s.rear[1] - s.rear[0]) * k + grow, z = w - 0.1 - k * (kind === 'van' ? 0.08 : 0.17) + grow
-    return mirrored(y, [[f, z * 0.86], [f + 0.16, z], [r - 0.16, z], [r, z * 0.88]])
+  const wagon = kind === 'van'
+  // Height of the body from nose to tail, softly joined.
+  const spine: [number, number][] = [[-l, 0.56], [-l + 0.07, s.hood - 0.09], [-l + 0.24, s.hood - 0.01], [-l + 0.6, s.hood + 0.03], [s.front[0] - 0.12, s.belt - 0.03], [s.front[0] + 0.3, s.belt], [s.rear[0] - 0.4, s.belt + 0.02], [Math.min(s.rear[0] + 0.06, l - 0.2), (s.belt + s.tail) / 2 + 0.02], [l - 0.14, s.tail], [l - 0.04, s.tail - 0.1], [l, 0.6]]
+  const rise = (x: number) => { const i = Math.max(1, spine.findIndex((p) => p[0] >= x - 1e-6)), [a, b] = [spine[i - 1], spine[i]], t = (x - a[0]) / (b[0] - a[0] || 1), k = t * t * (3 - 2 * t); return a[1] + (b[1] - a[1]) * k }
+  const stations = [...new Set([...spine.map((p) => p[0]), -l + 0.42, (s.front[0] - l + 0.6) / 2, 0, l - 0.45].map((x) => Math.round(x * 100) / 100))].filter((x) => x >= -l && x <= l).sort((a, b) => a - b)
+  kit.add(loft(stations.map((x) => {
+    // Seen from above, both ends are rounded.
+    const end = Math.max(0, (Math.abs(x) - (l - 0.62)) / 0.62), W = w * (1 - 0.17 * end ** 2.4), T = rise(x), foot = 0.3 + 0.06 * end
+    const half: [number, number][] = [[W * 0.84, foot], [W * 0.97, foot + 0.05], [W, foot + 0.16], [W, T * 0.66 + 0.02], [W * 0.985, T - 0.13], [W * 0.95, T - 0.05], [W * 0.87, T - 0.005], [W * 0.5, T + 0.022]]
+    return [...half.map(([z, y]): V3 => [x, y, z]), ...half.reverse().map(([z, y]): V3 => [x, y, -z])]
+  }), true), color, paint)
+  /** Outline of the cabin at a height from 0, the belt, to 1, the roof: a rectangle with round corners. */
+  const lean = wagon ? 0.08 : 0.17, plan = (k: number, grow: number, n = 28) => {
+    const bow = k ** 1.25, f = s.front[0] + (s.front[1] - s.front[0]) * k - 0.05 * Math.sin(k * Math.PI) - grow, r = s.rear[0] + (s.rear[1] - s.rear[0]) * k + 0.04 * Math.sin(k * Math.PI) + grow, z = w - 0.1 - bow * lean + grow
+    return (a: number): [number, number] => { const e = (v: number) => Math.sign(v) * Math.abs(v) ** (2 / 6.5), t = (a * 2 * Math.PI) / n; return [(f + r) / 2 + e(Math.cos(t)) * ((r - f) / 2), e(Math.sin(t)) * z] }
   }
-  kit.add(loft([cabin(s.belt - 0.03, 0, 0), cabin(s.roof - 0.05, 1, 0)]), glass, pane)
-  kit.add(loft([cabin(s.roof - 0.07, 0.98, 0.03), cabin(s.roof - 0.01, 1, 0.01), cabin(s.roof + 0.02, 1, -0.12)]), color, paint)
+  const ring = (y: number, k: number, grow: number, n = 28): V3[] => { const at = plan(k, grow, n); return Array.from({ length: n }, (_, i) => { const [x, z] = at(i); return [x, y, z] }) }
+  const high = s.roof - s.belt
+  kit.add(loft([0, 0.25, 0.5, 0.75, 1].map((k) => ring(s.belt - 0.04 + k * (high - 0.02), k, 0)), true), glass, pane)
+  kit.add(loft([ring(s.roof - 0.1, 0.95, 0.012), ring(s.roof - 0.05, 1, 0.022), ring(s.roof - 0.012, 1, -0.005), ring(s.roof + 0.014, 1, -0.07), ring(s.roof + 0.03, 1, -0.24), ring(s.roof + 0.036, 1, -0.45)], true), color, paint)
   for (const e of both) {
-    const z = (k: number) => e * (w - 0.085 - k * (kind === 'van' ? 0.08 : 0.17)), y = s.belt - 0.02, top = s.roof - 0.05
+    const z = (k: number) => e * (w - 0.085 - k ** 1.25 * lean), y = s.belt - 0.02, top = s.roof - 0.06
     // Pillars, mirrors and handles.
-    kit.rod(color, [s.front[0] + 0.1, y, z(0)], [s.front[1] + 0.1, top, z(1)], 0.045, paint, 0.04, 6)
-    kit.rod(color, [s.rear[0] - 0.12, y, z(0)], [s.rear[1] - 0.12, top, z(1)], 0.07, paint, 0.06, 6)
+    const post = (i: number, r: number) => { for (const [a, b] of [[0, 0.5], [0.5, 1]]) { const p = plan(a, 0.004)(i), q = plan(b, 0.004)(i); kit.rod(color, [p[0], y + a * (top - y), p[1] * e], [q[0], y + b * (top - y), q[1] * e], r, paint, r * 0.9, 8) } }
+    post(11.2, 0.042); post(2.6, wagon ? 0.05 : 0.07)
     const mid = (s.front[1] + s.rear[1]) / 2 - 0.05
     kit.rod(dark, [mid, y, z(0)], [mid, top, z(1)], 0.045, matt, 0.04, 6)
     if (kind === 'van') kit.add(prism([[mid + 0.1, y], [s.rear[0] - 0.1, y], [s.rear[1] - 0.1, top], [mid + 0.1, top]], 0.03, 0.01, e * (w - 0.1)), color, paint)
-    kit.chip(color, s.front[0] + 0.32, s.belt + 0.1, e * (w + 0.1), 0.12, 0.13, 0.17, paint)
+    kit.block(color, s.front[0] + 0.32, s.belt + 0.1, e * (w + 0.09), 0.13, 0.14, 0.19, paint)
+    // Gaps of the doors.
+    for (const x of [s.front[0] + 0.24, mid, Math.min(s.rear[0] - 0.55, s.axle - 0.1)]) kit.chip(0x15181a, x, s.belt * 0.66 + 0.06, e * (w - 0.004), 0.012, s.belt * 0.5, 0.012, matt)
     kit.chip(dark, mid + 0.14, s.belt - 0.13, e * (w + 0.005), 0.16, 0.03, 0.02, matt)
     kit.chip(dark, 0, 0.36, e * (w - 0.02), s.axle * 2 - 0.8, 0.1, 0.06, matt)
     // Arches, headlights and rear lights.
-    for (const x of [-s.axle, s.axle]) kit.rod(dark, [x, WHEEL + 0.02, e * (w - 0.3)], [x, WHEEL + 0.02, e * (w + 0.006)], WHEEL + 0.075, matt, WHEEL + 0.075, 14)
-    kit.chip(0xf7f4e6, -l + 0.05, 0.63, e * (w - 0.3), 0.14, 0.12, 0.36, matt)
+    for (const x of [-s.axle, s.axle]) kit.rod(dark, [x, WHEEL + 0.02, e * (w - 0.3)], [x, WHEEL + 0.02, e * (w + 0.006)], WHEEL + 0.075, matt, WHEEL + 0.075, 22)
+    kit.chip(0xf7f4e6, -l + 0.075, 0.625, e * (w - 0.33), 0.12, 0.11, 0.38, pane, 0, e * 0.24)
     kit.chip(0x6d1512, l - 0.04, s.tail - 0.16, e * (w - 0.24), 0.1, 0.16, 0.3, matt)
   }
   kit.chip(dark, -l + 0.01, 0.47, 0, 0.06, 0.16, width * 0.6, matt)

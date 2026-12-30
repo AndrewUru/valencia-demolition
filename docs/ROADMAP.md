@@ -16,7 +16,7 @@
 | 12 | Más monumentos: Torres de Quart, Plaça de Bous, Mercat Central, Estació del Nord, Micalet, Umbracle y Oceanogràfic | Propuesto |
 | 13 | Modo multijugador tipo arena | Propuesto, sin confirmar |
 | 14 | Iluminación: hora del día, reflejos, acabado y calidad ajustable | Hecho; pendiente de medir en el equipo del jugador |
-| 15 | Fachadas con relieve, árboles y coches más detallados | Siguiente en lo gráfico |
+| 15 | Fachadas con relieve, árboles con hojas y coches curvos | Hecho; pendiente de medir en el equipo del jugador |
 | 16 | Repeticiones | Propuesto |
 
 ## Límites conocidos
@@ -31,4 +31,3 @@
 - Los escombros no cortan el paso a los coches del tráfico. El turismo del jugador no muestra daños.
 - En el modo libre, saltarse un semáforo no tiene consecuencias.
 - Los negocios de la historia dan dinero y título, pero no se ven en la ciudad. Los personajes solo aparecen en los diálogos.
-- De noche se encienden las farolas de las calles, no las históricas de las plazas.

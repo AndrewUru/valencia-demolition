@@ -86,6 +86,8 @@ El Museu, el Palau y l'Àgora usan variantes ficticias de `HEAVY` con pluma más
 - `src/view/sky.ts` los aplica y prepara el reflejo de los materiales brillantes a partir del mismo cielo, cada doce minutos de juego.
 - `src/view/finish.ts` es el acabado: sombras de contacto a media resolución desde la profundidad, halo en cinco tamaños, tono, color y grano. La escena se dibuja una sola vez y no hay dependencias nuevas.
 - `src/view/lamps.ts` coloca farolas en las calles cercanas. Su luz y la de los faros del tráfico son manchas aditivas sobre el suelo; solo los faros del jugador iluminan de verdad.
+- `src/view/balconies.ts` añade balcones, cornisas, toldos, contraventanas y aparatos de aire a las fachadas cercanas, con las mismas cuentas que el sombreador que las pinta de lejos (`layout.ts`). Las ventanas se ven hundidas en el muro por desplazamiento en el sombreador, sin geometría.
+- `src/view/leaves.ts` genera las hojas y su sombra. `CityView.foliage` da copas con hojas a los árboles cercanos y devuelve las sencillas al alejarse.
 - `src/view/quality.ts` define las tres calidades y decide cuándo cambiar en automático.
 
 ## Tráfico

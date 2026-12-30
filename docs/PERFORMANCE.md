@@ -1,5 +1,11 @@
 # Rendimiento y validación
 
+## Hojas, balcones y carrocerías · 30 de diciembre de 2026
+
+- Alcance alrededor del jugador: en Media, balcones a 65 m y hojas a 60 m; en Alta, 120 y 110 m; en Baja, nada. Son seis mallas instanciadas en total, con topes de 2600 balcones y 260 copas.
+- Los FPS en una gráfica real siguen sin medirse.
+- Corregido un fallo anterior: escaparates y ventanas de cerca se llenaban de puntos porque el número de cada edificio perdía precisión al interpolarse.
+
 ## Luz, acabado y calidad · 30 de diciembre de 2026
 
 - Revisado con capturas en Chrome con dibujado por software, a varias horas y en las tres calidades. **No hay medidas de FPS en una gráfica real**: faltan en el equipo del usuario.

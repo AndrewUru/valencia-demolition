@@ -36,7 +36,7 @@ Si una patrulla te ve saltarte un semáforo, correr 25 km/h por encima del lími
 
 Se eligen en el menú de pausa (P) y se recuerdan en el navegador.
 
-- **Calidad:** Baja dibuja directamente; Media añade halos, tono y color; Alta añade sombras de contacto y más resolución. Automática empieza en Media y baja sola si el juego va lento.
+- **Calidad:** Baja dibuja directamente; Media añade halos, tono y color; Alta añade sombras de contacto, más resolución y el doble de alcance para balcones y hojas. En Baja no hay balcones con volumen ni hojas sueltas. Automática empieza en Media y baja sola si el juego va lento.
 - **Hora:** mañana, tarde, atardecer, noche o que pase el tiempo, con un día de media hora. El modo historia empieza así.
 
 Para capturas y pruebas, la dirección admite `&hour=19.3` y `&quality=0`, `1` o `2`.

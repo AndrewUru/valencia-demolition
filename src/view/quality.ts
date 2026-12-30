@@ -1,8 +1,8 @@
-/** What each quality costs. `ratio` is the most pixels drawn per point of the screen. */
+/** What each quality costs. `ratio` is the most pixels drawn per point of the screen; `relief` and `leaves`, metres around the player with balconies and with leafy trees. */
 export const LEVELS = [
-  { name: 'Baja', ratio: 1, shadow: 2048, finish: false, contact: false, samples: 0 },
-  { name: 'Media', ratio: 1.25, shadow: 4096, finish: true, contact: false, samples: 2 },
-  { name: 'Alta', ratio: 1.5, shadow: 4096, finish: true, contact: true, samples: 4 },
+  { name: 'Baja', ratio: 1, shadow: 2048, finish: false, contact: false, samples: 0, relief: 0, leaves: 0 },
+  { name: 'Media', ratio: 1.25, shadow: 4096, finish: true, contact: false, samples: 2, relief: 65, leaves: 60 },
+  { name: 'Alta', ratio: 1.5, shadow: 4096, finish: true, contact: true, samples: 4, relief: 120, leaves: 110 },
 ] as const
 export type Level = 0 | 1 | 2
 
