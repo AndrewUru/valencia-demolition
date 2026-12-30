@@ -172,7 +172,7 @@ async function start() {
   const detail = (x: number, z: number) => { const q = level(); balconies.update(x, z, q.relief); streets.foliage(x, z, q.leaves) }
 
   // Quality and hour of the day.
-  const finish = new Finish(renderer), pace = new Pace(matchMedia('(pointer: coarse)').matches ? 0 : 1), chosen = prefs()
+  const finish = new Finish(renderer, sky.sun, headlamp.light), pace = new Pace(matchMedia('(pointer: coarse)').matches ? 0 : 1), chosen = prefs()
   let picked = asked.get('quality') ?? chosen.quality ?? 'auto', clock = asked.has('story') ? chosen.storyTime ?? 'cycle' : chosen.time ?? 'afternoon'
   if (!['0', '1', '2'].includes(picked)) picked = 'auto'
   const fixed = Number(asked.get('hour') ?? NaN), saved = chosen.hour
@@ -192,13 +192,14 @@ async function start() {
   }
   /** A day lasts half an hour. */
   function tick(dt: number) {
+    lamps.flags.update(dt, level().relief > 0 && lens.layers.isEnabled(0))
     if (clock === 'cycle' && !Number.isFinite(fixed)) hour = (hour + dt / 75) % 24
     if (sky.set(hour, renderer)) renderer.shadowMap.needsUpdate = true
   }
   function draw() {
     renderer.info.reset()
     const q = level()
-    if (q.finish) finish.render(scene, lens, q.samples, air.airLamps.value)
+    if (q.finish) finish.render(scene, lens, q.samples, air.airLamps.value, q.mist)
     else renderer.render(scene, lens)
   }
   {

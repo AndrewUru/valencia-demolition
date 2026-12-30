@@ -55,6 +55,16 @@ Se eligen en el menú de pausa (P) y se recuerdan en el navegador.
 
 Para capturas y pruebas, la dirección admite `&hour=19.3` y `&quality=0`, `1` o `2`.
 
+### A pie de calle
+
+En **Media y Alta**, las fachadas cercanas tienen cornisas escalonadas, dinteles de piedra o parasoles metálicos según la altura y el estilo del bloque. El relieve, la rugosidad y el metal a la vista varían con el desgaste. Al atardecer se encienden las letras y los marcos de los comercios. Algunas farolas llevan una senyera que ondea con el viento.
+
+La niebla volumétrica aprovecha las sombras del sol y el cono de los faros. Se calcula a un tercio de la resolución por eje, con 10 muestras en Media y 20 en Alta. En los túneles se desactiva. En **Baja** se mantiene la bruma de distancia y se omiten las banderas, las molduras y los rótulos adicionales.
+
+Álex y los cinco personajes de la historia comparten un esqueleto de 15 huesos en las tres calidades. Al girar el patinete, los brazos siguen los puños del manillar. Quien espera al jugador en una misión levanta el brazo para saludar.
+
+Para probarlo, abre `?mission=nord&vehicle=car&quality=1&hour=19.35` y recorre las calles de Russafa. Con **7** pasas al patinete. Para comprobar los faros y los rótulos de noche, vuelve a entrar con `&hour=23`.
+
 ## Conducir entre el tráfico
 
 En la pantalla de inicio, «Cruzar la ciudad en coche» te deja al volante en la plaça de Santa Mònica, junto a las Torres de Serrans, con una ruta de 4,7 km hasta la Ciutat de les Arts. «Paseo corto» termina en el cauce del Túria, a 1,6 km. El turismo también se elige en el juego con V o 6, el patinete con 7, y la ruta a cualquier destino se marca con N o en el mapa.

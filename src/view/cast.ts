@@ -4,11 +4,11 @@ import type { Career } from '../story/career.ts'
 import { CAST, type GoodId, type PlaceId, type Who } from '../story/script.ts'
 import type { Network } from '../traffic/network.ts'
 import { air } from './air.ts'
-import { both, Kit, matt } from './kit.ts'
+import { both } from './kit.ts'
+import { person, type Look } from './person.ts'
 import { shadow, surface } from './surfaces.ts'
 
 type Person = Exclude<Who, 'alex' | 'movil'>
-type Look = { skin: number; top: number; legs: number; hair: number; apron?: number; coat?: number; bun?: boolean; cap?: number; tie?: number; stout?: number }
 const LOOKS: Record<Person, Look> = {
   amparo: { skin: 0xc68f6c, top: 0xb8452f, legs: 0x39404a, hair: 0x8d8a86, apron: 0xf0ebdf, bun: true, stout: 1.12 },
   didac: { skin: 0xb57f5c, top: 0x34618a, legs: 0x34618a, hair: 0x2a2320, cap: 0xc77b38 },
@@ -29,28 +29,12 @@ const SIGNS: Sign[] = [
 
 /** Where somebody waits, the turn that faces the street and the wall behind, if there is one near. */
 type Meet = { at: XY; yaw: number; wall?: XY }
-/** Somebody standing, looking along -x like every other model. The right arm is apart, to wave. */
 function figure(o: Look) {
-  const body = new Kit(matt), arm = new Kit(matt), s = o.stout ?? 1, top = o.coat ?? o.top, shoe = 0x1c1c1d
-  for (const e of both) body.rod(o.legs, [0, 0.08, e * 0.1], [0, 0.9, e * 0.09], 0.075, matt, 0.095 * s, 8).block(shoe, -0.05, 0.045, e * 0.1, 0.27, 0.09, 0.1)
-  body.rod(top, [0, o.coat ? 0.62 : 0.86, 0], [0, 1.12, 0], 0.17 * s, matt, 0.155 * s, 10).rod(top, [0, 1.12, 0], [0, 1.44, 0], 0.155 * s, matt, 0.185, 10).ball(top, 0, 1.44, 0, 0.18)
-  if (o.coat) body.chip(o.top, -0.165 * s, 1.24, 0, 0.03, 0.36, 0.12)
-  if (o.tie) body.chip(o.tie, -0.185 * s, 1.24, 0, 0.02, 0.34, 0.045)
-  if (o.apron) body.block(o.apron, -0.135 * s, 0.95, 0, 0.1, 0.72, 0.27)
-  body.rod(o.skin, [0, 1.5, 0], [0, 1.6, 0], 0.052, matt, 0.052, 8).ball(o.skin, -0.012, 1.7, 0, 0.112).ball(o.hair, 0.022, 1.735, 0, 0.117).chip(o.skin, -0.125, 1.69, 0, 0.03, 0.035, 0.026)
-  if (o.bun) body.ball(o.hair, 0.12, 1.79, 0, 0.058)
-  if (o.cap) body.ball(o.cap, 0.005, 1.765, 0, 0.12).chip(o.cap, -0.15, 1.765, 0, 0.12, 0.018, 0.15)
-  // Left arm down; the other hangs from its shoulder.
-  body.rod(top, [0, 1.42, 0.2 * s], [-0.03, 1.12, 0.26 * s], 0.055, matt, 0.047, 8).rod(top, [-0.03, 1.12, 0.26 * s], [-0.07, 0.88, 0.25 * s], 0.047, matt, 0.04, 8).ball(o.skin, -0.075, 0.85, 0.25 * s, 0.045)
-  arm.rod(top, [0, 0, 0], [0, -0.3, -0.05], 0.055, matt, 0.047, 8).rod(top, [0, -0.3, -0.05], [-0.03, -0.55, -0.05], 0.047, matt, 0.04, 8).ball(o.skin, -0.035, -0.59, -0.05, 0.045)
-  const root = new T.Group(), shoulder = new T.Group()
-  body.build(root)
-  arm.build(shoulder)
-  shoulder.position.set(0, 1.42, -0.2 * s)
+  const { mesh, stand } = person(o), root = new T.Group()
   const blob = new T.Mesh(new T.PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), shadow)
   blob.position.y = 0.02
-  root.add(shoulder, blob)
-  return { root, shoulder }
+  root.add(mesh, blob)
+  return { root, stand }
 }
 function board({ text, ground, ink, width }: Sign, shape = 0.19) {
   const tall = width * shape, map = surface(1024, Math.round(1024 * shape), (c) => {
@@ -140,10 +124,8 @@ export class CastView {
       const want = d < 26 ? Math.atan2(z - spot.at[1], spot.at[0] - x) : spot.yaw, off = Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw))
       p.yaw += off * Math.min(1, dt * 4)
       p.root.position.set(spot.at[0], 0.0, spot.at[1])
-      p.root.rotation.set(0, p.yaw, Math.sin(this.time * 1.3 + spot.at[0]) * 0.012)
-      const wave = here && d < 60 ? 1 : 0, up = p.shoulder.rotation.x + (wave * 2.55 - p.shoulder.rotation.x) * Math.min(1, dt * 5)
-      p.shoulder.rotation.x = up
-      p.shoulder.rotation.z = wave * Math.sin(this.time * 7) * 0.22
+      p.root.rotation.y = p.yaw
+      p.stand(this.time + spot.at[0], dt, here && d < 60, off)
     }
     for (const { sign, mesh, mat } of this.signs) {
       mesh.visible = (!sign.owns || owned.has(sign.owns)) && (!sign.without || !owned.has(sign.without)) && Math.hypot(mesh.position.x - x, mesh.position.z - z) < 420

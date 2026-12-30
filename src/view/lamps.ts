@@ -3,6 +3,7 @@ import type { XY } from '../geo/projection.ts'
 import type { Network } from '../traffic/network.ts'
 import { air, shine } from './air.ts'
 import { Kit, matt } from './kit.ts'
+import { Flags } from './flags.ts'
 
 const MAX = 300, REACH = 270
 /** Light on the ground that needs no light of its own: a soft stain that brightens what is under it. */
@@ -21,6 +22,7 @@ type Spot = { x: number; z: number; heading: number }
 /** Street lamps along the streets around the camera. Their places are estimated, one every few metres on the right-hand pavement. */
 export class LampsView {
   readonly group = new T.Group()
+  readonly flags = new Flags()
   private spots = new Map<number, Spot[]>()
   private posts: T.InstancedMesh
   private heads = new T.InstancedMesh(new T.BoxGeometry(0.5, 0.05, 0.2), shine(new T.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false })), MAX)
@@ -40,6 +42,7 @@ export class LampsView {
     this.posts.castShadow = true
     for (const m of [this.posts, this.heads, this.pools]) { m.frustumCulled = false; m.count = 0; this.group.add(m) }
     this.pools.renderOrder = 4
+    this.group.add(...this.flags.meshes)
     this.group.name = 'street-lamps'
   }
   private along(link: number) {
@@ -67,8 +70,9 @@ export class LampsView {
     for (const id of links) for (const s of this.along(id)) { const d = Math.hypot(s.x - x, s.z - z); if (d < REACH) found.push({ ...s, d }) }
     found.sort((a, b) => a.d - b.d)
     // Two streets that run together share their lamps.
-    const kept: Spot[] = []
+    const kept: (Spot & { d: number })[] = []
     for (const s of found) if (kept.length < MAX && !kept.some((k) => Math.hypot(k.x - s.x, k.z - s.z) < 11)) kept.push(s)
+    this.flags.place(kept)
     const pose = new T.Matrix4(), local = new T.Matrix4()
     kept.forEach((s, i) => {
       pose.makeRotationY(s.heading).setPosition(s.x, 0, s.z)
