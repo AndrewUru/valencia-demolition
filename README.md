@@ -67,6 +67,8 @@ Para probarlo, abre `?mission=nord&vehicle=car&quality=1&hour=19.35` y recorre l
 
 ## Conducir entre el tráfico
 
+En **Paso elevado de Giorgeta** elige **Hacia Peris i Valero** o **Hacia Giorgeta** para cruzar por encima de las vías. Los dos accesos corresponden al modo libre. El tráfico lateral sigue circulando a nivel de calle.
+
 En **Túnel de les Grans Vies** elige **Hacia Germanies** o **Hacia Ramón y Cajal**. Empiezas en el carril derecho, unos 36 m antes de la bajada. Sigue la calzada bajo las vías de la Estació del Nord hasta volver a la superficie. Puedes cambiar la hora desde la pausa con **P**.
 
 En la pantalla de inicio, «Cruzar la ciudad en coche» te deja al volante en la plaça de Santa Mònica, junto a las Torres de Serrans, con una ruta de 4,7 km hasta la Ciutat de les Arts. «Paseo corto» termina en el cauce del Túria, a 1,6 km. El turismo también se elige en el juego con V o 6, el patinete con 7, y la ruta a cualquier destino se marca con N o en el mapa.

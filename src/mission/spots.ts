@@ -14,6 +14,12 @@ export const CAR_START: XY = [-3156, -887]
 /** Cars around the player unless the address asks for another number. */
 export const CARS = 24
 
+/** Face along the first lane of the chosen carriageway, at the foot of the ramp. */
+export function giorgetaStart(net: Network, toward: string | null) {
+  const way = toward === 'peris' ? net.bridge?.ways[0] : toward === 'giorgeta' ? net.bridge?.ways[1] : undefined
+  if (way) return net.of[way[0].id].at(-1)?.path.at(1)
+}
+
 /** Start on the right lane on level ground, a short approach before the descent.
  * The streets above and the opposite carriageway can be closer in plan. */
 export function gransViesStart(passes: Underpasses, net: Network, toward: string | null) {

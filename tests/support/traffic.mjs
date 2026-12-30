@@ -1,3 +1,4 @@
+import { idle } from '../../src/physics/arsenal.ts'
 import { readFileSync } from 'node:fs'
 import { detailFrom, roadsFrom } from '../../src/geo/roads.ts'
 import { toLocal } from '../../src/mission/frame.ts'
@@ -10,7 +11,7 @@ import { Traffic, touch } from '../../src/traffic/traffic.ts'
 import { passes, terrain } from './city.mjs'
 
 export const source = readFileSync(new URL('../../src/geo/roads.json', import.meta.url), 'utf8')
-export const net = new Network(passes.bind(roadsFrom(source))).learn(detailFrom(source)), town = new Town(terrain)
+export const net = new Network(passes.bind(roadsFrom(source))).learn(detailFrom(source)), town = new Town({ ...terrain, bridge: net.bridge })
 const serrans = PLACEMENTS.find((p) => p.id === 'serrans')
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const corners = (c) => [-1, -0.6, -0.2, 0.2, 0.6, 1].flatMap((u) => [[u, 1], [u, -1]]).map(([a, b]) => {
@@ -29,3 +30,15 @@ export function drive(amount, seed, places = [serrans]) {
   return world
 }
 export const close = (world) => world.sims.forEach((s) => s.dispose())
+
+/** Drive along a line as a player would, some metres ahead at a time. */
+export const follow = (world, path, steps, fast, each) => {
+  for (let i = 0; i < steps; i++) {
+    const d = world.driver, s = path.near(d.x, d.z).s
+    if (path.length - s < 6) return true
+    const q = path.at(Math.min(path.length, s + 9)), error = wrap(Math.atan2(q.z - d.z, d.x - q.x) - d.heading)
+    world.sim.step(undefined, undefined, { ...idle, throttle: world.sim.arsenal.speed < fast ? 1 : 0, steer: Math.max(-1, Math.min(1, error * 3)) })
+    each(world.driver)
+  }
+  return false
+}

@@ -1,5 +1,6 @@
 import { clamp } from '../config.ts'
 import { Packer, Reader } from '../geo/city.ts'
+import { giorgeta, type Flyover } from '../geo/flyover.ts'
 import { apart } from '../geo/profile.ts'
 import { dist, mix, pointDistance, type XY } from '../geo/projection.ts'
 import type { Link } from '../geo/roads.ts'
@@ -63,7 +64,7 @@ export class Lane {
   private net: Network
   constructor(net: Network, id: number, link: Link, k: number, path: Path) { this.net = net; this.id = id; this.link = link; this.k = k; this.path = path }
   /** Level of the road at one of its points. */
-  level(x: number, z: number) { return this.link.bore?.level(x, z) ?? 0 }
+  level(x: number, z: number) { return this.link.bridge?.level(x, z) ?? this.link.bore?.level(x, z) ?? 0 }
   /** Worked out beforehand by the import script. */
   known(stop: number, over: Lane[]) { this.waits = stop; this.under = over }
   /** How long before its end cars have to wait to leave the way of others free. */
@@ -74,6 +75,7 @@ export class Lane {
 /** Way through a junction from one lane to another. */
 export class Turn {
   private others?: Turn[]
+  private conflicts?: Turn[]
   readonly id: number
   readonly from: Lane
   readonly to: Lane
@@ -83,11 +85,17 @@ export class Turn {
   get tight() { return this.to.path.length < 9 }
   private net: Network
   constructor(net: Network, id: number, from: Lane, to: Lane, path: Path, angle: number) { this.net = net; this.id = id; this.from = from; this.to = to; this.path = path; this.angle = angle }
-  /** Junctions are always level with the streets. */
-  level(_x: number, _z: number) { return 0 }
-  known(crosses: Turn[]) { this.others = crosses }
-  /** Turns that cannot be used at the same time. */
-  get crosses() { return (this.others ??= this.net.crossing(this)) }
+  level(x: number, z: number) { return (this.from.link.bridge ?? this.to.link.bridge)?.level(x, z) ?? 0 }
+  known(crosses: Turn[]) { this.others = crosses; this.conflicts = undefined }
+  /** Preserve the imported 2D cache. Apply vertical separation when using it. */
+  get candidates() { return (this.others ??= this.net.crossing(this)) }
+  get crosses() {
+    return this.conflicts ??= this.candidates.filter(o => {
+      if (!this.from.link.bridge && !o.from.link.bridge) return true
+      const p = this.path.at(this.path.length / 2), q = o.path.at(o.path.length / 2)
+      return !apart(this.level(p.x, p.z), o.level(q.x, q.z))
+    })
+  }
 }
 export type Track = Lane | Turn
 export const isTurn = (t: Track): t is Turn => t instanceof Turn
@@ -139,6 +147,7 @@ const widthOf = (l: Link) => l.lanes * 3.3 + 1
 
 /** Lanes, junctions and routes of the streets open to traffic. */
 export class Network {
+  readonly bridge?: Flyover
   readonly links: Link[]
   readonly lanes: Lane[] = []
   readonly turns: Turn[] = []
@@ -150,6 +159,7 @@ export class Network {
   private linkGrid = new Grid<number>(80)
   constructor(links: Link[]) {
     this.links = links
+    this.bridge = giorgeta(links)
     const touching = new Map<number, Link[]>()
     for (const l of links) for (const j of [l.from, l.to]) touching.set(j, [...(touching.get(j) ?? []), l])
     /** How far from its end a street has to stop to leave the junction free. */
@@ -218,7 +228,7 @@ export class Network {
     }
     // Each conflict is written once.
     const later = this.turns.map(() => new Set<number>())
-    for (const t of this.turns) for (const o of t.crosses) later[Math.min(t.id, o.id) - this.lanes.length].add(Math.abs(o.id - t.id))
+    for (const t of this.turns) for (const o of t.candidates) later[Math.min(t.id, o.id) - this.lanes.length].add(Math.abs(o.id - t.id))
     for (const set of later) {
       const list = [...set].sort((a, b) => a - b)
       p.count(list.length)
@@ -274,7 +284,7 @@ export class Network {
     const hx = heading === undefined ? 0 : -Math.cos(heading), hz = heading === undefined ? 0 : Math.sin(heading)
     for (const link of this.linkGrid.around(x, z, reach)) {
       const path = this.middles[link], { s, d } = path.near(x, z), a = path.at(s), score = d + (heading === undefined ? 0 : 9 * (1 - (a.dx * hx + a.dz * hz)))
-      if (score < best && !(this.links[link].bore && apart(this.links[link].bore!.level(a.x, a.z), y))) { best = score; found = { link, s, d } }
+      if (score < best && !apart((this.links[link].bridge ?? this.links[link].bore)?.level(a.x, a.z) ?? 0, y)) { best = score; found = { link, s, d } }
     }
     return found
   }

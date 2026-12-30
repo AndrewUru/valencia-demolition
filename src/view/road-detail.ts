@@ -138,7 +138,7 @@ export class RoadDetail {
     }
     for (const link of links) {
       // Its ramps have walls instead of pavements.
-      if (link.bore) continue
+      if (link.bore || link.bridge) continue
       const path = new Path(link.line), half = link.lanes * 1.65 + .5
       if (path.length < 15) continue
       const lanes = net.of[link.id], start = lanes[0]?.path.at(0), end = lanes[0]?.path.at(lanes[0].path.length)

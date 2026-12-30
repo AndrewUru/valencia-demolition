@@ -251,7 +251,7 @@ export class Traffic {
     if (Math.abs(t.angle) > 0.2) for (const l of t.from.beside) for (const o of l.out) for (const q of this.claims.get(o) ?? []) if (Math.max(c.length, q.length) > LONG && q.route[0] !== o.to) return false
     // Somebody stopped between two close junctions may have the tail in this one.
     if (c.waiting < 20) for (const o of this.cars) {
-      if (o === c || o.v > 1.5 || o.wreck || o.route[0] === t.from || o.route[0] === t.to || apart(o.y, 0) || Math.hypot(o.x - c.x, o.z - c.z) > t.path.length + 11 + (o.length + c.length) / 2) continue
+      if (o === c || o.v > 1.5 || o.wreck || o.route[0] === t.from || o.route[0] === t.to || apart(o.y, t.level(o.x, o.z)) || Math.hypot(o.x - c.x, o.z - c.z) > t.path.length + 11 + (o.length + c.length) / 2) continue
       for (let s = 0; s < t.path.length + 5; s += 1.4) {
         const p = s < t.path.length ? t.path.at(s) : t.to.path.at(s - t.path.length)
         if (touch(o, p.x, p.z, c.half + 0.2)) return false
@@ -459,9 +459,11 @@ export class Traffic {
   private settle(c: Car) {
     if (!this.floor) return
     const dx = -Math.cos(c.heading) * c.length * 0.3, dz = Math.sin(c.heading) * c.length * 0.3, f = this.floor(c.x + dx, c.z + dz, c.y + 1.2), r = this.floor(c.x - dx, c.z - dz, c.y + 1.2)
-    // Kerbs, platforms and the like do not count: only roads that go down.
-    c.y = Math.min(0, (f + r) / 2)
-    c.slope = Math.abs(f - r) < c.length * 0.2 ? Math.atan2(Math.min(0, f) - Math.min(0, r), c.length * 0.6) : 0
+    // Keep positive levels on the viaduct, ignoring kerbs and platforms elsewhere.
+    const deck = this.net.bridge?.height(c.x, c.z, c.y + 1.2)
+    c.y = deck ?? Math.min(0, (f + r) / 2)
+    const rise = deck === undefined ? Math.min(0, f) - Math.min(0, r) : f - r
+    c.slope = Math.abs(f - r) < c.length * 0.2 ? Math.atan2(rise, c.length * 0.6) : 0
   }
   /** Taxis and patrols are white and city buses red; most vans are white too. */
   private colour(kind: Kind) {

@@ -17,7 +17,7 @@ import { Traffic } from '../src/traffic/traffic.ts'
 import { UnderpassView, depthOf } from '../src/view/underpass.ts'
 import { readFileSync } from 'node:fs'
 import { passes, sunk } from './support/city.mjs'
-import { net, overlap, town, wrap } from './support/traffic.mjs'
+import { follow, net, overlap, town } from './support/traffic.mjs'
 
 await R.init()
 const nord = PLACEMENTS.find((p) => p.id === 'nord'), [west, east] = passes.bores, BASE = 6627
@@ -28,18 +28,6 @@ const put = (world, b, s, w = 0, back = false, y = b.profile.y(s)) => {
   world.sim.arsenal.y = y
   world.sim.place(...toLocal(nord, x, z), Math.atan2(p.dz * k, -p.dx * k) - nord.yaw)
 }
-/** Drive along a line as a player would, some metres ahead at a time. */
-const follow = (world, path, steps, fast, each) => {
-  for (let i = 0; i < steps; i++) {
-    const d = world.driver, s = path.near(d.x, d.z).s
-    if (path.length - s < 6) return true
-    const q = path.at(Math.min(path.length, s + 9)), error = wrap(Math.atan2(q.z - d.z, d.x - q.x) - d.heading)
-    world.sim.step(undefined, undefined, { ...idle, throttle: world.sim.arsenal.speed < fast ? 1 : 0, steer: Math.max(-1, Math.min(1, error * 3)) })
-    each(world.driver)
-  }
-  return false
-}
-
 test('profiles join their grades without a jump in level or slope, above or below the streets', () => {
   for (const p of [new Profile([[0, 0], [30, 0], [80, -5], [140, -5], [200, 0]]), new Profile([[0, 0], [60, 6], [90, 6], [170, 0]])]) {
     for (let s = 0; s < p.knots.at(-1)[0]; s += 0.1) {

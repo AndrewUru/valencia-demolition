@@ -51,7 +51,7 @@ export class LampsView {
     this.spots.set(link, (list = []))
     const l = this.net.links[link], path = this.net.of[link].at(-1)!.path, step = l.rank > 2 ? 27 : 32
     // A road below the streets has its own.
-    if (path.length < 26 || l.bore) return list
+    if (path.length < 26 || l.bore || l.bridge) return list
     const n = Math.max(1, Math.floor((path.length - 16) / step))
     for (let i = 0; i < n; i++) {
       const p = path.at(8 + ((path.length - 16) * (i + 0.5)) / n), spot = [2.35, 2.9, 3.8].map((w): XY => [p.x - p.dz * w, p.z + p.dx * w]).find(([x, z]) => this.clear(x, z))
