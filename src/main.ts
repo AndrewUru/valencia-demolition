@@ -35,7 +35,7 @@ import { Railway, type Barrier } from './rail/railway.ts'
 import { board, boardable, Ride, type Call } from './rail/ride.ts'
 import { Network, Path } from './traffic/network.ts'
 import { Career } from './story/career.ts'
-import { forget, recall, remember } from './story/memory.ts'
+import { forget, prefer, prefs, recall, remember } from './story/memory.ts'
 import { cityOf } from './story/places.ts'
 import { Police } from './traffic/police.ts'
 import { Signals } from './traffic/signals.ts'
@@ -65,6 +65,10 @@ import { BELOW, TracksView, TrainsView } from './view/rail.ts'
 import { TunnelView } from './view/tunnel.ts'
 import { focus } from './view/reveal.ts'
 import { fronted } from './view/facades.ts'
+import { air, HOURS, setGlow } from './view/air.ts'
+import { Finish } from './view/finish.ts'
+import { Headlamp, LampsView } from './view/lamps.ts'
+import { LEVELS, Pace, type Level } from './view/quality.ts'
 import { daylight } from './view/sky.ts'
 import { TrackMarks } from './view/track-marks.ts'
 
@@ -109,7 +113,7 @@ async function start() {
   garden.trees = garden.trees.filter(clearOf)
 
   const scene = new T.Scene()
-  const sky = daylight(scene)
+  const sky = daylight(scene, (complex.axis * Math.PI) / 180)
   const scenery = complexScene(complex, garden, [river.map.outline, ...PITS.map((p) => p.ring)])
   const streets = new CityView(city, river)
   const streetDetail = new RoadDetail(city, net, undefined, undefined, (p) => dry(p) && (!river.inside(...p) || river.onDeck(...p)))
@@ -146,8 +150,53 @@ async function start() {
   const cars = new CarsView(), arrows = new Guide(), debug = new RoadsDebug(net)
   scene.add(cars.group, arrows.mesh, debug.group)
   // Posts stand on firm ground, away from walls, rails and every lane.
-  const posts = traffic.signals && new SignalsView(signals, net, (x, z) => world.town.height(x, z) === 0 && !tracked(x, z) && ![...net.around(x, z, 3)].some((l) => l.path.near(x, z).d < 2.1))
+  const firm = (x: number, z: number) => world.town.height(x, z) === 0 && !tracked(x, z) && ![...net.around(x, z, 3)].some((l) => l.path.near(x, z).d < 2.1)
+  const posts = traffic.signals && new SignalsView(signals, net, firm)
   if (posts) scene.add(posts.group)
+  const lamps = new LampsView(net, firm), headlamp = new Headlamp(scene)
+  scene.add(lamps.group)
+
+  // Quality and hour of the day.
+  const finish = new Finish(renderer), pace = new Pace(), chosen = prefs()
+  let picked = asked.get('quality') ?? chosen.quality ?? 'auto', clock = asked.has('story') ? chosen.storyTime ?? 'cycle' : chosen.time ?? 'afternoon'
+  if (!['0', '1', '2'].includes(picked)) picked = 'auto'
+  const fixed = Number(asked.get('hour') ?? NaN), saved = chosen.hour
+  let hour = Number.isFinite(fixed) ? fixed : clock === 'cycle' ? (asked.has('story') && asked.get('story') !== 'new' && typeof saved === 'number' && saved >= 0 && saved < 24 ? saved : 7.6) : HOURS[clock] ?? HOURS.afternoon
+  renderer.info.autoReset = false
+  const level = () => LEVELS[picked === 'auto' ? pace.level : (Number(picked) as Level)]
+  function adopt() {
+    const q = level()
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.ratio) * (picked === 'auto' ? pace.scale : 1))
+    renderer.setSize(innerWidth, innerHeight, false)
+    sky.shadows(q.shadow)
+    renderer.shadowMap.needsUpdate = true
+    finish.contact = q.contact
+    setGlow(q.finish ? 2.6 : 1)
+  }
+  /** A day lasts half an hour. */
+  function tick(dt: number) {
+    if (clock === 'cycle' && !Number.isFinite(fixed)) hour = (hour + dt / 75) % 24
+    if (sky.set(hour, renderer)) renderer.shadowMap.needsUpdate = true
+  }
+  function draw() {
+    renderer.info.reset()
+    const q = level()
+    if (q.finish) finish.render(scene, lens, q.samples, air.airLamps.value)
+    else renderer.render(scene, lens)
+  }
+  {
+    const quality = el('quality') as HTMLSelectElement, time = el('clock') as HTMLSelectElement
+    quality.value = picked
+    time.value = clock
+    quality.onchange = () => { picked = quality.value; prefer({ quality: picked as 'auto' }); adopt(); draw() }
+    time.onchange = () => {
+      clock = time.value as typeof clock
+      prefer(asked.has('story') ? { storyTime: clock } : { time: clock })
+      if (clock !== 'cycle') hour = HOURS[clock]
+      tick(0)
+      draw()
+    }
+  }
   const audio = new AudioFX()
   const track = document.querySelector<HTMLElement>('.track')!
   const hit = el('hit'), aim = el('aim'), stats = el('stats'), guide = el('guide')
@@ -207,8 +256,7 @@ async function start() {
     if ([streets.fell(x, z, reach, Math.min(0, y)), plaza.fell(x, z, reach, settled ? 9 : 0), quarter.fell(x, z, reach)].some(Boolean)) renderer.shadowMap.needsUpdate = true
   }
   function resize() {
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
-    renderer.setSize(innerWidth, innerHeight, false)
+    adopt()
     orbit.fit(innerWidth, innerHeight)
     moving = true
   }
@@ -515,7 +563,7 @@ async function start() {
         }
         const siren = Math.max(0, ...[...police.units.keys()].map((c) => 1 - Math.hypot(c.x - d.x, c.z - d.z) / 170))
         if (police.level) audio.siren(siren, performance.now())
-        if ((kept += g.step) > 20) { kept = 0; if (!career.task) career.at = [d.x, d.z]; keep() }
+        if ((kept += g.step) > 20) { prefer({ hour }); kept = 0; if (!career.task) career.at = [d.x, d.z]; keep() }
       },
       crash: 0,
       show(dt: number) {
@@ -551,6 +599,8 @@ async function start() {
     traffic.fill(x, z)
     cars.sync(traffic)
     posts?.update(x, z)
+    lamps.update(x, z)
+    tick(0)
     orbit.update(0, 0, sim.excavator, sim.standingEdge, sim.crane, false)
     shoot()
     arsenal.prepare(sim.arsenal, scene, renderer, lens)
@@ -603,6 +653,7 @@ async function start() {
         const r = renderer.info.render, m = renderer.info.memory
         stats.textContent = [
           'FPS            ' + fps + '  /  ' + ((time * 1000) / count).toFixed(1) + ' ms',
+          'Calidad        ' + level().name + (picked === 'auto' ? ' (automática)' : ''),
           'Llamadas       ' + r.calls,
           'Triángulos     ' + r.triangles,
           'Cuerpos        ' + sim.world.bodies.len(),
@@ -680,6 +731,7 @@ async function start() {
     ride = undefined
     controls.riding = false
     lens.layers.set(0)
+    sky.below(false)
     tunnel.show()
     panel.ride()
     machine.show(sim.tool === 'crane')
@@ -711,6 +763,9 @@ async function start() {
     lens.near = camera.near; lens.far = camera.far
     lens.updateMatrixWorld(true)
     lens.layers.set(r.deep ? BELOW : 0)
+    sky.below(r.deep)
+    tick(dt)
+    headlamp.aim(0, 0, 0, 0, 0)
     focus.value.set(0, 0, 0, 0)
     const { x, z } = lens.position
     if (!r.deep) {
@@ -723,8 +778,9 @@ async function start() {
     trains.sync(railway, x, z, dt)
     cars.sync(traffic, now)
     posts?.update(x, z)
+    if (!r.deep) lamps.update(x, z)
     panel.ride(r)
-    renderer.render(scene, lens)
+    draw()
     count++; time += real
     if (time >= 0.55) { fps = Math.round(count / time); el('fps').textContent = String(fps); time = count = 0 }
   }
@@ -733,7 +789,7 @@ async function start() {
     const real = (now - last) / 1000 || 0.016
     last = now
     if (document.hidden || controls.paused || controls.exploring) return
-    if (tale?.panel.busy) { tale.show(real); lag = 0; renderer.render(scene, lens); return }
+    if (tale?.panel.busy) { tale.show(real); lag = 0; draw(); return }
     if (ride) { travelling(now, real); return }
     const dt = Math.min(0.09, real)
     const drive = controls.drive(), digDrive = sim.excavator.active ? controls.digDrive() : undefined, pilot = sim.arsenal.active ? controls.pilot() : undefined
@@ -835,6 +891,10 @@ async function start() {
     beacon.update(now, lens.position)
     cars.sync(traffic, now)
     posts?.update(x, z)
+    lamps.update(x, z)
+    tick(dt)
+    headlamp.aim(x, y, z, heading, a.craft?.wheels ? (a.craft.wheels.leans ? 90 : 260) : a.craft?.mode === 'hover' ? 0 : 200)
+    if (picked === 'auto' && pace.frame(real)) adopt()
     trains.near(railway, net.around(x, z, 420), x, z)
     trains.sync(railway, lens.position.x, lens.position.z, dt)
     arrows.update(now)
@@ -848,7 +908,7 @@ async function start() {
       station = tale ? undefined : y < 5 && y > -1 ? boardable(railway, railMap.entrances, [x, z], world.distance(nord, x, z) < 60 && !railway.shut) : undefined
       panel.offer(station?.name)
     }
-    renderer.render(scene, lens)
+    draw()
     map.mini(now, goal, goal < 0 ? undefined : middles[goal])
     showGoal()
     // Some landmarks stand far from any street: the end of the way also counts.

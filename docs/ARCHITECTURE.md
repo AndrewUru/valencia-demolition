@@ -80,6 +80,14 @@ El Museu, el Palau y l'Àgora usan variantes ficticias de `HEAVY` con pluma más
 
 `src/view/crafts.ts` define los modelos con las herramientas de `src/view/kit.ts`, que funden las piezas por material y animan las orugas según el recorrido de cada lado. Son diseños propios con proporciones genéricas. `src/view/arsenal.ts` los dibuja una vez tras la pantalla de carga, para que elegir una máquina no detenga el juego, y `src/view/chase.ts` es su cámara. `Building.sync` reescribe solo las piezas que se mueven o acaban de cambiar.
 
+## Luz y acabado
+
+- `src/view/air.ts` calcula el cielo, el sol y las luces para cualquier hora, sin escena. Sus uniformes los comparten el cielo, el agua, los cristales de las fachadas y las farolas.
+- `src/view/sky.ts` los aplica y prepara el reflejo de los materiales brillantes a partir del mismo cielo, cada doce minutos de juego.
+- `src/view/finish.ts` es el acabado: sombras de contacto a media resolución desde la profundidad, halo en cinco tamaños, tono, color y grano. La escena se dibuja una sola vez y no hay dependencias nuevas.
+- `src/view/lamps.ts` coloca farolas en las calles cercanas. Su luz y la de los faros del tráfico son manchas aditivas sobre el suelo; solo los faros del jugador iluminan de verdad.
+- `src/view/quality.ts` define las tres calidades y decide cuándo cambiar en automático.
+
 ## Tráfico
 
 - `scripts/import-roads.ts` divide las calles en tramos entre cruces, aplica sentidos y giros prohibidos y conserva solo el mayor conjunto en el que desde cualquier tramo se llega a todos los demás.

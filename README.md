@@ -32,6 +32,15 @@ El destino se señala con una columna de luz, una línea en el minimapa y la dis
 
 Si una patrulla te ve saltarte un semáforo, correr 25 km/h por encima del límite o chocar, te sigue. Hay tres niveles de búsqueda. Se termina al pasar un rato sin que nadie te vea; en el cauce del Túria, bajo el nivel de las calles, no te ven.
 
+## Calidad gráfica y hora del día
+
+Se eligen en el menú de pausa (P) y se recuerdan en el navegador.
+
+- **Calidad:** Baja dibuja directamente; Media añade halos, tono y color; Alta añade sombras de contacto y más resolución. Automática empieza en Media y baja sola si el juego va lento.
+- **Hora:** mañana, tarde, atardecer, noche o que pase el tiempo, con un día de media hora. El modo historia empieza así.
+
+Para capturas y pruebas, la dirección admite `&hour=19.3` y `&quality=0`, `1` o `2`.
+
 ## Conducir entre el tráfico
 
 En la pantalla de inicio, «Cruzar la ciudad en coche» te deja al volante en la plaça de Santa Mònica, junto a las Torres de Serrans, con una ruta de 4,7 km hasta la Ciutat de les Arts. «Paseo corto» termina en el cauce del Túria, a 1,6 km. El turismo también se elige en el juego con V o 6, el patinete con 7, y la ruta a cualquier destino se marca con N o en el mapa.

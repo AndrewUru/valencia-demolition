@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { random } from '../config.ts'
 import type { V3 } from './batch.ts'
+import { shine } from './air.ts'
 import { surface } from './surfaces.ts'
 
 /** Modelling tools for the war machines. Every model looks along -x. */
@@ -55,7 +56,7 @@ export function camouflage(scale: number, dust = 0) {
 export const metal = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.46, metalness: 0.55 })
 export const matt = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.05 })
 export const pane = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.65 })
-export const lamp = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
+export const lamp = shine(new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }))
 
 /** Stencilled lettering without a background. */
 export function stencil(text: string, color: string) {

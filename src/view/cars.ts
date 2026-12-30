@@ -4,6 +4,8 @@ import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModif
 import type { XY } from '../geo/projection.ts'
 import { isTurn, spaced, type Network, type Turn } from '../traffic/network.ts'
 import { SIZES, type Kind, type Traffic } from '../traffic/traffic.ts'
+import { air, shine } from './air.ts'
+import { stain } from './lamps.ts'
 import { both, Kit, loft, matt, metal, mirrored, pane, prism } from './kit.ts'
 import { shadow } from './surfaces.ts'
 
@@ -172,7 +174,7 @@ function battered(from: T.MeshStandardMaterial) {
 
 const MAX = 64
 const flat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
-const bulb = (hex: number) => new T.MeshBasicMaterial({ color: hex, toneMapped: false })
+const bulb = (hex: number) => shine(new T.MeshBasicMaterial({ color: hex, toneMapped: false }))
 type Set3 = { meshes: T.InstancedMesh[]; dents: T.InstancedBufferAttribute }
 /** Every vehicle in the streets, with a handful of draw calls. */
 export class CarsView {
@@ -181,6 +183,10 @@ export class CarsView {
   private blobs = new T.InstancedMesh(flat, shadow, MAX)
   private lights = new T.InstancedMesh(new T.BoxGeometry(0.05, 0.12, 0.26), bulb(0xff2a18), MAX * 2)
   private blinkers = new T.InstancedMesh(new T.BoxGeometry(0.1, 0.12, 0.14), bulb(0xff9a14), MAX * 4)
+  /** After dark: headlights, tail lights and the light they throw ahead. */
+  private fronts = new T.InstancedMesh(new T.BoxGeometry(0.05, 0.13, 0.3), bulb(0xfff0d0), MAX * 2)
+  private tails = new T.InstancedMesh(new T.BoxGeometry(0.04, 0.1, 0.24), shine(new T.MeshBasicMaterial({ color: 0x8c0c08, toneMapped: false })), MAX * 2)
+  private beams = new T.InstancedMesh(new T.PlaneGeometry(15, 7).rotateX(-Math.PI / 2), stain('float x=(1.-at.x)*.5; k=smoothstep(.0,.12,x)*pow(1.-x,1.5)*pow(max(0.,1.-abs(at.y)/(.35+.65*x)),1.4);', 0xffe2b0, 0.55), MAX)
   /** Light bars of the patrols in pursuit. */
   private beacons = new T.InstancedMesh(new T.BoxGeometry(0.27, 0.13, 0.46), bulb(0x2f7dff), 16)
   private wheels: T.InstancedMesh
@@ -214,10 +220,13 @@ export class CarsView {
     add(this.lights)
     add(this.blinkers)
     add(this.beacons)
-    this.all = [...[...this.kinds.values()].flatMap((k) => k.meshes), this.wheels, this.riders, this.blobs, this.lights, this.blinkers, this.beacons]
+    add(this.fronts); add(this.tails); add(this.beams)
+    this.beams.renderOrder = 4
+    this.all = [...[...this.kinds.values()].flatMap((k) => k.meshes), this.wheels, this.riders, this.blobs, this.lights, this.blinkers, this.beacons, this.fronts, this.tails, this.beams]
   }
   sync(traffic: Traffic, now = performance.now()) {
     for (const m of this.all) m.count = 0
+    const night = air.airLamps.value > 0.25
     const { lean, local, pose, body } = this, put = (m: T.InstancedMesh, base: T.Matrix4) => m.setMatrixAt(m.count++, local.premultiply(base))
     for (const c of traffic.cars.slice(0, MAX)) {
       const { meshes, dents } = this.kinds.get(c.kind)!, look = LOOKS[c.kind], i = meshes[0].count, half = c.length / 2, bike = c.kind === 'moto'
@@ -244,6 +253,14 @@ export class CarsView {
       lean.order = 'XYZ'
       if (c.braking) for (const e of bike ? [1] : both) { local.makeTranslation(half + 0.012, look.brake[0], bike ? 0 : e * (c.half - look.brake[1])); put(this.lights, body) }
       if (bike && !down) this.riders.setMatrixAt(this.riders.count++, body)
+      if (night && !c.wreck) {
+        for (const e of bike ? [1] : both) {
+          local.makeTranslation(bike ? -0.5 : -half - 0.015, bike ? 0.88 : look.side[0], bike ? 0 : e * (c.half - 0.3)); put(this.fronts, body)
+          if (!c.braking) { local.makeTranslation(half + 0.012, look.brake[0], bike ? 0 : e * (c.half - look.brake[1])); put(this.tails, body) }
+        }
+        // The plane looks along its length: its far end goes ahead.
+        local.makeTranslation(-half - 7, 0.05, 0); put(this.beams, pose)
+      }
       // Each side flashes twice in turn.
       if (c.kind === 'police' && c.steer && !c.wreck && this.beacons.count < 16 && now % 130 < 80) { local.makeTranslation(0.25, 1.85, now % 520 < 260 ? 0.38 : -0.38); put(this.beacons, body) }
       const warn = c.wreck && !bike && c.burnt < 0.3
@@ -283,7 +300,9 @@ export class Guide {
     vertexShader: 'attribute vec2 lane; varying vec2 v; varying float far; void main(){ v=lane; vec4 p=modelViewMatrix*vec4(position,1.); far=-p.z; gl_Position=projectionMatrix*p; }',
     fragmentShader: `varying vec2 v; varying float far; uniform float time;
       void main(){ float a=fract((v.y+abs(v.x)*1.1-time*6.)/5.); float mark=smoothstep(.0,.05,a)*(1.-smoothstep(.34,.4,a));
-        gl_FragColor=vec4(.08,.62,1.,(.2+.62*mark)*(1.-smoothstep(240.,420.,far))*(1.-smoothstep(.85,1.,abs(v.x)))); }`,
+        gl_FragColor=vec4(.007,.34,1.,(.2+.62*mark)*(1.-smoothstep(240.,420.,far))*(1.-smoothstep(.85,1.,abs(v.x))));
+        #include <colorspace_fragment>
+      }`,
   }))
   constructor() {
     this.mesh.frustumCulled = false

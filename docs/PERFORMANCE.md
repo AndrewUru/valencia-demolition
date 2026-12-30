@@ -1,5 +1,11 @@
 # Rendimiento y validación
 
+## Luz, acabado y calidad · 30 de diciembre de 2026
+
+- Revisado con capturas en Chrome con dibujado por software, a varias horas y en las tres calidades. **No hay medidas de FPS en una gráfica real**: faltan en el equipo del usuario.
+- Coste añadido por diseño. En todas: tres llamadas de dibujo para las farolas, cinco para faros y pilotos y un foco. En Media, además, una textura intermedia y once pasadas a pantalla completa, diez de ellas a media resolución o menos. En Alta, una más a media resolución con diez muestras por píxel.
+- Baja usa menos píxeles y sombras más pequeñas que la versión anterior.
+
 ## Vehículos, semáforos y daños · 30 de diciembre de 2026
 
 - Suite completa: 183/183, seis de ellas nuevas. TypeScript, Vite y el HTML autónomo compilan.

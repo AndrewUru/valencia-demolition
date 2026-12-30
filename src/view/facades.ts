@@ -7,6 +7,7 @@ import type { Crown, Front } from '../mission/plaza.ts'
 import { extrude, join, regular, type P3 } from '../mission/solid.ts'
 import type { Solid } from '../physics/structure.ts'
 import { triangles } from './garden.ts'
+import { AIR, air } from './air.ts'
 import { grain } from './grain.ts'
 
 /** Faces of one colour each, gathered into a single mesh. */
@@ -42,9 +43,19 @@ export class Relief {
 }
 const plaster = new T.MeshLambertMaterial({ vertexColors: true })
 plaster.onBeforeCompile = (s) => {
+  Object.assign(s.uniforms, air)
   s.uniforms.grain = grain
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot;').replace('#include <project_vertex>', '#include <project_vertex>\nvSpot = position;')
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot; uniform sampler2D grain;')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot; uniform sampler2D grain;' + AIR)
+    // Panes are told by their colour, so they need no attribute of their own.
+    .replace('#include <opaque_fragment>', `
+      if (distance(vColor.rgb, vec3(.0423, .0648, .0802)) < .012) {
+        vec3 eye = normalize(vViewPosition), bounce = inverseTransformDirection(reflect(-eye, normal), viewMatrix);
+        outgoingLight = mix(outgoingLight, airTone(bounce), .1 + .7 * pow(1. - max(dot(eye, normal), 0.), 4.));
+        float home = fract(sin(dot(floor(vec2(vSpot.x + vSpot.z, vSpot.y) / 3.3), vec2(12.9, 78.2))) * 43758.5);
+        outgoingLight += vec3(1., .56, .22) * step(.66, home) * (.3 + .5 * home) * airLamps * 1.2;
+      }
+      #include <opaque_fragment>`)
     .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .9 + .2 * texture2D(grain, vec2(vSpot.x + vSpot.z, vSpot.y) * .03).r;')
 }
 

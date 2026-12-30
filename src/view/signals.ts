@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Network } from '../traffic/network.ts'
 import type { Approach, Light, Signals } from '../traffic/signals.ts'
+import { shine } from './air.ts'
 import { Kit, matt } from './kit.ts'
 
 const MAX = 120, REACH = 340
@@ -17,7 +18,7 @@ export class SignalsView {
   private low: T.InstancedMesh
   private high: T.InstancedMesh
   private lines = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: 0xe9e5d7, polygonOffset: true, polygonOffsetFactor: -3 }), MAX)
-  private lamps = new T.InstancedMesh(new T.CylinderGeometry(0.1, 0.1, 0.03, 14).rotateZ(Math.PI / 2), new T.MeshBasicMaterial({ toneMapped: false }), MAX * 6)
+  private lamps = new T.InstancedMesh(new T.CylinderGeometry(0.1, 0.1, 0.03, 14).rotateZ(Math.PI / 2), shine(new T.MeshBasicMaterial({ toneMapped: false })), MAX * 6)
   private at = { x: Infinity, z: Infinity }
   private shown = ''
   private tint = new T.Color()

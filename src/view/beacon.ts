@@ -8,7 +8,7 @@ export class Beacon {
     new T.ShaderMaterial({
       transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { time: { value: 0 } },
       vertexShader: 'varying float h; void main(){ h=position.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'varying float h; uniform float time; void main(){ gl_FragColor=vec4(1.,.72,.08,(1.-h)*(.62+.14*sin(h*40.-time*4.))); }',
+      fragmentShader: 'varying float h; uniform float time; void main(){ gl_FragColor=vec4(1.,.48,.007,(1.-h)*(.55+.12*sin(h*40.-time*4.)));\n#include <colorspace_fragment>\n}',
     }),
   )
   private at?: XY

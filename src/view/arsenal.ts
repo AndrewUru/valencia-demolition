@@ -1,10 +1,11 @@
 import * as T from 'three'
 import type { Arsenal, CraftId } from '../physics/arsenal.ts'
 import { lineBetween, tube } from './batch.ts'
+import { shine } from './air.ts'
 import { builders, type Model } from './crafts.ts'
 import { shadow, surface } from './surfaces.ts'
 
-const glow = new T.MeshBasicMaterial({ toneMapped: false })
+const glow = shine(new T.MeshBasicMaterial({ toneMapped: false }))
 const burst = surface(64, 64, (c) => {
   const g = c.createRadialGradient(32, 32, 0, 32, 32, 31)
   g.addColorStop(0, '#ffffff')

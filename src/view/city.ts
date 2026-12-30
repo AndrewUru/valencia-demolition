@@ -2,6 +2,7 @@ import * as T from 'three'
 import { random } from '../config.ts'
 import type { Block, City, Ground, Street } from '../geo/city.ts'
 import { roofCatalog } from '../geo/roofs.ts'
+import { AIR, air } from './air.ts'
 import { drape, type River } from '../geo/river.ts'
 import { contains, pointDistance, type XY } from '../geo/projection.ts'
 import { spaced } from '../traffic/network.ts'
@@ -38,6 +39,7 @@ const roofs = [0xb7aea0, 0xa8543c, 0xb56a4c, 0xc2b9aa, 0x9f9a90, 0xb2604a]
 /** Windows, balconies and shop fronts are worked out in the shader from the position on each wall. */
 const facade = new T.MeshLambertMaterial({ vertexColors: true })
 facade.onBeforeCompile = (s) => {
+  Object.assign(s.uniforms, air)
   s.uniforms.grain = grain
   s.uniforms.roofAtlas = roofAtlas
   s.uniforms.roofReady = roofReady
@@ -47,6 +49,9 @@ facade.onBeforeCompile = (s) => {
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', `#include <common>
       varying vec4 vWall; varying vec2 vRoof; varying float vFar; uniform sampler2D grain; uniform sampler2D roofAtlas; uniform float roofReady;
+      ${AIR}
+      // Glass of this point, and light that comes out through it.
+      float mirror = 0.; vec3 inside = vec3(0.);
       float band(float v, float a, float b) { float w = fwidth(v) * .7 + .004; return smoothstep(a - w, a + w, v) * (1. - smoothstep(b - w, b + w, v)); }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
       // u along the wall, height, height of the building and a number of its own.
@@ -69,6 +74,9 @@ facade.onBeforeCompile = (s) => {
           float signboard = band(y, 3.15, 3.5) * band(u, .06, .94) * shops * step(.48, kind);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .25, .14) * (.7 + kind * .5), signboard * fade);
           diffuseColor.rgb *= 1. - .12 * band(y, 3.65, 3.85) * fade;
+          mirror = opening * shops * step(.3, kind) * .8;
+          // At night some shops leave their lights on, brighter towards the ceiling.
+          inside = mix(vec3(1., .6, .27), vec3(.7, .88, 1.), step(.8, kind)) * mirror * step(.5, fract(kind * 7.3)) * (.3 + .3 * smoothstep(0., 3., y));
         } else {
           float level = max(2.7, (top - ground) / max(1., floor((top - ground) / 3.15)));
           float cellW = 2.6 + fract(seed * 7.31) * 1.3, u = fract(vWall.x / cellW), v = fract((y - ground) / level);
@@ -78,6 +86,9 @@ facade.onBeforeCompile = (s) => {
           float glass = band(u, narrow, 1. - narrow) * band(v, bottom, upper);
           float frame = band(u, narrow - .045, 1.045 - narrow) * band(v, bottom - .04, upper + .045);
           float blind = step(.57, id) * step(.76 - (id - .5) * .75, v) * (1. - modern);
+          mirror = glass * (1. - blind) * mix(.8, 1., modern);
+          float home = step(.7, fract(id * 17.3 + seed));
+          inside = mix(vec3(1., .5, .17), vec3(1., .74, .42), fract(id * 5.1)) * glass * home * mix(.6, .25, blind) * (.55 + .5 * fract(id * 31.7)) * (.75 + .35 * v);
           vec3 pane = mix(vec3(.095, .14, .17) + .08 * id, vec3(.48, .43, .34), blind);
           pane = mix(pane, vec3(.18, .27, .31) + .07 * id, modern);
           diffuseColor.rgb *= 1. - .1 * band(v, .93, 1.) * fade;
@@ -106,6 +117,17 @@ facade.onBeforeCompile = (s) => {
         diffuseColor.rgb *= .88 + .2 * weather - .09 * seam * (1. - smoothstep(100., 350., vFar));
         }
       }`)
+    .replace('#include <opaque_fragment>', `
+      if (mirror > .01) {
+        vec3 eye = normalize(vViewPosition);
+        float facing = max(dot(eye, normal), 0.);
+        vec3 bounce = inverseTransformDirection(reflect(-eye, normal), viewMatrix);
+        // Low rays meet the houses across the street, not the sky.
+        vec3 street = airHorizon * mix(.14, .22, airDay);
+        outgoingLight = mix(outgoingLight, mix(street, airTone(bounce), smoothstep(.02, .3, bounce.y)), mirror * (.1 + .75 * pow(1. - facing, 4.)));
+      }
+      outgoingLight += inside * airLamps * 1.5;
+      #include <opaque_fragment>`)
 }
 /** Streets: `lane` holds metres from the middle, metres along, half width and whether cars use it. */
 const asphalt = new T.MeshLambertMaterial({ vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })
