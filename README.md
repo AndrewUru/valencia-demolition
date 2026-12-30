@@ -165,7 +165,8 @@ Abre la URL que imprime Vite. Con las dependencias instaladas basta con el segun
 | `npm test` | Pruebas de física, monumentos, ciudad, trayectos, cámaras, maquinaria y controles |
 | `npm run test:memory` | Sesenta reconstrucciones de cada monumento, 720 mundos en total |
 | `npm run import:city` | Regenera `src/geo/city.json` desde OpenStreetMap |
-| `npm run import:roads` | Regenera la red de tráfico, `src/geo/roads.json`, desde OpenStreetMap |
+| `npm run import:roads` | Regenera la red de tráfico, `src/geo/roads.json`, desde OpenStreetMap. Después hay que ejecutar `import:underpass` |
+| `npm run import:underpass` | Añade a la red los túneles para coches, `src/geo/underpasses.json`, desde OpenStreetMap y el modelo del terreno del IGN |
 | `npm run import:rail` | Regenera vías, líneas y estaciones, `src/geo/rail.json`, desde OpenStreetMap |
 | `npm run build` | Valida TypeScript y genera la versión web y el HTML autónomo en `dist` |
 | `npm run preview` | Sirve la compilación local |
@@ -175,6 +176,7 @@ Abre la URL que imprime Vite. Con las dependencias instaladas basta con el segun
 - [Diseño de juego](docs/GAME_DESIGN.md)
 - [Ciudad, datos y licencia](docs/CIUDAD.md)
 - [Ciudad de las Artes y las Ciencias](docs/MISION_CIUDAD_ARTES.md)
+- [Túneles y pasos a distinto nivel](docs/INFRAESTRUCTURA.md)
 - [Arquitectura](docs/ARCHITECTURE.md)
 - [Plan de desarrollo](docs/ROADMAP.md)
 - [Rendimiento y validación](docs/PERFORMANCE.md)

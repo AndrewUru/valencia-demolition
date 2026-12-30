@@ -4,6 +4,7 @@ import { roadsFrom } from '../src/geo/roads.ts'
 import { PLACEMENTS } from '../src/mission/landmarks.ts'
 import { CAR_START } from '../src/mission/spots.ts'
 import { Network, Path } from '../src/traffic/network.ts'
+import { passes } from './support/city.mjs'
 import { net, source, town } from './support/traffic.mjs'
 
 const HERE = { x: CAR_START[0], z: CAR_START[1] }
@@ -32,7 +33,7 @@ test('streets lead from the car to every landmark', () => {
 })
 
 test('the stored stop lines and conflicts are the ones of these streets', () => {
-  const fresh = new Network(roadsFrom(source))
+  const fresh = new Network(passes.bind(roadsFrom(source)))
   for (let i = 0; i < net.turns.length; i += 97) {
     const known = net.turns[i].crosses, mine = fresh.turns[i].crosses
     for (const o of mine) assert.ok(known.some((k) => k.id === o.id))
@@ -54,6 +55,6 @@ test('traffic keeps to the right in two-way streets', () => {
 })
 
 test('lanes and turns keep clear of buildings', () => {
-  const blocked = [...net.lanes, ...net.turns].filter((t) => { for (let s = 0; s < t.path.length; s++) { const p = t.path.at(s); if (town.push(p.x, p.z, 0.85)) return true } })
+  const blocked = [...net.lanes, ...net.turns].filter((t) => { for (let s = 0; s < t.path.length; s++) { const p = t.path.at(s); if (town.push(p.x, p.z, 0.85, t.level(p.x, p.z) + 0.5)) return true } })
   assert.deepEqual(blocked.map((t) => (t.link ?? t.from.link).name), [])
 })

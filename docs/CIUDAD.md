@@ -16,7 +16,7 @@ node scripts/import-city.ts --input extracto.json # usa un extracto ya descargad
 - **De OpenStreetMap:** contorno de 21 419 edificios, trazado de 6 277 tramos de calle, 5 514 zonas verdes, pistas y láminas de agua, y 44 251 árboles.
 - **Altura:** 12 084 edificios tienen altura o número de plantas en el mapa. En los otros 9 335 se estima a partir de los vecinos.
 - **Estimado:** fachadas, perfiles tridimensionales de cubiertas, anchura de muchas calles y forma de los árboles. Las fachadas no representan las reales. El color y el patrón visto desde arriba de casi todas las cubiertas ordinarias se obtienen del PNOA, como se explica a continuación.
-- El terreno es plano salvo el cauce del Túria, que está 5 m por debajo de las calles. No hay túneles ni otros pasos elevados.
+- El terreno es plano salvo el cauce del Túria, que está 5 m por debajo de las calles. El único túnel para coches es el [Túnel de les Grans Vies](INFRAESTRUCTURA.md), a −5,5 m; no hay otros pasos elevados.
 
 ## Comportamiento
 
@@ -78,7 +78,7 @@ Los bloques del mapa que ocupaban la Estació del Nord y la Plaça de Bous se re
 
 ## Red de tráfico
 
-`src/geo/roads.json` cubre la misma zona que el mapa: 526 km de calles, contando cada sentido por separado, en 6 627 tramos. Se genera con `npm run import:roads`, que también guarda las líneas de parada y los conflictos entre giros ya calculados.
+`src/geo/roads.json` cubre la misma zona que el mapa: 527 km de calles, contando cada sentido por separado, en 6 629 tramos. Se genera con `npm run import:roads` y, a continuación, `npm run import:underpass`, que añade los dos del túnel. Ambos guardan también las líneas de parada y los conflictos entre giros ya calculados.
 
 - **De OpenStreetMap:** trazado, sentidos únicos, número de carriles cuando consta, límite de velocidad cuando consta y giros prohibidos.
 - **Estimado:** el número de carriles y el límite donde faltan, la anchura de carril (3,3 m), la línea de parada, las trayectorias dentro de los cruces y la preferencia (calle de mayor categoría y, a igualdad, quien viene por la derecha).

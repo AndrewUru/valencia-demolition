@@ -1,4 +1,5 @@
 import { GAME, clamp, random } from '../config.ts'
+import { apart } from '../geo/profile.ts'
 import type { XY } from '../geo/projection.ts'
 import { isTurn, wrap, type Lane, type Network, type Track, type Turn } from './network.ts'
 import type { Signals } from './signals.ts'
@@ -33,6 +34,8 @@ export type Car = {
   /** Seconds wishing to overtake, and side of the indicator: -1 left, 1 right. */
   eager: number; signal: number
   x: number; z: number; heading: number
+  /** Level of the road under it, and its slope: positive uphill. */
+  y: number; slope: number
   /** What only the drawing needs: metres run and lean of the body. */
   run: number; roll: number; pitch: number
   /** At the wheel by itself, off the lanes, and angle of its front wheels. */
@@ -43,8 +46,8 @@ export type Car = {
   wreck?: { vx: number; vz: number; spin: number; age: number }
 }
 /** The machine of the player as seen by the traffic, in map coordinates. */
-export type Body = { circles: XY[]; radius: number; x: number; z: number; vx: number; vz: number; heavy: boolean; mass?: number }
-type Obstacle = { x: number; z: number; r: number; vx: number; vz: number }
+export type Body = { circles: XY[]; radius: number; x: number; z: number; vx: number; vz: number; heavy: boolean; mass?: number; y?: number }
+type Obstacle = { x: number; z: number; y: number; r: number; vx: number; vz: number }
 export type Push = { dx: number; dz: number; loss: number }
 
 /**
@@ -55,7 +58,7 @@ export type Push = { dx: number; dz: number; loss: number }
 export class Traffic {
   readonly cars: Car[] = []
   /** What the scene should play: horns, crashes and smoke since the last reading. */
-  events: { kind: 'horn' | 'crash' | 'smoke'; x: number; z: number; power: number }[] = []
+  events: { kind: 'horn' | 'crash' | 'smoke'; x: number; z: number; y: number; power: number }[] = []
   /** Cars wanted around the player. */
   amount: number
   readonly net: Network
@@ -63,6 +66,8 @@ export class Traffic {
   closing?: (t: Track) => number[]
   /** Traffic lights, if there are any. */
   signals?: Signals
+  /** Level of the ground under a point, looking down from a height. Without it everything off the lanes is at zero. */
+  floor?: (x: number, z: number, from: number) => number
   private rand: () => number
   private on = new Map<number, Car[]>()
   private claims = new Map<Turn, Car[]>()
@@ -72,7 +77,7 @@ export class Traffic {
   /** The machine of the player in this step, for whoever is after it. */
   get suspect() { return this.player }
   private ids = 0
-  private solid?: (x: number, z: number, r: number) => XY | undefined
+  private solid?: (x: number, z: number, r: number, y: number) => XY | undefined
   constructor(net: Network, amount: number, solid?: Traffic['solid'], seed = 7) {
     this.net = net
     this.amount = amount
@@ -90,12 +95,12 @@ export class Traffic {
     this.events.length = 0
   }
   /** Advance one step. Returns how the machine of the player is pushed, if it hits a car. */
-  step(player?: Body, at: { x: number; z: number } | undefined = player, seen: (x: number, z: number) => boolean = () => false): Push | undefined {
+  step(player?: Body, at: { x: number; z: number } | undefined = player, seen: (x: number, z: number, y?: number) => boolean = () => false): Push | undefined {
     this.signals?.step(dt)
     this.player = player
-    this.bodies = player ? player.circles.map(([x, z]) => ({ x, z, r: player.radius, vx: player.vx, vz: player.vz })) : []
-    for (const c of this.cars) if (c.wreck) for (const d of discs(c)) this.bodies.push({ ...d, vx: c.wreck.vx, vz: c.wreck.vz })
-    else if (c.steer) for (const d of discs(c)) this.bodies.push({ ...d, vx: -Math.cos(c.heading) * c.v, vz: Math.sin(c.heading) * c.v })
+    this.bodies = player ? player.circles.map(([x, z]) => ({ x, z, y: player.y ?? 0, r: player.radius, vx: player.vx, vz: player.vz })) : []
+    for (const c of this.cars) if (c.wreck) for (const d of discs(c)) this.bodies.push({ ...d, y: c.y, vx: c.wreck.vx, vz: c.wreck.vz })
+    else if (c.steer) for (const d of discs(c)) this.bodies.push({ ...d, y: c.y, vx: -Math.cos(c.heading) * c.v, vz: Math.sin(c.heading) * c.v })
     this.on.clear()
     for (const c of this.cars) if (!c.wreck && !c.steer) { const t = c.route[0].id, l = this.on.get(t); if (l) l.push(c); else this.on.set(t, [c]) }
     for (const c of this.cars) if (!c.wreck && !c.steer) this.plan(c)
@@ -215,13 +220,13 @@ export class Traffic {
     if (c.blocked > 2.2) this.avoid(c)
     if (c.blocked > 3.5 && (c.horn -= dt) <= 0) {
       c.horn = 5 + this.rand() * 7
-      this.events.push({ kind: 'horn', x: c.x, z: c.z, power: 1 })
+      this.events.push({ kind: 'horn', x: c.x, z: c.z, y: c.y, power: 1 })
     }
   }
   /** First obstacle on the way of the car. */
   private watch(c: Car, look: number, found: (d: number, v: number) => void) {
     for (const b of this.bodies) {
-      if (Math.hypot(b.x - c.x, b.z - c.z) > look + b.r + 4) continue
+      if (apart(b.y, c.y) || Math.hypot(b.x - c.x, b.z - c.z) > look + b.r + 4) continue
       const reach = b.r + c.half + (c.shift ? 0.1 : 0.35)
       let i = 0, base = -c.s
       for (let d = c.length / 2 - 0.4; d < look; d += 1.1) {
@@ -246,7 +251,7 @@ export class Traffic {
     if (Math.abs(t.angle) > 0.2) for (const l of t.from.beside) for (const o of l.out) for (const q of this.claims.get(o) ?? []) if (Math.max(c.length, q.length) > LONG && q.route[0] !== o.to) return false
     // Somebody stopped between two close junctions may have the tail in this one.
     if (c.waiting < 20) for (const o of this.cars) {
-      if (o === c || o.v > 1.5 || o.wreck || o.route[0] === t.from || o.route[0] === t.to || Math.hypot(o.x - c.x, o.z - c.z) > t.path.length + 11 + (o.length + c.length) / 2) continue
+      if (o === c || o.v > 1.5 || o.wreck || o.route[0] === t.from || o.route[0] === t.to || apart(o.y, 0) || Math.hypot(o.x - c.x, o.z - c.z) > t.path.length + 11 + (o.length + c.length) / 2) continue
       for (let s = 0; s < t.path.length + 5; s += 1.4) {
         const p = s < t.path.length ? t.path.at(s) : t.to.path.at(s - t.path.length)
         if (touch(o, p.x, p.z, c.half + 0.2)) return false
@@ -278,7 +283,7 @@ export class Traffic {
   /** Whether the machine of the player, if it carries on as it goes, will be on this way at the same time. */
   private incoming(c: Car, t: Turn, line: number) {
     const p = this.player
-    if (!p || Math.hypot(p.vx, p.vz) < 1.5 || Math.hypot(p.x - c.x, p.z - c.z) > 60) return false
+    if (!p || apart(p.y ?? 0, c.y) || Math.hypot(p.vx, p.vz) < 1.5 || Math.hypot(p.x - c.x, p.z - c.z) > 60) return false
     // Behind, it is the player who has to keep the distance.
     if ((p.x - c.x) * -Math.cos(c.heading) + (p.z - c.z) * Math.sin(c.heading) < -c.length / 2 && Math.cos(c.heading - Math.atan2(p.vz, -p.vx)) > 0.8) return false
     const until = Math.min(5, (line + t.path.length + c.length) / Math.max(3, c.v) + 0.8)
@@ -307,7 +312,7 @@ export class Traffic {
     for (const to of lane.beside) {
       const s = (c.s / lane.path.length) * to.path.length
       if (to.path.length - s < 12 + c.half || !this.space(c, to, s, 9.5, 11.5)) continue
-      if (this.bodies.some((b) => { const n = to.path.near(b.x, b.z); return n.s > s - 3 && n.s < s + 22 && n.d < b.r + c.half + 0.15 })) continue
+      if (this.bodies.some((b) => { const n = to.path.near(b.x, b.z); return !apart(b.y, c.y) && n.s > s - 3 && n.s < s + 22 && n.d < b.r + c.half + 0.15 })) continue
       this.move(c, lane, to, s, c.length > LONG ? 11 : 6.5)
       return
     }
@@ -336,7 +341,7 @@ export class Traffic {
       return (this.on.get(l.id) ?? []).every((o) => {
         const d = Math.abs(o.s - s) - (o.length + c.length) / 2
         return d > (o.s > s ? 5 + Math.max(0, c.v - o.v) * 2.6 : 6 + Math.max(0, o.v - c.v) * 3)
-      }) && !this.bodies.some((b) => { const n = l.path.near(b.x, b.z); return n.s > s - 14 && n.s < s + over + 24 && n.d < b.r + c.half + 0.4 })
+      }) && !this.bodies.some((b) => { const n = l.path.near(b.x, b.z); return !apart(b.y, c.y) && n.s > s - 14 && n.s < s + over + 24 && n.d < b.r + c.half + 0.4 })
     })
     if (!to) { c.eager = Math.max(0, c.eager - dt * 2); return }
     c.eager += dt
@@ -369,10 +374,11 @@ export class Traffic {
       let s = c.s + d, t = c.route[0]
       if (s < 0 && c.last) { t = c.last; s += t.path.length } else if (s > t.path.length && c.route[1]) { s -= t.path.length; t = c.route[1] }
       const p = t.path.at(s), a = this.aside(c, d)
-      return { x: p.x + a.x, z: p.z + a.z }
+      return { x: p.x + a.x, z: p.z + a.z, y: t.level(p.x, p.z) }
     }
     const axle = c.length * 0.3, f = point(axle), r = point(-axle)
-    c.x = (f.x + r.x) / 2; c.z = (f.z + r.z) / 2
+    c.x = (f.x + r.x) / 2; c.z = (f.z + r.z) / 2; c.y = (f.y + r.y) / 2
+    c.slope = Math.atan2(f.y - r.y, axle * 2)
     const was = c.heading, ds = c.v * dt
     c.heading = Math.atan2(f.z - r.z, r.x - f.x)
     if (ds < 0.004) { c.roll *= 0.94; return }
@@ -382,7 +388,7 @@ export class Traffic {
     c.roll += ((c.kind === 'moto' ? clamp(Math.atan(pull / 9.8), -0.6, 0.6) : clamp(-pull * 0.011, -0.05, 0.05)) - c.roll) * 0.1
   }
 
-  private spawn(at: { x: number; z: number }, seen: (x: number, z: number) => boolean, least: number) {
+  private spawn(at: { x: number; z: number }, seen: (x: number, z: number, y?: number) => boolean, least: number) {
     const lanes = [...this.net.around(at.x, at.z, FAR)]
     if (!lanes.length) return
     let pick = this.rand() * 100
@@ -390,9 +396,9 @@ export class Traffic {
     for (let i = 0; i < 24; i++) {
       const lane: Lane = lanes[Math.floor(this.rand() * lanes.length)]
       if (lane.path.length < length + 10 || !lane.out.length || this.rand() * 4 > lane.link.rank + 0.6 || (long && lane.link.rank < (mass > 10 ? 3 : 2))) continue
-      const s = length / 2 + 3 + this.rand() * (lane.path.length - length - 6.5), p = lane.path.at(s), d = Math.hypot(p.x - at.x, p.z - at.z)
-      if (d < least + (long ? 4 : 0) || d > FAR || seen(p.x, p.z)) continue
-      if (this.cars.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 7.5 + (o.length + length) / 2) || this.bodies.some((b) => Math.hypot(b.x - p.x, b.z - p.z) < b.r + 10 + length / 2)) continue
+      const s = length / 2 + 3 + this.rand() * (lane.path.length - length - 6.5), p = lane.path.at(s), d = Math.hypot(p.x - at.x, p.z - at.z), y = lane.level(p.x, p.z)
+      if (d < least + (long ? 4 : 0) || d > FAR || seen(p.x, p.z, y)) continue
+      if (this.cars.some((o) => !apart(o.y, y) && Math.hypot(o.x - p.x, o.z - p.z) < 7.5 + (o.length + length) / 2) || this.bodies.some((b) => !apart(b.y, y) && Math.hypot(b.x - p.x, b.z - p.z) < b.r + 10 + length / 2)) continue
       const car = this.make(kind, lane, s, long)
       this.extend(car)
       if (long && car.route.some((t) => isTurn(t) && !this.roomy(t))) continue
@@ -406,15 +412,15 @@ export class Traffic {
     return {
       id: ++this.ids, kind, paint: this.colour(kind), length, half: width / 2,
       route: [lane], s, v: lane.link.speed * 0.5, pace: (long ? 0.74 : kind === 'moto' ? 0.92 : 0.82) + this.rand() * 0.2, braking: false, claims: [], left: new Map(), waiting: 0, blocked: 0, horn: 0,
-      eager: 0, signal: 0, x: p.x, z: p.z, heading: Math.atan2(p.dz, -p.dx), run: 0, turn: 0, roll: 0, pitch: 0, damage: 0, burnt: 0,
+      eager: 0, signal: 0, x: p.x, z: p.z, y: lane.level(p.x, p.z), slope: 0, heading: Math.atan2(p.dz, -p.dx), run: 0, turn: 0, roll: 0, pitch: 0, damage: 0, burnt: 0,
     }
   }
   /** A car of a given kind on its way from out of sight, some streets away. */
-  dispatch(kind: Kind, at: { x: number; z: number }, seen: (x: number, z: number) => boolean) {
+  dispatch(kind: Kind, at: { x: number; z: number }, seen: (x: number, z: number, y?: number) => boolean) {
     const lanes = [...this.net.around(at.x, at.z, 200)].filter((l) => l.path.length > 14 && l.out.length && l.link.rank < 5)
     for (let i = 0; i < 40 && lanes.length; i++) {
-      const lane = lanes[Math.floor(this.rand() * lanes.length)], s = 5 + this.rand() * (lane.path.length - 10), p = lane.path.at(s), d = Math.hypot(p.x - at.x, p.z - at.z)
-      if (d < 70 || d > 210 || seen(p.x, p.z) || this.cars.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 9 + o.length / 2)) continue
+      const lane = lanes[Math.floor(this.rand() * lanes.length)], s = 5 + this.rand() * (lane.path.length - 10), p = lane.path.at(s), d = Math.hypot(p.x - at.x, p.z - at.z), y = lane.level(p.x, p.z)
+      if (d < 70 || d > 210 || seen(p.x, p.z, y) || this.cars.some((o) => !apart(o.y, y) && Math.hypot(o.x - p.x, o.z - p.z) < 9 + o.length / 2)) continue
       const car = this.make(kind, lane, s)
       this.extend(car)
       this.pose(car)
@@ -430,8 +436,8 @@ export class Traffic {
     c.steer = steer
   }
   /** Back to an ordinary lane, smoothly if there is one beside it, or gone if nobody is looking. */
-  discharge(c: Car, seen: (x: number, z: number) => boolean) {
-    const { link, s, d } = this.net.nearest(c.x, c.z, c.heading, 20), lane = this.net.of[link]?.reduce((a, b) => (b.path.near(c.x, c.z).d < a.path.near(c.x, c.z).d ? b : a))
+  discharge(c: Car, seen: (x: number, z: number, y?: number) => boolean) {
+    const { link, s, d } = this.net.nearest(c.x, c.z, c.heading, 20, c.y), lane = this.net.of[link]?.reduce((a, b) => (b.path.near(c.x, c.z).d < a.path.near(c.x, c.z).d ? b : a))
     const p = lane?.path.at(clamp(s, 0, lane.path.length))
     if (lane && p && d < 6 && lane.path.near(c.x, c.z).d < 1.6 && lane.out.length && s > 3 && s < lane.path.length - 6 && Math.abs(wrap(Math.atan2(p.dz, -p.dx) - c.heading)) < 0.35 && c.v >= 0) {
       const at = lane.path.near(c.x, c.z).s, q = lane.path.at(at)
@@ -440,13 +446,22 @@ export class Traffic {
         return true
       }
     }
-    if (seen(c.x, c.z)) return false
+    if (seen(c.x, c.z, c.y)) return false
     this.cars.splice(this.cars.indexOf(c), 1)
     return true
   }
   /** Out of walls, if it is in one. */
   unwedge(c: Car) {
-    for (const p of discs(c)) { const q = this.solid?.(p.x, p.z, p.r - 0.05); if (q) { c.x += q[0] - p.x; c.z += q[1] - p.z } }
+    for (const p of discs(c)) { const q = this.solid?.(p.x, p.z, p.r - 0.05, c.y); if (q) { c.x += q[0] - p.x; c.z += q[1] - p.z } }
+    this.settle(c)
+  }
+  /** Off the lanes, a car stands on whatever ground there is. */
+  private settle(c: Car) {
+    if (!this.floor) return
+    const dx = -Math.cos(c.heading) * c.length * 0.3, dz = Math.sin(c.heading) * c.length * 0.3, f = this.floor(c.x + dx, c.z + dz, c.y + 1.2), r = this.floor(c.x - dx, c.z - dz, c.y + 1.2)
+    // Kerbs, platforms and the like do not count: only roads that go down.
+    c.y = Math.min(0, (f + r) / 2)
+    c.slope = Math.abs(f - r) < c.length * 0.2 ? Math.atan2(Math.min(0, f) - Math.min(0, r), c.length * 0.6) : 0
   }
   /** Taxis and patrols are white and city buses red; most vans are white too. */
   private colour(kind: Kind) {
@@ -456,12 +471,12 @@ export class Traffic {
     if ((kind === 'van' || kind === 'truck') && n < 0.65) return 0xe9ebea
     return paints[Math.floor(this.rand() * paints.length)]
   }
-  private retire(at: { x: number; z: number }, seen: (x: number, z: number) => boolean) {
+  private retire(at: { x: number; z: number }, seen: (x: number, z: number, y?: number) => boolean) {
     for (let i = this.cars.length - 1; i >= 0; i--) {
       const c = this.cars[i], d = Math.hypot(c.x - at.x, c.z - at.z)
       if (c.steer && !c.wreck) continue
       const done = d > LEAVE || (c.wreck ? c.wreck.age > 40 : c.blocked > 14 || c.waiting > 40)
-      if (!done || (d < 420 && seen(c.x, c.z))) continue
+      if (!done || (d < 420 && seen(c.x, c.z, c.y))) continue
       this.release(c)
       this.cars.splice(i, 1)
     }
@@ -492,7 +507,7 @@ export class Traffic {
     w.age += dt
     if (c.damage > 0.5 && w.age < 45 && Math.floor(w.age / 0.22) !== Math.floor((w.age - dt) / 0.22)) {
       const nose = c.length / 2 - 0.7
-      this.events.push({ kind: 'smoke', x: c.x - Math.cos(c.heading) * nose, z: c.z + Math.sin(c.heading) * nose, power: Math.max(c.damage, c.burnt) })
+      this.events.push({ kind: 'smoke', x: c.x - Math.cos(c.heading) * nose, z: c.z + Math.sin(c.heading) * nose, y: c.y, power: Math.max(c.damage, c.burnt) })
     }
     w.vx *= k; w.vz *= k
     w.spin *= Math.max(0, 1 - 2.4 * dt)
@@ -500,8 +515,9 @@ export class Traffic {
     c.x += w.vx * dt; c.z += w.vz * dt
     c.heading = wrap(c.heading + w.spin * dt)
     c.run += -(w.vx * Math.cos(c.heading) - w.vz * Math.sin(c.heading)) * dt
+    this.settle(c)
     for (const p of discs(c)) {
-      const free = this.solid?.(p.x, p.z, p.r - 0.05)
+      const free = this.solid?.(p.x, p.z, p.r - 0.05, c.y)
       if (!free) continue
       const x = free[0] - p.x, z = free[1] - p.z, l = Math.hypot(x, z) || 1, into = Math.min(0, (w.vx * x + w.vz * z) / l)
       if (into < -2) this.hurt(c, p.x - (x / l) * p.r, p.z - (z / l) * p.r, -into)
@@ -510,7 +526,7 @@ export class Traffic {
     }
     // One crash may lead to another.
     for (const o of this.cars) {
-      if (o === c || Math.hypot(o.x - c.x, o.z - c.z) > (o.length + c.length) / 2 + 1.5) continue
+      if (o === c || apart(o.y, c.y) || Math.hypot(o.x - c.x, o.z - c.z) > (o.length + c.length) / 2 + 1.5) continue
       const mine = SIZES[c.kind].mass, share = mine / (mine + SIZES[o.kind].mass)
       for (const p of discs(c)) {
         const hit = touch(o, p.x, p.z, p.r - 0.1)
@@ -521,7 +537,7 @@ export class Traffic {
         this.wreck(o, -hit.nx * into * share, -hit.nz * into * share, 0, { x: hit.px, z: hit.pz })
         this.hurt(c, hit.px, hit.pz, into * (1 - share))
         w.vx += hit.nx * into * 1.2 * (1 - share); w.vz += hit.nz * into * 1.2 * (1 - share)
-        this.events.push({ kind: 'crash', x: p.x, z: p.z, power: into / 14 })
+        this.events.push({ kind: 'crash', x: p.x, z: p.z, y: c.y, power: into / 14 })
       }
     }
   }
@@ -529,7 +545,7 @@ export class Traffic {
     const out: Push = { dx: 0, dz: 0, loss: 0 }
     let any = false
     for (const c of this.cars) {
-      if (Math.hypot(c.x - p.x, c.z - p.z) > p.radius + 6 + c.length / 2) continue
+      if (apart(c.y, p.y ?? 0) || Math.hypot(c.x - p.x, c.z - p.z) > p.radius + 6 + c.length / 2) continue
       for (const [x0, z0] of p.circles) {
         const hit = touch(c, x0 + out.dx, z0 + out.dz, p.radius)
         if (!hit) continue
@@ -543,14 +559,14 @@ export class Traffic {
           c.v = Math.min(c.v, 0.5)
           out.loss = Math.max(out.loss, into * 0.95)
           out.dx += hit.nx * hit.depth; out.dz += hit.nz * hit.depth
-          if (into > 2) this.events.push({ kind: 'crash', x: hit.px, z: hit.pz, power: clamp(into / 22, 0.05, 0.6) })
+          if (into > 2) this.events.push({ kind: 'crash', x: hit.px, z: hit.pz, y: c.y, power: clamp(into / 22, 0.05, 0.6) })
           continue
         }
         if (into > 2 || (p.heavy && into > 0)) {
           const k = into * (p.heavy ? 1.15 : 1.2 * give), arm = (hit.px - c.x) * -hit.nz - (hit.pz - c.z) * -hit.nx
           this.wreck(c, -hit.nx * k, -hit.nz * k, clamp((-arm * k * 0.88) / c.length, -3, 3), { x: hit.px, z: hit.pz })
           if (!p.heavy) out.loss = Math.max(out.loss, into * 1.1 * (1 - give))
-          if (into > 2) this.events.push({ kind: 'crash', x: hit.px, z: hit.pz, power: clamp(into / 14, 0.1, 1) })
+          if (into > 2) this.events.push({ kind: 'crash', x: hit.px, z: hit.pz, y: c.y, power: clamp(into / 14, 0.1, 1) })
         } else if (!c.wreck) c.v = Math.min(c.v, 0.5)
         if (c.wreck) { c.x -= hit.nx * hit.depth * share; c.z -= hit.nz * hit.depth * share }
         if (!p.heavy) { out.dx += hit.nx * hit.depth * (1 - share); out.dz += hit.nz * hit.depth * (1 - share) }
@@ -559,8 +575,10 @@ export class Traffic {
     return any ? out : undefined
   }
   /** An explosion throws the cars around it. */
-  blast(x: number, z: number, radius: number, energy: number) {
+  blast(x: number, z: number, radius: number, energy: number, y = 0) {
     for (const c of this.cars) {
+      // The ground between two roads stops it.
+      if (apart(c.y, y)) continue
       const d = Math.hypot(c.x - x, c.z - z) || 1, k = 1 - d / (radius + 2.5)
       if (k <= 0) continue
       const push = (k * (4 + energy * 4)) / Math.max(0.8, Math.sqrt(SIZES[c.kind].mass)), near = c.half / d

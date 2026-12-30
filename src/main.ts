@@ -15,12 +15,15 @@ import gardenSource from './geo/garden.json?raw'
 import riverSource from './geo/river.json?raw'
 import roadSource from './geo/roads.json?raw'
 import railSource from './geo/rail.json?raw'
+import underpassSource from './geo/underpasses.json?raw'
 import { cityFrom, solids } from './geo/city.ts'
 import { complexFrom } from './geo/complex.ts'
 import { gardenFrom } from './geo/garden.ts'
 import { contains, type XY } from './geo/projection.ts'
 import { piers, riverFrom, sink } from './geo/river.ts'
 import { railFrom } from './geo/rail.ts'
+import { carve, underpassesFrom, type Bore } from './geo/underpass.ts'
+import { apart } from './geo/profile.ts'
 import { detailFrom, roadsFrom } from './geo/roads.ts'
 import { toComplex, toLocal } from './mission/frame.ts'
 import { MOATS, PITS, PLACEMENTS } from './mission/landmarks.ts'
@@ -74,7 +77,8 @@ import { CastView } from './view/cast.ts'
 import { Occlusion } from './view/occlusion.ts'
 import { Headlamp, LampsView } from './view/lamps.ts'
 import { LEVELS, Pace, type Level } from './view/quality.ts'
-import { daylight } from './view/sky.ts'
+import { daylight, EXPOSURE } from './view/sky.ts'
+import { UnderpassView } from './view/underpass.ts'
 import { TrackMarks } from './view/track-marks.ts'
 
 /** Metres from a landmark within which it counts as the place of work. */
@@ -92,21 +96,22 @@ async function start() {
   const dry = (p: XY) => !PITS.some((q) => contains(q.closed, p))
   city.trees = city.trees.filter((p) => dry(p) && !planted(p))
   const square = [...fronts(city), ...fronts(city, QUARTER)]
-  const railMap = railFrom(railSource), railway = new Railway(railMap), net = new Network(roadsFrom(roadSource)).learn(detailFrom(roadSource))
+  const railMap = railFrom(railSource), railway = new Railway(railMap), passes = underpassesFrom(underpassSource), net = new Network(passes.bind(roadsFrom(roadSource))).learn(detailFrom(roadSource))
   const lane = (x: number, z: number) => [...net.around(x, z, 6)].some((l) => l.path.near(x, z).d < 4.4)
   const mouths = portals(railway.routes, lane), decks = platforms(railMap).map(({ ring }) => ({ seed: 0, height: PLATFORM, ring }))
   const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: false })
   renderer.toneMapping = T.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.03
+  renderer.toneMappingExposure = EXPOSURE
   renderer.shadowMap.enabled = true
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFShadowMap
   await R.init()
-  const world = new World(new Town({ river, bounds: city.bounds, blocks: [...city.blocks, ...solids(complex), ...piers(river), ...MOATS, ...OBSTACLES, ...QUARTER_OBSTACLES, ...decks, ...mouths.flatMap((m) => m.blocks)] }), first)
+  const world = new World(new Town({ river, passes, bounds: city.bounds, blocks: [...city.blocks, ...solids(complex), ...piers(river), ...MOATS, ...OBSTACLES, ...QUARTER_OBSTACLES, ...decks, ...mouths.flatMap((m) => m.blocks)] }), first)
 
   const asked = new URLSearchParams(location.search)
   const wanted = Number(asked.get('traffic') ?? CARS)
-  const traffic = (world.traffic = new Traffic(net, Math.min(60, Math.max(0, Number.isFinite(wanted) ? wanted : CARS)), (x, z, r) => world.town.push(x, z, r)))
+  const traffic = (world.traffic = new Traffic(net, Math.min(60, Math.max(0, Number.isFinite(wanted) ? wanted : CARS)), (x, z, r, y) => world.town.push(x, z, r, y + 0.5)))
+  traffic.floor = (x, z, from) => world.town.height(x, z, from)
   traffic.closing = railway.closing
   const signals = new Signals(net)
   if (asked.get('lights') !== '0') traffic.signals = signals
@@ -119,8 +124,8 @@ async function start() {
 
   const scene = new T.Scene()
   const sky = daylight(scene, (complex.axis * Math.PI) / 180)
-  const scenery = complexScene(complex, garden, [river.map.outline, ...PITS.map((p) => p.ring)])
-  const streets = new CityView(city, river)
+  const scenery = complexScene(complex, garden, [river.map.outline, ...PITS.map((p) => p.ring), ...passes.bores.flatMap((b) => b.holes)])
+  const streets = new CityView(carve(city, passes), river), roadsBelow = new UnderpassView(passes)
   const streetDetail = new RoadDetail(city, net, undefined, undefined, (p) => dry(p) && (!river.inside(...p) || river.onDeck(...p)))
   const plaza = new PlazaView(), facing = new Town({ bounds: city.bounds, blocks: city.blocks })
   plaza.group.add(fronted(square, ([x, z]) => facing.height(x, z) === 0))
@@ -129,7 +134,7 @@ async function start() {
   scene.add(quarter.group, tracks.group, trains.group, tunnel.group)
   // The tunnels are lit by the same soft light as the streets.
   scene.traverse((o) => { if ((o as T.HemisphereLight).isHemisphereLight) o.layers.enable(BELOW) })
-  scene.add(plaza.group, scenery.floor, scenery.root, streets.group, streetDetail.group, riverScene(river))
+  scene.add(plaza.group, scenery.floor, scenery.root, streets.group, streetDetail.group, riverScene(river), roadsBelow.group)
   const frames = PLACEMENTS.map((p) => {
     const frame = new T.Group()
     frame.position.set(p.origin[0], 0, p.origin[1])
@@ -150,7 +155,7 @@ async function start() {
   const arsenal = new ArsenalView(stage)
   const marks = new TrackMarks(scene)
   const effects = new Effects(scene, 2.6)
-  effects.ground = (x, z) => river.height(x, z, 0.5)
+  effects.ground = (x, z, from = 0.5) => passes.height(x, z, Math.min(0.5, from)) ?? river.height(x, z, 0.5)
   const beacon = new Beacon(scene)
   const cars = new CarsView(), arrows = new Guide(), debug = new RoadsDebug(net)
   scene.add(cars.group, arrows.mesh, debug.group)
@@ -230,6 +235,7 @@ async function start() {
     const l = way.length()
     return world.town.ray(from, way.divideScalar(l), l) === undefined
   }
+  orbit.roof = (at) => { from.copy(at as T.Vector3).applyMatrix4(stage.matrixWorld); return passes.roof(from.x, from.z, from.y) }
   function enterFrame() {
     sim = world.sim
     const frame = frames[world.current]
@@ -258,6 +264,7 @@ async function start() {
   function surround(x: number, z: number) {
     sky.around(lens.position)
     streetDetail.update(lens.position.x, lens.position.z)
+    roadsBelow.update(lens.position.x, lens.position.z, level().finish)
     scenery.root.visible = Math.hypot(x - 80, z + 60) < 2100
     hidden.update(lens.position, moving)
   }
@@ -265,7 +272,8 @@ async function start() {
   let cleared = ''
   function clear(settled = false) {
     const { x, y, z } = world.driver, a = sim.arsenal
-    if (a.craft && a.y > 9) return
+    // From a road below the streets nothing on them can be knocked down.
+    if ((a.craft && a.y > 9) || (y < -1 && world.below)) return
     const reach = a.craft?.wheels ? (a.craft.wheels.leans ? 0.35 : 1.3) : a.craft ? a.craft.radius * 1.15 : sim.excavator.active ? 2.4 : 3.6 * sim.site.rig.chassis
     const key = [x.toFixed(1), z.toFixed(1), sim.tool].join()
     if (key === cleared) return
@@ -358,21 +366,27 @@ async function start() {
     showGoal()
   }
   /** Way along the streets to the destination, if both ends are near the network. */
-  let course: Path | undefined, checked = 0
+  let course: Path | undefined, dips: Bore[] = [], checked = 0
+  /** Level of the way: down with the roads that it takes, wherever it runs along them. */
+  const dip = (x: number, z: number, dx: number, dz: number) => {
+    for (const b of dips) { const at = b.locate(x, z); if (at && at.dx * dx + at.dz * dz > 0.8) return b.profile.y(at.s) }
+    return 0
+  }
   function find(now = false) {
-    const { x, y, z, heading } = world.driver, road = sim.arsenal.craft?.mode !== 'hover' && y > -1
+    const { x, y, z, heading } = world.driver, road = sim.arsenal.craft?.mode !== 'hover' && (y > -1 || !!world.below)
     // While the way is being followed it only gets shorter; it is worked out again after leaving it.
     const on = !now && road && course ? new Path(course.cut(0, Math.min(course.length, 120))).near(x, z) : undefined
     const had = !!course
     if (on && on.d < 9) { if (course!.length - on.s > 1) course = new Path(course!.cut(on.s, course!.length)) }
     else {
-      const near = goal < 0 || !road ? undefined : net.nearest(x, z, sim.arsenal.craft?.mode === 'road' ? heading : undefined)
+      const near = goal < 0 || !road ? undefined : net.nearest(x, z, sim.arsenal.craft?.mode === 'road' ? heading : undefined, undefined, Math.min(0, y))
       const to = near && near.d < 60 ? net.nearest(...middles[goal], undefined, 260) : undefined, next = near && to && to.d < 200 ? net.route(near, to) : undefined
       course = next && new Path(next.points)
+      dips = next ? next.links.flatMap((id) => net.links[id].bore ?? []) : []
     }
     if (now || had || course) {
       map.way = course?.points
-      arrows.show(course?.cut(0, Math.min(course.length, 500)))
+      arrows.show(course?.cut(0, Math.min(course.length, 500)), dip)
     }
   }
   const middles: XY[] = PLACEMENTS.map((p, i) => {
@@ -517,9 +531,9 @@ async function start() {
       history.replaceState(null, '', '?story=1')
     }
     const city = cityOf(net), career = new Career(city, recall(), Date.now() & 0xffff)
-    const sight = (ax: number, az: number, bx: number, bz: number) => {
-      const l = Math.hypot(bx - ax, bz - az)
-      return l < 0.1 || world.town.ray({ x: ax, y: 1.4, z: az }, { x: (bx - ax) / l, y: 0, z: (bz - az) / l }, l) === undefined
+    const sight = (ax: number, az: number, bx: number, bz: number, ay = 0, by = 0) => {
+      const l = Math.hypot(bx - ax, by - ay, bz - az)
+      return l < 0.1 || world.town.ray({ x: ax, y: ay + 1.4, z: az }, { x: (bx - ax) / l, y: (by - ay) / l, z: (bz - az) / l }, l) === undefined
     }
     const police = new Police(traffic, net, sight)
     const cast = new CastView(career, {
@@ -555,7 +569,7 @@ async function start() {
       /** One step, in place of the traffic of free play. */
       step() {
         const d = world.driver, a = sim.arsenal, before = Math.abs(a.speed)
-        police.step({ x: d.x, z: d.z, speed: before, heading: d.heading, hidden: d.y < -1.5 }, visible, tell.crash)
+        police.step({ x: d.x, z: d.z, speed: before, heading: d.heading, hidden: d.y < -1.5 && !world.below, y: Math.min(0, d.y) }, visible, tell.crash)
         world.flow(visible)
         tell.crash = Math.max(0, before - Math.abs(a.speed))
         career.knock(Math.max(tell.crash, a.bump))
@@ -709,13 +723,13 @@ async function start() {
   }
   /** Whether a car at this point would be on screen, so none appears or vanishes there. */
   const point = new T.Vector3(), sightline = new T.Vector3()
-  const watched = (x: number, z: number) => visible(x, z, 1100)
-  function visible(x: number, z: number, far = 330) {
+  const watched = (x: number, z: number) => visible(x, z, 0, 1100)
+  function visible(x: number, z: number, y = 0, far = 330) {
     const d = Math.hypot(x - lens.position.x, z - lens.position.z)
     if (d > far) return false
-    point.set(x, 1, z).project(lens)
+    point.set(x, y + 1, z).project(lens)
     if (point.z > 1 || Math.abs(point.x) > 1.15 || Math.abs(point.y) > 1.3) return false
-    from.set(x, 1.4, z)
+    from.set(x, y + 1.4, z)
     sightline.copy(lens.position).sub(from)
     const l = sightline.length()
     return world.town.ray(from, sightline.divideScalar(l), l) === undefined
@@ -724,13 +738,13 @@ async function start() {
   function listen() {
     for (const e of traffic.events.splice(0)) {
       const level = 1 / (1 + Math.hypot(e.x - world.driver.x, e.z - world.driver.z) / 14)
-      if (e.kind === 'smoke') { effects.smoke(e.x, e.z, e.power); continue }
+      if (e.kind === 'smoke') { effects.smoke(e.x, e.z, e.power, e.y); continue }
       if (e.kind === 'horn') audio.horn(level * 0.7)
-      else crash(e.x, e.z, e.power, level)
+      else crash(e.x, e.z, e.power, level, e.y)
     }
   }
-  function crash(x: number, z: number, power: number, level = 1) {
-    effects.emit({ at: { x, y: 0.7, z }, material: 'glass', power: Math.min(0.4, 0.12 + power * 0.3), hit: false })
+  function crash(x: number, z: number, power: number, level = 1, base = 0) {
+    effects.emit({ at: { x, y: base + 0.7, z }, material: 'glass', power: Math.min(0.4, 0.12 + power * 0.3), hit: false })
     audio.crash(Math.min(1, power + 0.15) * level)
   }
   /** Street under the wheels. */
@@ -740,8 +754,9 @@ async function start() {
   /** Station within reach of the machine, and the trip in progress. */
   let station: ReturnType<typeof boardable>, ride: Ride | undefined, hurry = 0
   const barriers = (): Barrier[] => {
+    // Only what is level with the rails gets in the way of a train.
     const b = world.body
-    return [...(b ? b.circles.map(([x, z]) => ({ x, z, r: b.radius })) : []), ...traffic.cars.flatMap(discs)]
+    return [...(b && !apart(b.y ?? 0, 0) ? b.circles.map(([x, z]) => ({ x, z, r: b.radius })) : []), ...traffic.cars.filter((c) => !apart(c.y, 0)).flatMap(discs)]
   }
   function getOn(call: Call) {
     ride = board(railway, call, barriers())
@@ -841,7 +856,7 @@ async function start() {
       if (tale) tale.step()
       else world.flow(visible)
       listen()
-      if (a.bump) crash(d.x - Math.cos(d.heading) * 2, d.z + Math.sin(d.heading) * 2, a.bump / 16)
+      if (a.bump) crash(d.x - Math.cos(d.heading) * 2, d.z + Math.sin(d.heading) * 2, a.bump / 16, 1, Math.min(0, d.y))
       if (pilot) { if (a.craft!.mode === 'ground') print(a, 0.9) }
       else if (e.active) print(e)
       else print(sim.crane, sim.site.rig.chassis)
@@ -926,6 +941,7 @@ async function start() {
     detail(x, z)
     blow(dt)
     tick(dt)
+    sky.dim(roadsBelow.adapt(lens.position, dt), renderer)
     headlamp.aim(x, y, z, heading, a.craft?.wheels ? (a.craft.wheels.leans ? 90 : 260) : a.craft?.mode === 'hover' ? 0 : 200)
     if (picked === 'auto' && pace.frame(real)) adopt()
     trains.near(railway, net.around(x, z, 420), x, z)
@@ -934,8 +950,8 @@ async function start() {
     debug.sync(traffic, x, z)
     if (now - checked > 700) {
       checked = now
-      const here = net.nearest(x, z, a.craft?.mode === 'road' ? heading : undefined)
-      street = y < -1 ? { name: 'Jardí del Túria', speed: undefined } : here.d < 9 ? net.links[here.link] : undefined
+      const here = net.nearest(x, z, a.craft?.mode === 'road' ? heading : undefined, undefined, Math.min(0, y)), below = world.below
+      street = below ? { name: below.name, speed: net.links[below.map.link].speed } : y < -1 ? { name: 'Jardí del Túria', speed: undefined } : here.d < 9 ? net.links[here.link] : undefined
       if (goal >= 0) find()
       railway.shut = world.sims[nord].structure.progress > 2
       station = tale ? undefined : y < 5 && y > -1 ? boardable(railway, railMap.entrances, [x, z], world.distance(nord, x, z) < 60 && !railway.shut) : undefined

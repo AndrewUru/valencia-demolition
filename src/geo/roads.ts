@@ -1,5 +1,6 @@
 import { Packer, Reader } from './city.ts'
 import type { XY } from './projection.ts'
+import type { Bore } from './underpass.ts'
 
 /** One direction of a street between two junctions, as written by `scripts/import-roads.ts`. */
 export type Link = {
@@ -13,8 +14,10 @@ export type Link = {
   /** Importance of the street, from 1 for local ones to 4. */
   rank: number
   line: XY[]; next: number[]
+  /** Road below the streets along which it runs. Without it, the stretch is level with them. */
+  bore?: Bore
 }
-type Raw = Omit<Link, 'id' | 'name'> & { name: number }
+type Raw = Omit<Link, 'id' | 'name' | 'bore'> & { name: number }
 /** Speeds in km/h. Coordinates share the packing of the rest of the city. */
 export function packRoads(links: Raw[]) {
   const p = new Packer()

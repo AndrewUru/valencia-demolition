@@ -254,7 +254,8 @@ export class CarsView {
     const { lean, local, pose, body } = this, put = (m: T.InstancedMesh, base: T.Matrix4) => m.setMatrixAt(m.count++, local.premultiply(base))
     for (const c of traffic.cars.slice(0, MAX)) {
       const hit = c.dent && this.worn.get(c.kind)!, { meshes, dents } = hit && hit.meshes[0].count < WORN ? hit : this.kinds.get(c.kind)!, look = LOOKS[c.kind], i = meshes[0].count, half = c.length / 2, bike = c.kind === 'moto'
-      pose.makeRotationY(c.heading).setPosition(c.x, 0, c.z)
+      pose.makeRotationY(c.heading).setPosition(c.x, c.y, c.z)
+      if (c.slope) pose.multiply(local.makeRotationZ(-c.slope))
       // A motorbike that has been hit lies on its side.
       const down = bike && c.wreck
       body.makeRotationFromEuler(lean.set(down ? 1.42 : c.roll, 0, c.pitch)).setPosition(0, down ? 0.2 : 0, 0).premultiply(pose)
@@ -333,7 +334,8 @@ export class Guide {
     this.mesh.renderOrder = 5
     this.mesh.visible = false
   }
-  show(line?: XY[]) {
+  /** `level` tells the height of the road at each point. */
+  show(line?: XY[], level: (x: number, z: number, dx: number, dz: number) => number = () => 0) {
     this.mesh.visible = !!line && line.length > 1
     if (!this.mesh.visible) return
     const points = spaced(line!, 5), position: number[] = [], lane: number[] = [], index: number[] = []
@@ -341,7 +343,8 @@ export class Guide {
     points.forEach((p, i) => {
       const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
       if (i) run += Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1])
-      for (const e of both) { position.push(p[0] - ((b[1] - a[1]) / l) * 0.8 * e, 0.05, p[1] + ((b[0] - a[0]) / l) * 0.8 * e); lane.push(e, -run) }
+      const y = level(p[0], p[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l) + 0.05
+      for (const e of both) { position.push(p[0] - ((b[1] - a[1]) / l) * 0.8 * e, y, p[1] + ((b[0] - a[0]) / l) * 0.8 * e); lane.push(e, -run) }
       if (i) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1)
     })
     this.mesh.geometry.dispose()

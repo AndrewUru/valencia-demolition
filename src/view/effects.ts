@@ -45,7 +45,7 @@ export class Effects {
   active = 0
   shake = 0
   /** Level of the ground, where it is not flat. */
-  ground: (x: number, z: number) => number = () => 0
+  ground: (x: number, z: number, from?: number) => number = () => 0
   private scale: number
   constructor(scene: T.Scene, scale = 1) {
     this.scale = scale
@@ -137,10 +137,10 @@ export class Effects {
     }
   }
   /** Puff from a damaged engine, darker the worse it is. */
-  smoke(x: number, z: number, power: number) {
+  smoke(x: number, z: number, power: number, y = 0) {
     const p = this.pool[this.cursor++ % count], r = Math.random
     p.solid = false
-    p.pos.set(x + (r() - 0.5) * 0.5, this.ground(x, z) + 0.95, z + (r() - 0.5) * 0.5)
+    p.pos.set(x + (r() - 0.5) * 0.5, this.ground(x, z, y + 0.5) + 0.95, z + (r() - 0.5) * 0.5)
     p.velocity.set(0.5 + r() * 0.5, 1.7 + r() * 0.8, 0.2 + r() * 0.4)
     p.life = p.ttl = 1.6 + r() * 1.2
     p.size = 0.7 + r() * 0.5
@@ -166,7 +166,7 @@ export class Effects {
       p.pos.addScaledVector(p.velocity, dt)
       if (p.solid) {
         p.velocity.y -= dt * g.gravity
-        const floor = p.pos.y < 0.03 ? this.ground(p.pos.x, p.pos.z) + 0.03 : -Infinity
+        const floor = p.pos.y < 0.03 ? this.ground(p.pos.x, p.pos.z, p.pos.y + 0.5) + 0.03 : -Infinity
         if (p.pos.y < floor) {
           p.pos.y = floor
           p.velocity.y = Math.abs(p.velocity.y) * 0.27

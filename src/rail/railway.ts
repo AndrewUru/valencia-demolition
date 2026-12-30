@@ -3,6 +3,7 @@ import { dist, type XY } from '../geo/projection.ts'
 import type { RailMap, System } from '../geo/rail.ts'
 import type { Block } from '../geo/city.ts'
 import type { Lane, Track } from '../traffic/network.ts'
+import { apart } from '../geo/profile.ts'
 import { interlock, Route, type Hold } from './route.ts'
 
 /** Seconds between decisions, and metres kept from whatever another train holds. */
@@ -254,6 +255,8 @@ export class Railway {
         if (Math.abs(det) < 1e-6) continue
         const t = ((g.a[0] - p[0]) * fz - (g.a[1] - p[1]) * fx) / det, u = ((g.a[0] - p[0]) * ez - (g.a[1] - p[1]) * ex) / det
         if (t < 0 || t > 1 || u < 0 || u > 1) continue
+        // Below the rails there is nothing to close.
+        if (apart(track.level(p[0] + ex * t, p[1] + ez * t), 0)) continue
         const at = g.at + (g.same ? 1 : -1) * u * Math.hypot(fx, fz)
         found.push({ s: run + t * l, x: p[0] + ex * t, z: p[1] + ez * t, dx: ex / l, dz: ez / l, tram: g.route.system === 'tram', passes: this.routes.flatMap((r) => r.where(g.way, at).map((s) => ({ route: r, s }))) })
       }
@@ -283,7 +286,7 @@ export class Railway {
         if (c.y < -2 || Math.hypot(c.x - x, c.z - z) > reach) return
         const fx = -Math.cos(c.heading), fz = Math.sin(c.heading), l = car / 2 + (i < t.coaches.length - 1 ? 0.2 : 0), w = width / 2
         const corner = (u: number, v: number): XY => [c.x + fx * u - fz * v, c.z + fz * u + fx * v]
-        out.push({ seed: 0, height: height + c.y, ring: [corner(-l, -w), corner(l, -w), corner(l, w), corner(-l, w)] })
+        out.push({ seed: 0, height: height + c.y, base: c.y, ring: [corner(-l, -w), corner(l, -w), corner(l, w), corner(-l, w)] })
       })
     }
     return out

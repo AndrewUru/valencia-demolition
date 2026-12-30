@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { clamp, type Point } from '../config.ts'
 import { localPoint, type Excavator } from '../physics/excavator.ts'
-import { clearance, Orbit, place, type Sees } from './orbit.ts'
+import { clearance, Orbit, place, type Roof, type Sees } from './orbit.ts'
 import { Chase } from './chase.ts'
 import type { Arsenal } from '../physics/arsenal.ts'
 import type { Site } from '../mission/site.ts'
@@ -48,6 +48,7 @@ export class Operator {
   private eyes?: Sees
   set sees(on: Sees | undefined) { this.eyes = this.crane.sees = this.chase.sees = on }
   get sees() { return this.eyes }
+  set roof(on: Roof | undefined) { this.chase.roof = on }
   /** The machine now belongs to another landmark: same view, other coordinates. */
   shift(move: (p: Point) => Point, turn: number, site: Site['view'], pilot?: Arsenal) {
     this.site = site

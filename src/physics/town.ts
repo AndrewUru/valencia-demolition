@@ -1,6 +1,7 @@
 import type { Block, City } from '../geo/city.ts'
 import type { River } from '../geo/river.ts'
 import type { XY } from '../geo/projection.ts'
+import type { Underpasses } from '../geo/underpass.ts'
 import { clamp, type Point } from '../config.ts'
 
 const CELL = 40
@@ -10,10 +11,13 @@ export class Town {
   readonly bounds: City['bounds']
   /** Trench of the old river, if the city has one. Without it all the ground is at zero. */
   readonly river?: River
+  /** Roads that go below the streets, if there are any. */
+  readonly passes?: Underpasses
   /** Trains near the machine: walls that move. */
   movers: Block[] = []
-  constructor({ blocks, bounds, river }: Pick<City, 'blocks' | 'bounds'> & { river?: River }) {
+  constructor({ blocks, bounds, river, passes }: Pick<City, 'blocks' | 'bounds'> & { river?: River; passes?: Underpasses }) {
     this.river = river
+    this.passes = passes
     this.bounds = bounds
     for (const b of blocks) {
       const xs = b.ring.map((p) => p[0]), zs = b.ring.map((p) => p[1])
@@ -36,6 +40,8 @@ export class Town {
   }
   /** Highest ground, deck or roof under a point that is no higher than `from`. */
   height(x: number, z: number, from = Infinity) {
+    const road = this.passes?.height(x, z, from)
+    if (road !== undefined) return road
     let top = this.river?.height(x, z, from) ?? 0
     for (const b of this.cells.get(this.key(this.cell(x), this.cell(z))) ?? [])
       if (b.height > top && b.height <= from && inside(b.ring, x, z)) top = b.height
@@ -44,6 +50,8 @@ export class Town {
   /** Nearest free centre for a circle that clears obstacles up to `low`, half a metre above what it stands on; nothing when it already fits. */
   push(x: number, z: number, radius: number, low = 0.5): XY | undefined {
     const { x0, x1, z0, z1 } = this.bounds
+    // What stands on the streets is out of reach from a road below them.
+    if (this.passes?.under(x, z, low - 0.5)) return this.passes.push(x, z, radius, low - 0.5)
     const start: XY = [x, z]
     // Neighbouring walls may push back and forth, so settle in a few rounds.
     for (let round = 0; round < 8; round++) {
@@ -51,6 +59,8 @@ export class Town {
       x = clamp(x, x0 + radius, x1 - radius); z = clamp(z, z0 + radius, z1 - radius)
       const kept = this.river?.push(x, z, radius, low - 0.5)
       if (kept) [x, z] = kept
+      const beside = this.passes?.push(x, z, radius, low - 0.5)
+      if (beside) [x, z] = beside
       for (const b of [...this.near(x, z, radius), ...this.movers]) {
         if (b.height <= low) continue
         const n = b.ring.length
@@ -74,7 +84,8 @@ export class Town {
   ray(from: Point, dir: Point, max: number): number | undefined {
     const flat = Math.hypot(dir.x, dir.z)
     let best = max, hit = false
-    const ground = this.river ? this.river.ray(from, dir, max) : dir.y < 0 && from.y >= 0 ? -from.y / dir.y : undefined
+    const deep = this.passes?.ray(from, dir, max), foot = deep !== undefined && from.y < 0 ? 0 : -Infinity
+    const ground = deep ?? (this.river ? this.river.ray(from, dir, max) : dir.y < 0 && from.y >= 0 ? -from.y / dir.y : undefined)
     if (ground !== undefined && ground < best) { best = ground; hit = true }
     const seen = new Set<Block>()
     let i = this.cell(from.x), j = this.cell(from.z)
@@ -90,7 +101,7 @@ export class Town {
           const [ax, az] = b.ring[k], [bx, bz] = b.ring[(k + 1) % n], ex = bx - ax, ez = bz - az, det = dir.x * ez - dir.z * ex
           if (Math.abs(det) < 1e-9) continue
           const t = ((ax - from.x) * ez - (az - from.z) * ex) / det, u = ((ax - from.x) * dir.z - (az - from.z) * dir.x) / det
-          if (t < 0 || t >= best || u < 0 || u > 1 || from.y + dir.y * t > b.height || from.y + dir.y * t < (b.base ?? -Infinity)) continue
+          if (t < 0 || t >= best || u < 0 || u > 1 || from.y + dir.y * t > b.height || from.y + dir.y * t < (b.base ?? foot)) continue
           best = t; hit = true
         }
         if (dir.y < 0 && from.y > b.height) {

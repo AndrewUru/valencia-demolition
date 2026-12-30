@@ -131,10 +131,14 @@ export class RoadDetail {
       }
     const links = unique(scope), touching = new Map<number, Link[]>()
     for (const l of links) {
-      for (let i = 1; i < l.line.length; i++) this.addRoad(l.line[i - 1], l.line[i], l.lanes * 1.65 + .5)
+      // What runs under a roof takes no room in the street.
+      const path = l.bore?.axis, open = path && l.bore ? [path.cut(0, l.bore.map.covered[0]), path.cut(l.bore.map.covered[1], path.length)] : [l.line]
+      for (const line of open) for (let i = 1; i < line.length; i++) this.addRoad(line[i - 1], line[i], l.lanes * 1.65 + .5)
       for (const id of [l.from, l.to]) touching.set(id, [...(touching.get(id) ?? []), l])
     }
     for (const link of links) {
+      // Its ramps have walls instead of pavements.
+      if (link.bore) continue
       const path = new Path(link.line), half = link.lanes * 1.65 + .5
       if (path.length < 15) continue
       const lanes = net.of[link.id], start = lanes[0]?.path.at(0), end = lanes[0]?.path.at(lanes[0].path.length)

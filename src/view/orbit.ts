@@ -4,6 +4,8 @@ import type { Site } from '../mission/site.ts'
 
 /** Whether nothing stands between two points. */
 export type Sees = (from: Point, to: Point) => boolean
+/** Level of the roof over a point, if there is one. */
+export type Roof = (at: Point) => number | undefined
 /** Framing on the road, away from any landmark. */
 const ROAD = { distance: 62, height: 11, ahead: 9 }
 

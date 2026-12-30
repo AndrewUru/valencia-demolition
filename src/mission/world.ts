@@ -101,7 +101,7 @@ export class World {
       height: (x, z, from) => this.town.height(...toComplex(here, x, z), from),
       explode: (at, dir, weapon) => {
         const p = out(at), way = turn(dir, here.yaw)
-        if (p.y < 6 && p.y > -1.2) this.traffic?.blast(p.x, p.z, weapon.radius * 5, weapon.energy)
+        if (p.y < 6 && (p.y > -1.2 || this.town.passes?.under(p.x, p.z, p.y))) this.traffic?.blast(p.x, p.z, weapon.radius * 5, weapon.energy, Math.min(0, p.y))
         others(p, weapon.radius * 12, (sim, j, local) => {
           sim.strike(local, turn(way, -this.places[j].yaw), weapon)
           this.restless[j] = SETTLE
@@ -109,17 +109,19 @@ export class World {
       },
     }
   }
+  /** Road below the streets on which the machine is, if any. */
+  get below() { const { x, y, z } = this.driver; return this.town.passes?.under(x, z, y) }
   /** Machine at the controls as the traffic sees it. Nothing while it flies or down in the riverbed. */
   get body(): Body | undefined {
-    const { sim } = this, a = sim.arsenal, { x, z, heading } = this.driver
-    if (a.craft && (a.y > 4 || a.y < -1.5)) return
+    const { sim } = this, a = sim.arsenal, { x, y, z, heading } = this.driver
+    if (a.craft && (a.y > 4 || (a.y < -1.5 && !this.below))) return
     const car = a.craft?.mode === 'road', wheels = a.craft?.wheels, reach = wheels?.reach ?? 0, dx = -Math.cos(heading), dz = Math.sin(heading)
     const speed = a.craft ? a.speed : sim.excavator.active ? sim.excavator.speed : sim.crane.speed
     const radius = a.craft?.radius ?? (sim.excavator.active ? 2.2 : 3 * sim.site.rig.chassis)
-    return { x, z, vx: dx * speed, vz: dz * speed, radius, heavy: !car, mass: wheels?.mass, circles: car ? [[x + dx * reach, z + dz * reach], [x - dx * reach, z - dz * reach]] : [[x, z]] }
+    return { x, z, y: Math.min(0, y), vx: dx * speed, vz: dz * speed, radius, heavy: !car, mass: wheels?.mass, circles: car ? [[x + dx * reach, z + dz * reach], [x - dx * reach, z - dz * reach]] : [[x, z]] }
   }
   /** Advance the traffic around the machine, which gives way if it is a car and hits another. */
-  flow(seen?: (x: number, z: number) => boolean) {
+  flow(seen?: (x: number, z: number, y?: number) => boolean) {
     const push = this.traffic?.step(this.body, this.driver, seen), a = this.sim.arsenal
     if (!push || a.craft?.mode !== 'road') return
     const { x, z } = this.driver, [u, v] = toLocal(this.place, x + push.dx, z + push.dz)

@@ -3,6 +3,7 @@ import { random } from '../config.ts'
 import { AIR, air, airAt } from './air.ts'
 
 const WIDE = 3.4, scale = 4
+export const EXPOSURE = 1.03
 const dome = new T.ShaderMaterial({
   side: T.BackSide, depthWrite: false, uniforms: air,
   vertexShader: 'varying vec3 v; void main(){ v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -81,7 +82,7 @@ export function daylight(scene: T.Scene, north = 0) {
   scene.add(soft, sun, sun.target, rim)
 
   const offset = new T.Vector3(), lit = new T.Vector3()
-  let at = NaN, across = NaN, softly = 1.5, buried = false
+  let at = NaN, across = NaN, softly = 1.5, buried = false, veil = 1
   /** From east and south to the axes of the map. */
   const turned = ([e, y, s]: readonly [number, number, number], out: T.Vector3) => { const c = Math.cos(north), k = Math.sin(north); return out.set(e * c + s * k, y, s * c - e * k).normalize() }
   const place = () => {
@@ -119,7 +120,7 @@ export function daylight(scene: T.Scene, north = 0) {
     sun.intensity = now.power
     softly = now.soft
     soft.color.copy(now.above); soft.groundColor.copy(now.below)
-    soft.intensity = buried ? 1.6 : softly
+    soft.intensity = buried ? 1.6 : softly * veil
     rim.color.copy(now.horizon)
     rim.intensity = 0.2 + 0.6 * air.airDay.value
     const before = lit.clone()
@@ -132,7 +133,7 @@ export function daylight(scene: T.Scene, north = 0) {
       filter ??= new T.PMREMGenerator(renderer)
       const next = filter.fromScene(mirror, 0, 0.1, 100)
       scene.environment = next.texture
-      scene.environmentIntensity = 0.62
+      scene.environmentIntensity = 0.62 * veil
       reflected?.dispose()
       reflected = next
     }
@@ -144,7 +145,16 @@ export function daylight(scene: T.Scene, north = 0) {
     haze(far: number) { fog.near = far * 0.184; fog.far = far * 1.056 },
     around: (eye: T.Vector3) => { horizon.position.set(eye.x, 0, eye.z) },
     /** The tunnels are lit the same at any hour. */
-    below(on: boolean) { if (on === buried) return; buried = on; soft.intensity = on ? 1.6 : softly },
+    below(on: boolean) { if (on === buried) return; buried = on; soft.intensity = on ? 1.6 : softly * veil },
+    /** Inside a road tunnel little of the sky gets in, and the eye opens to make up for it; by night its lamps give more light than the street. `k` goes from 0, outside, to 1. */
+    dim(k: number, renderer: T.WebGLRenderer) {
+      const day = air.airDay.value, next = 1 + k * (2.2 * (1 - day) - 0.62 * day)
+      renderer.toneMappingExposure = EXPOSURE * (1 + k * (0.42 * day - 0.12 * (1 - day)))
+      if (next === veil) return
+      veil = next
+      scene.environmentIntensity = 0.62 * veil
+      if (!buried) soft.intensity = softly * veil
+    },
     shadows(size: number) {
       if (sun.shadow.mapSize.x === size) return
       sun.shadow.mapSize.setScalar(size)

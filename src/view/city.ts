@@ -528,8 +528,8 @@ function roads(list: Tile['streets'], river?: River) {
   for (const { street, from } of order) if (!street.walk) quad(street.line[from], street.line[from + 1], street.width / 2 + 0.35, 0, false, 0x8f8a7f, side(street.line, from), side(street.line, from + 1), true)
   for (const { street, from, run } of order) {
     const { line, width, walk } = street, hex = walk ? 0xb9ab97 : 0x565a5c
-    if (from === 0) disc(line[0], width / 2, hex, !walk)
-    if (from === line.length - 2) disc(line[from + 1], width / 2, hex, !walk)
+    if (from === 0 && !street.on?.[0]) disc(line[0], width / 2, hex, !walk)
+    if (from === line.length - 2 && !street.on?.[1]) disc(line[from + 1], width / 2, hex, !walk)
     quad(line[from], line[from + 1], width / 2, run, !walk, hex, side(line, from), side(line, from + 1))
   }
   const g = geometry(position, upwards(position.length / 3), color, index)

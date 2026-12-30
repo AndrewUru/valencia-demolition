@@ -7,10 +7,10 @@ import { World } from '../../src/mission/world.ts'
 import { Town } from '../../src/physics/town.ts'
 import { Network } from '../../src/traffic/network.ts'
 import { Traffic, touch } from '../../src/traffic/traffic.ts'
-import { terrain } from './city.mjs'
+import { passes, terrain } from './city.mjs'
 
 export const source = readFileSync(new URL('../../src/geo/roads.json', import.meta.url), 'utf8')
-export const net = new Network(roadsFrom(source)).learn(detailFrom(source)), town = new Town(terrain)
+export const net = new Network(passes.bind(roadsFrom(source))).learn(detailFrom(source)), town = new Town(terrain)
 const serrans = PLACEMENTS.find((p) => p.id === 'serrans')
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const corners = (c) => [-1, -0.6, -0.2, 0.2, 0.6, 1].flatMap((u) => [[u, 1], [u, -1]]).map(([a, b]) => {
@@ -21,7 +21,8 @@ export const overlap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < (a.length + 
 /** World with a single landmark, so that each test starts quickly, and the car on its starting lane. */
 export function drive(amount, seed, places = [serrans]) {
   const world = new World(town, places.indexOf(serrans), places)
-  world.traffic = new Traffic(net, amount, (x, z, r) => town.push(x, z, r), seed)
+  world.traffic = new Traffic(net, amount, (x, z, r, y) => town.push(x, z, r, y + 0.5), seed)
+  world.traffic.floor = (x, z, from) => town.height(x, z, from)
   world.sim.select('car')
   const { link, s } = net.nearest(...CAR_START), p = net.of[link].at(-1).path.at(s)
   world.sim.place(...toLocal(serrans, p.x, p.z), Math.atan2(p.dz, -p.dx) - serrans.yaw)

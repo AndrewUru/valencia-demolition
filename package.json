@@ -16,7 +16,8 @@
     "import:roofs": "python scripts/import-roofs.py",
     "import:river": "node scripts/import-river.ts",
     "import:roads": "node scripts/import-roads.ts",
-    "import:rail": "node scripts/import-rail.ts"
+    "import:rail": "node scripts/import-rail.ts",
+    "import:underpass": "node scripts/import-underpass.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

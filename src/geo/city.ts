@@ -8,7 +8,8 @@ import type { ComplexMap } from './complex.ts'
  */
 /** `dressed` blocks have a drawing of their own. `height` is the level of the roof; `base` is where the walls start, below zero in the riverbed. */
 export type Block = { height: number; ring: XY[]; seed: number; base?: number; dressed?: boolean }
-export type Street = { width: number; walk: boolean; line: XY[] }
+/** `on` tells which ends, first and last, go on as a road drawn elsewhere, such as a ramp. */
+export type Street = { width: number; walk: boolean; line: XY[]; on?: [boolean, boolean] }
 export type Ground = 'park' | 'grass' | 'pitch' | 'water'
 export const GROUNDS: Ground[] = ['park', 'grass', 'pitch', 'water']
 export type City = {

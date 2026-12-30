@@ -1,4 +1,5 @@
 import { GAME, clamp, random } from '../config.ts'
+import { apart } from '../geo/profile.ts'
 import { Path, wrap, type Network } from './network.ts'
 import { discs, touch, type Car, type Traffic } from './traffic.ts'
 
@@ -6,8 +7,8 @@ const dt = GAME.step
 /** By level of search: cars sent, their speed and the seconds out of sight that end the search. */
 const UNITS = [0, 1, 2, 4], PACE = [0, 15.5, 19, 25], FORGET = [0, 9, 14, 20]
 const SIGHT = 85, ARREST = 7.5
-export type Suspect = { x: number; z: number; speed: number; heading: number; hidden: boolean }
-type Unit = { way?: Path; along: number; due: number; stuck: number; back: number; lat: number; sees: boolean; look: number; roam?: { x: number; z: number } }
+export type Suspect = { x: number; z: number; speed: number; heading: number; hidden: boolean; y?: number }
+type Unit = { way?: Path; along: number; due: number; stuck: number; back: number; lat: number; sees: boolean; look: number; roam?: { x: number; z: number; y: number } }
 
 /**
  * Patrols and searches. A patrol is one more car of the traffic until it has a
@@ -24,8 +25,8 @@ export class Police {
   readonly units = new Map<Car, Unit>()
   private traffic: Traffic
   private net: Network
-  private sight: (ax: number, az: number, bx: number, bz: number) => boolean
-  private last = { x: 0, z: 0 }
+  private sight: (ax: number, az: number, bx: number, bz: number, ay?: number, by?: number) => boolean
+  private last = { x: 0, z: 0, y: 0 }
   /** Whether anybody has set eyes on the player in this search. */
   private met = false
   private send = 0
@@ -64,7 +65,7 @@ export class Police {
     this.street = -1
   }
   /** `crash` is the hardest knock of the player against another car in this step, in metres per second. */
-  step(p: Suspect, visible: (x: number, z: number) => boolean, crash = 0) {
+  step(p: Suspect, visible: (x: number, z: number, y?: number) => boolean, crash = 0) {
     this.grace = Math.max(0, this.grace - dt)
     this.witness(p, crash)
     for (const [c, u] of this.units) {
@@ -78,25 +79,25 @@ export class Police {
       if ((u.look -= dt) <= 0) {
         u.look = 0.2
         const d = Math.hypot(c.x - p.x, c.z - p.z)
-        u.sees = !p.hidden && d < SIGHT + this.level * 10 && this.sight(c.x, c.z, p.x, p.z)
+        u.sees = !p.hidden && d < SIGHT + this.level * 10 && this.sight(c.x, c.z, p.x, p.z, c.y, p.y)
       }
     }
     if (!this.level) {
       for (const [c] of this.units) if (this.traffic.discharge(c, visible)) this.units.delete(c)
       return
     }
-    if ([...this.units.values()].some((u) => u.sees)) { this.unseen = 0; this.met = true; this.last = { x: p.x, z: p.z } }
+    if ([...this.units.values()].some((u) => u.sees)) { this.unseen = 0; this.met = true; this.last = { x: p.x, z: p.z, y: p.y ?? 0 } }
     else {
       this.unseen += dt
       // Until the first patrol gets there, the radio tells where he is.
-      if (!this.met && this.unseen < 22) { this.last = { x: p.x, z: p.z } }
+      if (!this.met && this.unseen < 22) { this.last = { x: p.x, z: p.z, y: p.y ?? 0 } }
       else if (this.unseen > (this.met ? 0 : 22) + FORGET[this.level]) { this.clear(); this.events.push({ kind: 'lost' }); return }
     }
     if ((this.send -= dt) <= 0) {
       this.send = 2
       if (this.units.size < UNITS[this.level]) {
         // The first one already knows where to go.
-        if (!this.units.size) this.last = { x: p.x, z: p.z }
+        if (!this.units.size) this.last = { x: p.x, z: p.z, y: p.y ?? 0 }
         const c = this.traffic.dispatch('police', this.last, visible)
         if (c) this.follow(c)
       }
@@ -107,12 +108,12 @@ export class Police {
   }
   /** Offences only count if a patrol sees them. */
   private witness(p: Suspect, crash: number) {
-    const near = () => !this.grace && !p.hidden && this.traffic.cars.some((c) => c.kind === 'police' && !c.wreck && Math.hypot(c.x - p.x, c.z - p.z) < 65 && this.sight(c.x, c.z, p.x, p.z) && this.join(c))
+    const near = () => !this.grace && !p.hidden && this.traffic.cars.some((c) => c.kind === 'police' && !c.wreck && Math.hypot(c.x - p.x, c.z - p.z) < 65 && this.sight(c.x, c.z, p.x, p.z, c.y, p.y) && this.join(c))
     if (crash > 3.5 && near()) this.raise(1, 'Accidente delante de una patrulla')
     if ((this.check -= dt) > 0) return
     this.check = 0.2
     if (p.hidden) { this.street = -1; return }
-    const { link, d } = this.net.nearest(p.x, p.z, p.heading, 30)
+    const { link, d } = this.net.nearest(p.x, p.z, p.heading, 30, p.y)
     const here = d < 7 ? link : -1, before = this.street
     this.fast = here >= 0 && p.speed > this.net.links[link].speed + 25 / 3.6 ? this.fast + 0.2 : 0
     if (this.fast > 1.4) { this.fast = 0; if (near()) this.raise(1, 'Exceso de velocidad') }
@@ -147,7 +148,7 @@ export class Police {
         if (!hunting || (!u.sees && d < 22)) u.roam ??= this.somewhere(target)
         else if (u.sees) u.roam = undefined
         if (u.roam && Math.hypot(u.roam.x - c.x, u.roam.z - c.z) < 20) u.roam = this.somewhere(target)
-        const to = u.roam ?? target, a = this.net.nearest(c.x, c.z, c.heading, 80), b = this.net.nearest(to.x, to.z, undefined, 120)
+        const to = u.roam ?? target, a = this.net.nearest(c.x, c.z, c.heading, 80, c.y), b = this.net.nearest(to.x, to.z, undefined, 120, to.y)
         const way = a.d < 80 && b.d < 120 ? this.net.route(a, b) : undefined
         u.way = way && way.points.length > 1 ? new Path(way.points) : undefined
         u.along = 0
@@ -165,7 +166,7 @@ export class Police {
       if (l < 45 && ahead > 0.5) top = Math.min(top, Math.max(0, (player.vx * x + player.vz * z) / l) + Math.sqrt(2 * 5 * Math.max(0, l - 5.8)))
     }
     // Pass on the side with room.
-    const others = this.traffic.cars.filter((o) => o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 9 + c.v * 1.5)
+    const others = this.traffic.cars.filter((o) => o !== c && !apart(o.y, c.y) && Math.hypot(o.x - c.x, o.z - c.z) < 9 + c.v * 1.5)
     let best = 0, room = -1
     for (const lat of [0, u.lat, 2.6, -2.6, 4, -4]) {
       let free = 60
@@ -204,10 +205,10 @@ export class Police {
     u.stuck = !waiting && Math.abs(c.v) < 0.6 ? u.stuck + dt : Math.max(0, u.stuck - dt * 2)
     if (u.stuck > 2.4) { u.stuck = 0.8; u.back = 1.3; u.due = 0 }
   }
-  private somewhere(at: { x: number; z: number }) {
+  private somewhere(at: { x: number; z: number; y: number }) {
     const lanes = [...this.net.around(at.x, at.z, 110)]
     if (!lanes.length) return at
     const l = lanes[Math.floor(this.rand() * lanes.length)], p = l.path.at(l.path.length / 2)
-    return { x: p.x, z: p.z }
+    return { x: p.x, z: p.z, y: l.level(p.x, p.z) }
   }
 }

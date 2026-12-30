@@ -1,5 +1,6 @@
 import { clamp } from '../config.ts'
 import { Packer, Reader } from '../geo/city.ts'
+import { apart } from '../geo/profile.ts'
 import { dist, mix, pointDistance, type XY } from '../geo/projection.ts'
 import type { Link } from '../geo/roads.ts'
 
@@ -61,6 +62,8 @@ export class Lane {
   readonly path: Path
   private net: Network
   constructor(net: Network, id: number, link: Link, k: number, path: Path) { this.net = net; this.id = id; this.link = link; this.k = k; this.path = path }
+  /** Level of the road at one of its points. */
+  level(x: number, z: number) { return this.link.bore?.level(x, z) ?? 0 }
   /** Worked out beforehand by the import script. */
   known(stop: number, over: Lane[]) { this.waits = stop; this.under = over }
   /** How long before its end cars have to wait to leave the way of others free. */
@@ -80,6 +83,8 @@ export class Turn {
   get tight() { return this.to.path.length < 9 }
   private net: Network
   constructor(net: Network, id: number, from: Lane, to: Lane, path: Path, angle: number) { this.net = net; this.id = id; this.from = from; this.to = to; this.path = path; this.angle = angle }
+  /** Junctions are always level with the streets. */
+  level(_x: number, _z: number) { return 0 }
   known(crosses: Turn[]) { this.others = crosses }
   /** Turns that cannot be used at the same time. */
   get crosses() { return (this.others ??= this.net.crossing(this)) }
@@ -242,7 +247,8 @@ export class Network {
       if (a.link === b.link) return false
       for (let s = 0; s < a.path.length; s++) {
         const at = a.path.at(s), n = b.path.near(at.x, at.z)
-        if (n.d < 2.9 && n.s > 0 && n.s < b.path.length) return true
+        // One above the other they cross without meeting.
+        if (n.d < 2.9 && n.s > 0 && n.s < b.path.length && !apart(a.level(at.x, at.z), b.level(at.x, at.z))) return true
       }
       return false
     })
@@ -262,18 +268,18 @@ export class Network {
   }
   /** Lanes with some part near a point. */
   around(x: number, z: number, reach: number) { return this.laneGrid.around(x, z, reach) }
-  /** Closest street to a point; with a heading, the one that goes the same way. */
-  nearest(x: number, z: number, heading?: number, reach = 100) {
+  /** Closest street to a point at some height; with a heading, the one that goes the same way. */
+  nearest(x: number, z: number, heading?: number, reach = 100, y = 0) {
     let best = Infinity, found = { link: 0, s: 0, d: Infinity }
     const hx = heading === undefined ? 0 : -Math.cos(heading), hz = heading === undefined ? 0 : Math.sin(heading)
     for (const link of this.linkGrid.around(x, z, reach)) {
       const path = this.middles[link], { s, d } = path.near(x, z), a = path.at(s), score = d + (heading === undefined ? 0 : 9 * (1 - (a.dx * hx + a.dz * hz)))
-      if (score < best) { best = score; found = { link, s, d } }
+      if (score < best && !(this.links[link].bore && apart(this.links[link].bore!.level(a.x, a.z), y))) { best = score; found = { link, s, d } }
     }
     return found
   }
   /** Shortest legal way between two points of the network. */
-  route(from: { link: number; s: number }, to: { link: number; s: number }): { points: XY[]; length: number } | undefined {
+  route(from: { link: number; s: number }, to: { link: number; s: number }): { points: XY[]; length: number; links: number[] } | undefined {
     const cost = new Map<number, number>(), came = new Map<number, number>(), open = new Heap()
     const start = from.link, line: XY[] = [], goal = this.middles[to.link].at(to.s)
     /** Metres still ahead at the very least, which lets the search go straight for the goal. */
@@ -301,7 +307,7 @@ export class Network {
       if (i) line.push(...curve(this.middles[links![i - 1]], m).slice(1, -1))
       line.push(...m.cut(i ? 0 : from.s, last ? to.s : m.length))
     })
-    return { points: line, length: new Path(line).length }
+    return { points: line, length: new Path(line).length, links }
   }
 }
 class Heap {
