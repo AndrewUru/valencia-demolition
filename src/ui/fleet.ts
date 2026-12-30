@@ -168,5 +168,8 @@ export function carInstruments(a: Arsenal, limit?: number, left?: number) {
   put('kmh', (Math.abs(a.speed) * 3.6).toFixed(0))
   put('gear', a.speed < -0.1 ? 'R' : a.speed > 0.1 ? 'D' : 'N')
   put('heading', limit ? Math.round(limit * 3.6) + ' km/h' : '—')
+  // On a phone it is a road sign, which only has the number.
+  const sign = limit ? String(Math.round(limit * 3.6)) : ''
+  if (node('heading').dataset.limit !== sign) node('heading').dataset.limit = sign
   put('bucketHeight', left === undefined ? '—' : left < 950 ? Math.round(left / 10) * 10 + ' m' : (left / 1000).toFixed(1).replace('.', ',') + ' km')
 }

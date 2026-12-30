@@ -160,6 +160,8 @@ export class StoryPanel {
     put(this.stars, police.level ? '★'.repeat(police.level) + '☆'.repeat(3 - police.level) : '')
     this.stars.classList.toggle('cold', cold)
     this.stars.setAttribute('aria-label', police.level ? `Nivel de búsqueda ${police.level} de 3${cold ? ', te están perdiendo' : ''}` : 'Nadie te busca')
+    this.card.classList.toggle('between', !t)
+    document.body.classList.toggle('one-ride', !c.owned.has('car'))
     put(this.name, t ? t.mission.title : c.next ? `Siguiente: ${c.next.title}` : 'Historia completa')
     put(this.text, s ? (s.lose && police.level ? 'Despista a la policía' : s.text) : c.next ? 'Detente en el punto marcado para empezar' : 'La ciudad es tuya. Quedan los encargos y los negocios.')
     this.clock.hidden = t?.left === undefined

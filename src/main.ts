@@ -4,6 +4,7 @@ import './ui/start.css'
 import './ui/map.css'
 import './ui/ride.css'
 import './ui/story.css'
+import './ui/pocket.css'
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { GAME as g, DIGGER, type Point } from './config.ts'
@@ -582,7 +583,8 @@ async function start() {
     changeMachine(career.owned.has('car') && career.done >= 6 ? 'car' : 'scooter')
     tune()
     jump(career.done ? career.at ?? city.at(career.next?.from ?? 'amparo') : city.at('estacio'))
-    controls.notify('W/S y A/D para conducir · Espacio frena · J abre el móvil', 5000)
+    if (matchMedia('(pointer: coarse)').matches) controls.notify('Dirección a la izquierda · Acelera y frena a la derecha', 5000)
+    else controls.notify('W/S y A/D para conducir · Espacio frena · J abre el móvil', 5000)
     return tell
   }
   const tale = asked.has('story') ? begin() : undefined
@@ -658,6 +660,7 @@ async function start() {
     if (time >= 0.55) {
       fps = Math.round(count / time)
       el('fps').textContent = String(fps)
+      el('pace').textContent = `Ahora: ${fps} FPS en calidad ${level().name}`
       if (!stats.hidden) {
         const r = renderer.info.render, m = renderer.info.memory
         stats.textContent = [
