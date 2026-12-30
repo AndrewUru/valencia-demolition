@@ -440,4 +440,43 @@ function car(): Model {
   }
 }
 
-export const builders: Record<CraftId, () => Model> = { tank, turret: siege, heli, car }
+/** Electric scooter with its rider, who carries a delivery box on the back. */
+function scooter(): Model {
+  const root = new T.Group(), kit = new Kit(matt), wheel = 0.125, jacket = 0x2f6f73, jeans = 0x2a3342, skin = 0xbd8a68, box = 0xf0a800
+  kit.block(black, 0.02, 0.17, 0, 0.78, 0.06, 0.19).chip(0x3d4346, 0.02, 0.203, 0, 0.6, 0.008, 0.15)
+  kit.block(black, 0.5, 0.25, 0, 0.26, 0.03, 0.12, matt, -0.25)
+  // Legs, one ahead of the other, body and head.
+  for (const [x, e] of [[-0.14, 1], [0.2, -1]] as const) {
+    kit.block(0xe9e9e4, x - 0.03, 0.24, e * 0.05, 0.27, 0.09, 0.1).rod(jeans, [x + 0.03, 0.27, e * 0.05], [0.0 + x * 0.5, 0.62, e * 0.08], 0.062, matt, 0.075, 8).rod(jeans, [x * 0.5, 0.62, e * 0.08], [0.06, 1.0, e * 0.08], 0.078, matt, 0.095, 8)
+  }
+  kit.rod(jacket, [0.06, 0.98, 0], [0.03, 1.42, 0], 0.15, matt, 0.18, 10).ball(jacket, 0.03, 1.42, 0, 0.175)
+  kit.rod(skin, [0.02, 1.5, 0], [0.0, 1.62, 0], 0.055, matt, 0.055, 8).ball(skin, -0.02, 1.7, 0, 0.115).ball(0xf4f4ee, 0.0, 1.745, 0, 0.14, metal).chip(0x222a2e, -0.12, 1.7, 0, 0.03, 0.02, 0.2)
+  for (const e of both) kit.rod(jacket, [0.02, 1.42, e * 0.19], [-0.1, 1.18, e * 0.26], 0.052, matt, 0.046, 8).rod(jacket, [-0.1, 1.18, e * 0.26], [-0.33, 1.13, e * 0.22], 0.046, matt, 0.04, 8).ball(skin, -0.36, 1.13, e * 0.22, 0.045)
+  kit.block(box, 0.38, 1.3, 0, 0.36, 0.44, 0.44).chip(0x23282b, 0.38, 1.525, 0, 0.3, 0.012, 0.38).chip(0xf7f4e6, 0.562, 1.32, 0, 0.006, 0.1, 0.26)
+  kit.build(root)
+  const steer = group(root, -0.5, wheel, 0), bar = new Kit(matt)
+  bar.rod(steel, [-0.02, 0.02, 0], [0.13, 1.02, 0], 0.028, metal, 0.024, 10).rod(black, [0.13, 1.01, -0.27], [0.13, 1.01, 0.27], 0.018, matt, 0.018, 8).chip(0x101416, 0.12, 1.05, 0, 0.09, 0.02, 0.08).block(0x3a4145, 0.0, 0.17, 0, 0.12, 0.05, 0.1)
+  bar.chip(0xf7f4e6, 0.07, 0.88, 0, 0.04, 0.05, 0.05)
+  bar.build(steer)
+  const spins = [group(steer), group(root, 0.55, wheel, 0)]
+  for (const s of spins) {
+    const k = new Kit(matt)
+    k.rod(rubber, [0, 0, -0.03], [0, 0, 0.03], wheel, matt, wheel, 16)
+    for (const e of both) { k.rod(0x9aa1a3, [0, 0, e * 0.028], [0, 0, e * 0.034], wheel * 0.62, metal, wheel * 0.58, 12); k.chip(dark, 0.04, 0, e * 0.035, 0.05, 0.02, 0.006) }
+    k.build(s, false)
+  }
+  const lights = new Kit(lamp), brakes = group(root), turret = group(root)
+  lights.chip(0xff2a18, 0.63, 0.27, 0, 0.03, 0.04, 0.08, lamp)
+  lights.build(brakes, false)
+  let before = 0
+  return {
+    root, turret, gun: group(turret),
+    animate: (a, _, dt) => {
+      for (const s of spins) s.rotation.z = a.leftTrack / wheel
+      steer.rotation.y = a.wheel
+      if (dt > 0) { brakes.visible = Math.abs(a.speed) < 0.1 || Math.abs(a.speed) < Math.abs(before) - 2 * dt; before = a.speed }
+    },
+  }
+}
+
+export const builders: Record<CraftId, () => Model> = { tank, turret: siege, heli, car, scooter }

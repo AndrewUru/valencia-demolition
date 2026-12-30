@@ -138,7 +138,7 @@ export function changeCraft(c: Craft, inside: boolean) {
     node('special').title = 'Claxon (F)'
     node('headingLabel').textContent = 'LÍMITE'
     node('heightLabel').textContent = 'RUTA'
-    node('view').setAttribute('aria-label', 'Turismo. Conduce con W, A, S y D; arrastra para mirar.')
+    node('view').setAttribute('aria-label', `${c.name}. Conduce con W, A, S y D; arrastra para mirar.`)
     node('craneHelp').hidden = node('digHelp').hidden = true
     node('pauseText').textContent = 'Conduce con W/S y A/D. Espacio es el freno de mano y F el claxon. Las flechas azules llevan al destino por calles abiertas al tráfico; N cambia de destino.'
     return
@@ -168,5 +168,8 @@ export function carInstruments(a: Arsenal, limit?: number, left?: number) {
   put('kmh', (Math.abs(a.speed) * 3.6).toFixed(0))
   put('gear', a.speed < -0.1 ? 'R' : a.speed > 0.1 ? 'D' : 'N')
   put('heading', limit ? Math.round(limit * 3.6) + ' km/h' : '—')
+  // On a phone it is a road sign, which only has the number.
+  const sign = limit ? String(Math.round(limit * 3.6)) : ''
+  if (node('heading').dataset.limit !== sign) node('heading').dataset.limit = sign
   put('bucketHeight', left === undefined ? '—' : left < 950 ? Math.round(left / 10) * 10 + ' m' : (left / 1000).toFixed(1).replace('.', ',') + ' km')
 }

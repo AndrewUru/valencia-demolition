@@ -84,7 +84,7 @@ Los bloques del mapa que ocupaban la Estació del Nord y la Plaça de Bous se re
 - **Estimado:** el número de carriles y el límite donde faltan, la anchura de carril (3,3 m), la línea de parada, las trayectorias dentro de los cruces y la preferencia (calle de mayor categoría y, a igualdad, quien viene por la derecha).
 - **Fuera de la red:** calles peatonales y residenciales de prioridad peatonal, accesos restringidos, tramos cartografiados bajo un edificio y callejones sin salida. También los tramos que atraviesan un monumento, los giros que cortarían la esquina de un edificio y, donde dos calzadas de sentido contrario quedan una sobre otra, la de menor categoría.
 - **Simplificado:** fuera del cauce el terreno es plano, así que un paso a distinto nivel se convierte en un cruce que solo se puede seguir recto.
-- No hay semáforos ni carriles bus. Los pasos de peatones del piloto de Serrans son decoración estimada.
+- No hay carriles bus. Los semáforos están en 176 cruces de calles principales elegidos por la forma de la red: son estimados, no un inventario municipal. Sus postes son visuales y no frenan a las máquinas. Los pasos de peatones del piloto de Serrans son decoración estimada.
 
 ## Aceras y detalle viario de Serrans
 

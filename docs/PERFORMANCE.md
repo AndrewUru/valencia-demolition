@@ -1,5 +1,39 @@
 # Rendimiento y validación
 
+## Aligerado · 30 de diciembre de 2026
+
+Medido con el patinete en el carrer de Russafa, en vertical (393 × 780), contando sin sombras. Son triángulos y llamadas, no FPS: la gráfica de este servidor es simulada.
+
+| Calidad | Antes | Después |
+| --- | --- | --- |
+| Baja | 720 214 triángulos, 257 llamadas | 189 773 y 105 |
+| Media | 807 566 triángulos, 263 llamadas | unos 267 000 y 135 |
+
+- Lo que más pesaba estaba tapado por edificios: monumentos, la plaza de l'Ajuntament y trenes. En lugares abiertos la mejora es menor.
+- La carrocería subdividida se usa solo en los coches abollados. Balcones y farolas tienen menos caras.
+- El dibujo previo a la partida usa el mismo camino que el juego, así que se compilan menos programas gráficos: de 187 a 137 en Baja y de 236 a 177 en Media.
+- En pantallas táctiles la calidad automática empieza en Baja y sube si sobra velocidad.
+
+## Hojas, balcones y carrocerías · 30 de diciembre de 2026
+
+- Alcance alrededor del jugador: en Media, balcones a 65 m y hojas a 60 m; en Alta, 120 y 110 m; en Baja, nada. Son seis mallas instanciadas en total, con topes de 2600 balcones y 260 copas.
+- Los FPS en una gráfica real siguen sin medirse.
+- Corregido un fallo anterior: escaparates y ventanas de cerca se llenaban de puntos porque el número de cada edificio perdía precisión al interpolarse.
+
+## Luz, acabado y calidad · 30 de diciembre de 2026
+
+- Revisado con capturas en Chrome con dibujado por software, a varias horas y en las tres calidades. **No hay medidas de FPS en una gráfica real**: faltan en el equipo del usuario.
+- Coste añadido por diseño. En todas: tres llamadas de dibujo para las farolas, cinco para faros y pilotos y un foco. En Media, además, una textura intermedia y once pasadas a pantalla completa, diez de ellas a media resolución o menos. En Alta, una más a media resolución con diez muestras por píxel.
+- Baja usa menos píxeles y sombras más pequeñas que la versión anterior.
+
+## Vehículos, semáforos y daños · 30 de diciembre de 2026
+
+- Suite completa: 183/183, seis de ellas nuevas. TypeScript, Vite y el HTML autónomo compilan.
+- Barrido de 137 zonas con 30 vehículos durante 60 s. Versión anterior: 11 contactos, 25,3 km/h de media y 0,031 ms por paso. Esta, con semáforos: 19 contactos, 24,1 km/h y 0,046 ms, y ninguna zona por debajo de 9 km/h. Los contactos se repiten en nudos como (-2425, -1093), (-3264, 2986) y (-454, -1766), ya conflictivos antes, y varios de los nuevos son de autobuses y camiones.
+- Ocho trayectos de Serrans a la Ciutat de les Arts con el conductor de las pruebas, que no cede el paso: había algún choque en 5 con la versión anterior y en 2 con esta.
+- De 431 accesos con semáforo, 429 tienen sitio para el poste. Los otros dos funcionan sin poste a la vista.
+- Se revisaron capturas del juego en Chrome con dibujado por software. No sirven para medir FPS: falta hacerlo en un equipo con gráfica, sobre todo con 24 vehículos en lugar de 8.
+
 ## Cubiertas PNOA · 29 de diciembre de 2026
 
 - 21 394 mediciones y un atlas JPEG compartido de 2048 × 2048 (1 239 218 bytes). La textura añade aproximadamente 16 MiB de memoria gráfica base, sin mipmaps. Las coordenadas de cubierta usan dos enteros normalizados de 16 bits por vértice. No se añaden mallas, llamadas de dibujo ni triángulos.

@@ -13,11 +13,11 @@ export const source = readFileSync(new URL('../../src/geo/roads.json', import.me
 export const net = new Network(roadsFrom(source)).learn(detailFrom(source)), town = new Town(terrain)
 const serrans = PLACEMENTS.find((p) => p.id === 'serrans')
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
-const corners = (c) => [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]].map(([a, b]) => {
+const corners = (c) => [-1, -0.6, -0.2, 0.2, 0.6, 1].flatMap((u) => [[u, 1], [u, -1]]).map(([a, b]) => {
   const fx = -Math.cos(c.heading), fz = Math.sin(c.heading), u = (a * c.length) / 2, v = b * c.half
   return [c.x + fx * u - fz * v, c.z + fz * u + fx * v]
 })
-export const overlap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < 6 && (corners(b).some(([x, z]) => touch(a, x, z, 0.02)) || corners(a).some(([x, z]) => touch(b, x, z, 0.02)))
+export const overlap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < (a.length + b.length) / 2 + 1.5 && (corners(b).some(([x, z]) => touch(a, x, z, 0.02)) || corners(a).some(([x, z]) => touch(b, x, z, 0.02)))
 /** World with a single landmark, so that each test starts quickly, and the car on its starting lane. */
 export function drive(amount, seed, places = [serrans]) {
   const world = new World(town, places.indexOf(serrans), places)

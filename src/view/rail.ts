@@ -223,10 +223,21 @@ export class TrainsView {
     this.arms = many(arm.geometry(), 90)
     this.posts = many(post.geometry(), 90)
   }
-  sync(rail: Railway, x: number, z: number, dt: number) {
+  /** Trains behind the buildings, looked at again a few times a second. */
+  private unseen = new Map<object, { hidden: boolean; due: number }>()
+  sync(rail: Railway, x: number, z: number, dt: number, sees?: (p: { x: number; y: number; z: number }) => boolean) {
     for (const k of Object.values(this.kinds)) k.ends.count = k.middles.count = 0
     for (const t of rail.trains) {
-      const { ends, middles } = this.kinds[t.route.system], n = t.coaches.length
+      const { ends, middles } = this.kinds[t.route.system], n = t.coaches.length, mid = t.coaches[n >> 1]
+      if (sees && Math.hypot(mid.x - x, mid.z - z) < FARTHEST + 100) {
+        let u = this.unseen.get(t)
+        if (!u) this.unseen.set(t, (u = { hidden: false, due: 0 }))
+        if ((u.due -= dt) <= 0) {
+          u.due = 0.35
+          u.hidden = Math.min(...t.coaches.map((c) => Math.hypot(c.x - x, c.z - z))) > 130 && ![t.coaches[0], mid, t.coaches[n - 1]].some((c) => sees({ x: c.x, y: c.y + 3.6, z: c.z }))
+        }
+        if (u.hidden) continue
+      }
       t.coaches.forEach((c, i) => {
         if (Math.hypot(c.x - x, c.z - z) > FARTHEST) return
         const last = i === n - 1, mesh = i === 0 || last ? ends : middles

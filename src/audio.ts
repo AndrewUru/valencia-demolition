@@ -126,6 +126,31 @@ export class AudioFX {
     this.play(130, 0.35, 0.05 + 0.3 * level)
     this.play(1900, 0.4, 0.05 + 0.4 * level, true)
   }
+  /** Siren of the nearest patrol: two notes in turn, louder the closer it is. */
+  siren(level: number, now: number) {
+    if (level < 0.03 || now - this.lastNote < 560) return
+    this.lastNote = now
+    const c = this.ctx
+    if (!c || !this.enabled) return
+    const t = c.currentTime, gain = c.createGain(), o = c.createOscillator()
+    this.high = !this.high
+    gain.gain.setValueAtTime(0.0001, t)
+    gain.gain.linearRampToValueAtTime(0.05 * level, t + 0.05)
+    gain.gain.setValueAtTime(0.05 * level, t + 0.47)
+    gain.gain.linearRampToValueAtTime(0.0001, t + 0.55)
+    o.type = 'triangle'
+    o.frequency.value = this.high ? 587 : 440
+    o.connect(gain).connect(c.destination)
+    o.start(t)
+    o.stop(t + 0.56)
+  }
+  private lastNote = 0
+  private high = false
+  /** Something went well, or it did not. */
+  chime(good: boolean) {
+    if (good) { this.play(1320, 0.5, 0.05); setTimeout(() => this.play(1760, 0.6, 0.05), 110) }
+    else { this.play(330, 0.5, 0.08); setTimeout(() => this.play(220, 0.7, 0.08), 160) }
+  }
   private lastShot = 0
   fire({ kind }: Weapon) {
     const t = this.ctx?.currentTime ?? 0, quick = kind === 'round'

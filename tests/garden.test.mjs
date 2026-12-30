@@ -91,8 +91,10 @@ test('both detail levels stay above ground and the limiting crown touches down',
       const matrix = new T.Matrix4(), vertex = new T.Vector3()
       mesh.getMatrixAt(0, matrix)
       assert.ok(vertex.set(0, 1, 0).transformDirection(matrix).x < -0.5)
-      const positions = mesh.geometry.getAttribute('position')
+      const positions = mesh.geometry.getAttribute('position'), leaf = mesh.geometry.getAttribute('leaf')
       for (let i = 0; i < positions.count; i++) {
+        // Leaves bend against the ground.
+        if (leaf.getZ(i) > 0.5) continue
         vertex.fromBufferAttribute(positions, i).applyMatrix4(matrix)
         lowest = Math.min(lowest, vertex.y)
       }

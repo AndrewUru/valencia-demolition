@@ -1,10 +1,11 @@
 import * as T from 'three'
 import type { Arsenal, CraftId } from '../physics/arsenal.ts'
 import { lineBetween, tube } from './batch.ts'
+import { shine } from './air.ts'
 import { builders, type Model } from './crafts.ts'
 import { shadow, surface } from './surfaces.ts'
 
-const glow = new T.MeshBasicMaterial({ toneMapped: false })
+const glow = shine(new T.MeshBasicMaterial({ toneMapped: false }))
 const burst = surface(64, 64, (c) => {
   const g = c.createRadialGradient(32, 32, 0, 32, 32, 31)
   g.addColorStop(0, '#ffffff')
@@ -47,7 +48,7 @@ export class ArsenalView {
     return model
   }
   /** Draws every machine once behind the loading screen, so choosing one later does not stall the game. */
-  prepare(a: Arsenal, scene: T.Scene, renderer: T.WebGLRenderer, camera: T.Camera) {
+  prepare(a: Arsenal, renderer: T.WebGLRenderer, draw: () => void) {
     const culled: T.Object3D[] = []
     for (const id of Object.keys(builders) as CraftId[]) {
       const model = this.model(id)
@@ -58,7 +59,7 @@ export class ArsenalView {
       })
     }
     renderer.shadowMap.needsUpdate = true
-    renderer.render(scene, camera)
+    draw()
     for (const o of culled) o.frustumCulled = true
     for (const model of this.models.values()) model.root.visible = false
   }
@@ -90,7 +91,7 @@ export class ArsenalView {
     } else if (c.mode === 'road') {
       this.blob.visible = true
       this.blob.position.set(a.x, a.y + 0.03, a.z)
-      this.blob.scale.set(5.8, 1, 2.7)
+      this.blob.scale.set(c.wheels!.leans ? 1.9 : 5.8, 1, c.wheels!.leans ? 1 : 2.7)
       this.blob.rotation.set(0, a.heading, -a.tilt, 'YZX')
     }
 

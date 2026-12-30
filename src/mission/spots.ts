@@ -10,4 +10,4 @@ export const SPOTS: Spot[] = [
 /** Where the car starts: plaça de Santa Mònica, across the river from the towers. */
 export const CAR_START: XY = [-3156, -887]
 /** Cars around the player unless the address asks for another number. */
-export const CARS = 8
+export const CARS = 24

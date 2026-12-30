@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Pool } from '../geo/garden.ts'
+import { AIR, air } from './air.ts'
 import { triangles } from './garden.ts'
 
 /** Water level above the ground. Real pools are ankle-deep, so machines simply wade across. */
@@ -13,11 +14,13 @@ export const time = { value: 0 }
 const material = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, vertexColors: true })
 material.onBeforeCompile = (shader) => {
   shader.uniforms.time = time
+  Object.assign(shader.uniforms, air)
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec2 vPlan; varying vec3 vEye;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvPlan = position.xz; vEye = cameraPosition - (modelMatrix * vec4(position, 1.)).xyz;')
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>
+      ${AIR}
       uniform float time; varying vec2 vPlan; varying vec3 vEye;
       vec2 wave(vec2 p, vec2 d, float speed) { return d * cos(dot(p, d) + time * speed); }`)
     .replace('#include <opaque_fragment>', `
@@ -32,15 +35,14 @@ material.onBeforeCompile = (shader) => {
       vec3 bounce = reflect(-eye, ripple);
       bounce.y = abs(bounce.y);
       float fresnel = .03 + .97 * pow(1. - max(dot(eye, ripple), 0.), 5.);
-      vec3 sky = mix(vec3(1., .84, .68), vec3(.2, .54, .88), smoothstep(-.02, .24, bounce.y));
-      sky = mix(sky, vec3(.09, .3, .56), smoothstep(.2, .8, bounce.y));
-      float glint = pow(max(dot(bounce, normalize(vec3(-.84, .32, .49))), 0.), 420.);
+      vec3 sky = airTone(bounce);
+      float glint = pow(max(dot(bounce, airSun), 0.), 420.) * airDay;
       // Light gathered by the ripples dances on the floor of the pools.
       vec2 q = vPlan * 1.15 + slope * .5;
       float web = abs(sin(q.x + sin(q.y * 1.3 + time * .7)) + sin(q.y * 1.1 - sin(q.x * .9 - time * .6)));
       web = pow(1. - min(1., web * .8), 3.) * smoothstep(170., 25., far);
-      outgoingLight *= 1. + (slope.x + slope.y) * .1 + web * .55;
-      outgoingLight = mix(outgoingLight, sky * 1.12, fresnel) + vec3(1., .8, .55) * glint * 2.4;
+      outgoingLight *= 1. + (slope.x + slope.y) * .1 + web * .55 * airDay;
+      outgoingLight = mix(outgoingLight, sky, fresnel) + airTint * glint * 3.;
       diffuseColor.a = min(1., mix(diffuseColor.a, 1., fresnel) + glint);
       #include <opaque_fragment>`)
 }

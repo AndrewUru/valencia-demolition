@@ -1,0 +1,105 @@
+/*
+ * Driving on a phone. The road comes first: one thin row above, the speed between
+ * both thumbs, and everything that can be found elsewhere is put away.
+ */
+@media (pointer: coarse), (max-width: 690px) {
+  #hud.driving {
+    --side: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --top: max(10px, env(safe-area-inset-top));
+    --base: max(16px, calc(env(safe-area-inset-bottom) + 8px));
+    --veil: #12171ab8;
+  }
+  #hud.driving :is(.brand h1, .location, .fps, #full, #map, #align, #tools, #progress, #travel, #objective b, .boost, #gear, #speedLabel, #headingLabel, #hydraulics span, #special span, #special kbd) { display: none; }
+  #hud.driving #telemetry > div:nth-child(3) { display: none; }
+
+  /* Top row: vehicle and camera, money, sound and pause. */
+  #hud.driving header { top: var(--top); left: var(--side); right: var(--side); }
+  #hud.driving .brand { width: auto; }
+  #hud.driving .fleet { margin: 0; gap: 7px; }
+  #hud.driving :is(.fleet, nav) button { width: 42px; height: 42px; padding: 0; background: var(--veil); border-color: #ffffff2b; border-radius: 50%; }
+  #hud.driving .fleet button span { display: none; }
+  #hud.driving .fleet svg { width: 21px; }
+  #hud.driving nav { gap: 7px; }
+  body.one-ride #hud.driving #vehicle { display: none; }
+
+  /* Small round map with the distance on its rim. It opens the large one. */
+  #hud.driving #route { top: calc(var(--top) + 52px); right: var(--side); width: 88px; gap: 0; justify-items: center; }
+  #hud.driving #mini { width: 88px; height: 88px; border-radius: 50%; }
+  #hud.driving #objective { margin-top: -13px; padding: 3px 9px; border-radius: 20px; background: #12171aee; min-height: 0; }
+  #hud.driving #objective small { font-size: 12px; font-weight: 700; color: #f4f4f0; white-space: nowrap; }
+
+  /* Speed and limit between the thumbs, with the street below. */
+  #hud.driving #telemetry { top: auto; left: 50%; right: auto; bottom: calc(var(--base) + 26px); transform: translateX(-50%); display: flex; align-items: center; gap: 7px; padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+  #hud.driving #telemetry > div { min-width: 0; padding: 0; border: 0; }
+  #hud.driving #telemetry > div:first-child > span { display: grid; justify-items: center; font-size: 10px; font-weight: 650; line-height: 1; text-shadow: 0 1px 4px #000c; }
+  #hud.driving #kmh { font-size: 32px; font-weight: 850; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  #hud.driving #heading { display: block; text-align: center; line-height: 0; width: 30px; height: 30px; font-size: 0; border-radius: 50%; background: #f7f6f1; border: 3.5px solid #d22a22; color: #17191a; }
+  #hud.driving #heading::after { content: attr(data-limit); display: block; line-height: 23px; font-size: 12px; font-weight: 850; letter-spacing: -.04em; }
+  #hud.driving #telemetry > div:nth-child(2):has(#heading[data-limit='']) { display: none; }
+  #hud.driving :is(#bottom, .middle) { position: static; filter: none; }
+  #hud.driving #aim { position: absolute; left: 50%; right: auto; top: auto; bottom: var(--base); transform: translateX(-50%); width: max-content; max-width: 116px; margin: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; background: none; border: 0; box-shadow: none; text-shadow: 0 1px 3px #000d; }
+
+  /* Steering under the left thumb, pedals under the right one. */
+  #hud.driving #hydraulics { position: absolute; left: var(--side); right: var(--side); bottom: var(--base); width: auto; transform: none; display: flex; justify-content: space-between; align-items: flex-end; gap: 0; padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; pointer-events: none; }
+  #hud.driving #hydraulics > div { gap: 9px; }
+  #hud.driving #hydraulics > div:nth-child(1) { order: 2; display: flex; flex-direction: column; }
+  #hud.driving #hydraulics > div:nth-child(2) { order: 1; display: flex; }
+  #hud.driving #hydraulics button { width: 66px; height: 66px; border-radius: 18px; font-size: 26px; background: #12171a8c; border: 1px solid #ffffff42; }
+  #hud.driving #hydraulics > div:nth-child(1) button:first-of-type { height: 78px; }
+  #hud.driving #hydraulics button.pressed { background: #ffbd0bd9; color: #17191a; border-color: #ffbd0b; transform: none; }
+
+  /* The horn stays out of the way, above the steering. */
+  #hud.driving #special { position: absolute; left: var(--side); bottom: calc(var(--base) + 78px); width: 46px; height: 46px; padding: 0; justify-content: center; border-radius: 50%; background: #12171a8c; border: 1px solid #ffffff2b; }
+
+  /* Story: what to do, in one or two lines, and the phone beside it. */
+  #hud.driving .story-top { top: var(--top); left: 50%; transform: translateX(-50%); height: 42px; align-items: center; gap: 8px; padding: 0 14px; border-radius: 21px; background: var(--veil); }
+  #hud.driving .story-money { font-size: 17px; }
+  #hud.driving .story-stars { font-size: 16px; letter-spacing: 0; }
+  #hud.driving .story-card { top: calc(var(--top) + 52px); left: var(--side); width: auto; max-width: min(310px, calc(100vw - 2 * var(--side) - 98px)); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; padding: 7px 7px 7px 11px; background: var(--veil); border-radius: 10px; }
+  #hud.driving .story-card > b { display: none; }
+  #hud.driving .story-card.between > b { display: block; font-size: 13px; line-height: 1.25; }
+  #hud.driving .story-card p { margin: 0; font-size: 13px; line-height: 1.28; }
+  #hud.driving .story-card.between p { font-size: 12px; font-weight: 500; }
+  #hud.driving .story-row { grid-column: 1; gap: 10px; }
+  #hud.driving .story-clock { font-size: 17px; line-height: 1.2; }
+  #hud.driving .story-cargo { font-size: 12px; }
+  #hud.driving .story-phone { grid-column: 2; grid-row: 1 / span 3; width: 40px; height: 40px; margin: 0; padding: 0; border-radius: 50%; }
+  #hud.driving .story-phone span { display: none; }
+  #hud.driving .story-banner { top: 27%; padding: 10px 18px; }
+  #hud.driving .story-arrest { top: 40%; width: max-content; max-width: 88vw; }
+  #hud.driving #message { top: 27%; max-width: 84vw; text-align: center; }
+  /* While somebody talks there is nothing to steer. */
+  #hud.driving:has(.story-talk:not([hidden])) :is(#hydraulics, #special, #telemetry, #aim) { visibility: hidden; }
+  .story-foot kbd { display: none; }
+  .story-foot button { min-height: 44px; padding-inline: 20px; }
+}
+/* Upright, the steering takes more room than the pedals: the speed goes to the middle of what is left. */
+@media (pointer: coarse) and (orientation: portrait), (max-width: 690px) and (orientation: portrait) {
+  #hud.driving :is(#telemetry, #aim) { left: calc(50% + 37px); }
+}
+/* Lying down there is room beside the thumbs, but little height. */
+@media (pointer: coarse) and (max-height: 540px) {
+  #hud.driving #hydraulics button { width: 62px; height: 58px; }
+  #hud.driving #hydraulics > div:nth-child(1) button:first-of-type { height: 66px; }
+  #hud.driving #special { bottom: calc(var(--base) + 68px); }
+  #hud.driving #aim { max-width: 300px; }
+}
+#pace { display: block; margin: -4px 0 12px; font-size: 13px; color: #c3cdcd; font-variant-numeric: tabular-nums; }
+/* Wanted: the vehicle cannot be changed, so its place goes to the stars. */
+@media (pointer: coarse) and (max-width: 560px), (max-width: 560px) {
+  #hud.driving:has(.story-stars:not(:empty)) #vehicle { display: none; }
+  #hud.driving:has(.story-stars:not(:empty)) .story-top { left: calc(50% - 24px); padding: 0 11px; gap: 6px; }
+  #hud.driving:has(.story-stars:not(:empty)) .story-money { font-size: 15px; }
+}
+/* Working machines, upright: no title, and controls low enough to leave the main button free. */
+@media (max-width: 555px) {
+  #hud:not(.driving) :is(.brand h1, .location) { display: none; }
+  #hud:not(.driving) .fleet { margin-top: 0; }
+  #hud:not(.driving) :is(#align, #camera) { width: 38px; padding: 0; }
+  #hud:not(.driving) :is(#align, #camera) span, #hud:not(.driving) #overall { display: none; }
+  #hud.combat:not(.driving) #tools { display: none; }
+  #hud:not(.driving) #telemetry { top: 62px; }
+  #hud:not(.driving) #route { top: 62px; }
+  #hud:not(.driving):not(.digging) #hydraulics { grid-template-columns: repeat(3, 1fr); width: min(94vw, 390px); }
+  #hud.digging #bottom { bottom: 205px; }
+}

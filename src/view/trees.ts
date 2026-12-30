@@ -2,6 +2,7 @@ import * as T from 'three'
 import type { Tree } from '../geo/garden.ts'
 import { grain, shade } from './grain.ts'
 import { Splinters } from './splinters.ts'
+import { breeze, LEAF, leafDepth, sprigs, sprinkle } from './leaves.ts'
 import { reveal } from './reveal.ts'
 
 type P = [number, number, number]
@@ -10,6 +11,7 @@ class Sculpt {
   private position: number[] = []
   private normal: number[] = []
   private color: number[] = []
+  private leaf: number[] = []
   private tint = new T.Color()
   private corner(p: P, n: P, color: number, light: number) {
     const l = Math.hypot(...n) || 1
@@ -17,6 +19,11 @@ class Sculpt {
     this.normal.push(n[0] / l, n[1] / l, n[2] / l)
     this.tint.setHex(color).multiplyScalar(light)
     this.color.push(this.tint.r, this.tint.g, this.tint.b)
+    this.leaf.push(0, 0, 0)
+  }
+  /** Sprigs of leaves over a crown, within its outline. */
+  sprigs(color: number, count: number, centre: P, size: P, seed: number, scale: number) {
+    sprinkle(count, centre, size, seed, scale, (p, n, light, leaf) => { this.corner(p, n, color, light * 1.1); this.leaf.splice(-3, 3, ...leaf) })
   }
   trunk(color: number, y0: number, y1: number, r0: number, r1: number, sides: number, lean = 0) {
     const at = (k: number, top: number): P => {
@@ -71,6 +78,7 @@ class Sculpt {
     geo.setAttribute('position', new T.Float32BufferAttribute(this.position, 3))
     geo.setAttribute('normal', new T.Float32BufferAttribute(this.normal, 3))
     geo.setAttribute('color', new T.Float32BufferAttribute(this.color, 3))
+    geo.setAttribute('leaf', new T.Float32BufferAttribute(this.leaf, 3))
     return geo
   }
 }
@@ -87,6 +95,7 @@ const shapes: [() => T.BufferGeometry, () => T.BufferGeometry][] = [
     s.clump(0x5c7c3b, [0.42, 1.45, 0.24], [0.56, 0.5, 0.56], 1, 4, mid)
     s.clump(0x5f8040, [-0.4, 1.5, 0.22], [0.56, 0.52, 0.56], 1, 7, mid)
     s.clump(0x587638, [0.02, 1.42, -0.46], [0.54, 0.48, 0.52], 1, 9, mid)
+    s.sprigs(0x6d8d45, 52, [0, 1.62, 0], [1.0, 0.92, 1.0], 5, 0.27)
     return s.build()
   }, () => {
     const s = new Sculpt()
@@ -115,6 +124,7 @@ const shapes: [() => T.BufferGeometry, () => T.BufferGeometry][] = [
     s.clump(0x4d6c3a, [0.1, 2.1, 0], [0.8, 0.42, 0.8], 1, 2, mid)
     s.clump(0x456235, [0.55, 1.88, 0.2], [0.5, 0.3, 0.48], 1, 5, mid)
     s.clump(0x486637, [-0.4, 1.8, -0.25], [0.55, 0.3, 0.52], 1, 8, mid)
+    s.sprigs(0x4f6f3b, 44, [0.1, 2.0, 0], [0.98, 0.5, 0.94], 9, 0.23)
     return s.build()
   }, () => {
     const s = new Sculpt()
@@ -137,22 +147,24 @@ const shapes: [() => T.BufferGeometry, () => T.BufferGeometry][] = [
     return s.build()
   }],
 ]
-const foliage = new T.MeshLambertMaterial({ vertexColors: true })
+const foliage = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
 /** Palm leaves are flat and must be seen from below as well. */
 const fronds = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
 foliage.onBeforeCompile = fronds.onBeforeCompile = (shader) => {
-  shader.uniforms.grain = grain
+  shader.uniforms.grain = grain; shader.uniforms.sprigs = sprigs; shader.uniforms.breeze = breeze
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vLeaf; varying float vFar;')
+    .replace('#include <common>', LEAF.vertexCommon + '\nvarying vec3 vLeaf; varying float vFar;').replace('#include <begin_vertex>', LEAF.vertexMove)
     .replace('#include <project_vertex>', '#include <project_vertex>\nvLeaf = position * length(instanceMatrix[1].xyz); vFar = -mvPosition.z;')
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>
+    .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n if (vSprig.z > .5) normal = normalize(vNormal);')
+    .replace('#include <common>', LEAF.fragmentCommon + `
       varying vec3 vLeaf; varying float vFar;
       uniform sampler2D grain;`)
     // Crowns between the camera and the machine dissolve instead of hiding it.
     .replace('#include <color_fragment>', `#include <color_fragment>
       if (vFar < 15. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(7., 15., vFar)) discard;
-      float close = 1. - smoothstep(40., 150., vFar);
+      ${LEAF.cut}
+      float close = (1. - smoothstep(40., 150., vFar)) * step(vSprig.z, .5);
       if (close > 0.) {
         bool wood = diffuseColor.r > diffuseColor.g;
         vec2 uvDetail = wood ? vec2((vLeaf.x + vLeaf.z) * .32, vLeaf.y * .035)
@@ -177,8 +189,10 @@ function contactAngle(tree: Planted, dx: number, dz: number) {
   const local = new T.Vector3(), m = tree.upright.elements
   let slope = 0
   for (const mesh of [tree.near, tree.far]) {
-    const vertices = mesh.geometry.getAttribute('position')
+    const vertices = mesh.geometry.getAttribute('position'), leaf = mesh.geometry.getAttribute('leaf')
     for (let i = 0; i < vertices.count; i++) {
+      // Leaves give way; the trunk rests on what is firm.
+      if (leaf.getZ(i) > 0.5) continue
       local.fromBufferAttribute(vertices, i)
       if (local.y <= 0) continue
       const run = (m[0] * dx + m[2] * dz) * local.x + (m[8] * dx + m[10] * dz) * local.z
@@ -216,6 +230,7 @@ export class Trees {
     for (const { kind, cx, cz, list } of cells.values()) {
       const [near, far] = geometry[kind].map((geo) => new T.InstancedMesh(geo, kind === 1 ? fronds : foliage, list.length))
       near.castShadow = near.receiveShadow = true
+      near.customDepthMaterial = leafDepth
       list.forEach((id, index) => {
         const [x, z, r] = trees[id], a = Math.abs(Math.sin(id * 12.9898) * 43758.5453) % 1, b = (a * 7.31) % 1
         q.setFromAxisAngle(UP, a * 6.28)

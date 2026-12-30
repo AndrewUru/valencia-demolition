@@ -2,12 +2,15 @@ import * as T from 'three'
 import { random } from '../config.ts'
 import type { Block, City, Ground, Street } from '../geo/city.ts'
 import { roofCatalog } from '../geo/roofs.ts'
+import { AIR, air } from './air.ts'
 import { drape, type River } from '../geo/river.ts'
 import { contains, pointDistance, type XY } from '../geo/projection.ts'
 import { spaced } from '../traffic/network.ts'
 import { triangles } from './garden.ts'
 import { grain } from './grain.ts'
 import { asphaltPhoto, grassPhoto, pavingPhoto } from './photo-surfaces.ts'
+import { numberOf } from './layout.ts'
+import { leafDepth, leafy, leafyCrown } from './leaves.ts'
 import { reveal } from './reveal.ts'
 
 // The source photographs are embedded so the standalone build works offline.
@@ -30,7 +33,7 @@ const roofAtlas = { value: roofTexture }
 
 const TILE = 240
 /** Distances at which a tile is built, drops its trees and is discarded. Fog hides the edge. */
-const BUILD = 1250, WOODS = 620, DROP = 1700
+const WOODS = 620
 
 const walls = [0xe3d3b4, 0xd9c19a, 0xe9e0cd, 0xd2b48f, 0xc98f6b, 0xdccfb8, 0xb8795a, 0xe6dac2, 0xcfc6b5, 0xd8b98d, 0xc7b8a1, 0xeee7d8]
 const roofs = [0xb7aea0, 0xa8543c, 0xb56a4c, 0xc2b9aa, 0x9f9a90, 0xb2604a]
@@ -38,6 +41,7 @@ const roofs = [0xb7aea0, 0xa8543c, 0xb56a4c, 0xc2b9aa, 0x9f9a90, 0xb2604a]
 /** Windows, balconies and shop fronts are worked out in the shader from the position on each wall. */
 const facade = new T.MeshLambertMaterial({ vertexColors: true })
 facade.onBeforeCompile = (s) => {
+  Object.assign(s.uniforms, air)
   s.uniforms.grain = grain
   s.uniforms.roofAtlas = roofAtlas
   s.uniforms.roofReady = roofReady
@@ -47,11 +51,15 @@ facade.onBeforeCompile = (s) => {
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', `#include <common>
       varying vec4 vWall; varying vec2 vRoof; varying float vFar; uniform sampler2D grain; uniform sampler2D roofAtlas; uniform float roofReady;
+      ${AIR}
+      // Glass of this point, and light that comes out through it.
+      float mirror = 0.; vec3 inside = vec3(0.);
       float band(float v, float a, float b) { float w = fwidth(v) * .7 + .004; return smoothstep(a - w, a + w, v) * (1. - smoothstep(b - w, b + w, v)); }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
       // u along the wall, height, height of the building and a number of its own.
       if (vWall.x > -.5) {
-        float top = vWall.z, seed = vWall.w, y = vWall.y;
+        // Rounded: the last digits change from one pixel to the next and would spoil the sums below.
+        float top = vWall.z, seed = floor(vWall.w * 4096. + .5) / 4096., y = vWall.y;
         float fade = 1. - smoothstep(140., 520., vFar);
         float weather = texture2D(grain, vec2(vWall.x, y) * .035 + seed).r;
         diffuseColor.rgb *= .91 + weather * .18;
@@ -65,25 +73,51 @@ facade.onBeforeCompile = (s) => {
           vec3 stone = mix(diffuseColor.rgb * .76, vec3(.36, .34, .31), .28);
           float opening = band(u, mix(.38, .1, shops), mix(.62, .9, shops)) * band(y, .12, mix(2.6, 3.1, shops));
           vec3 frontage = kind < .3 ? vec3(.3, .31, .32) : kind < .72 ? vec3(.1, .14, .16) : vec3(.23, .15, .1);
+          float close = 1. - smoothstep(45., 130., vFar);
+          if (kind < .3) frontage *= 1.25 + .35 * sin(y * 52.) * close;
+          else if (kind < .72) {
+            // Shop window: plinth, two uprights and a transom.
+            float bars = max(max(band(u, .355, .372), band(u, .628, .645)), max(band(y, 2.42, 2.5), max(band(u, .1, .118), band(u, .882, .9))));
+            frontage = mix(frontage, vec3(.42, .4, .36) * (.5 + kind), bars * close);
+            frontage = mix(frontage, stone * .7, (1. - smoothstep(.42, .46, y)) * step(u, .355));
+          } else {
+            // Panelled wooden doors with a handle.
+            float leaf = fract(u * 6.), panels = band(leaf, .16, .84) * max(band(y, .35, 1.25), band(y, 1.45, 2.6));
+            frontage *= .8 + .45 * panels * close;
+            frontage = mix(frontage, vec3(.07, .05, .04), band(leaf, -.02, .035) * close);
+          }
           diffuseColor.rgb = mix(stone, frontage, opening * mix(.55, .92, fade));
           float signboard = band(y, 3.15, 3.5) * band(u, .06, .94) * shops * step(.48, kind);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .25, .14) * (.7 + kind * .5), signboard * fade);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(mix(vec3(.42, .12, .08), vec3(.07, .24, .2), step(.6, fract(kind * 13.7))), mix(vec3(.08, .13, .24), vec3(.62, .5, .28), step(.5, fract(kind * 29.3))), step(.5, fract(kind * 5.9))), signboard * fade);
           diffuseColor.rgb *= 1. - .12 * band(y, 3.65, 3.85) * fade;
+          mirror = opening * shops * step(.3, kind) * step(kind, .72) * .85;
+          // At night some shops leave their lights on, brighter towards the ceiling.
+          inside = mix(vec3(1., .6, .27), vec3(.7, .88, 1.), step(.8, kind)) * mirror * step(.5, fract(kind * 7.3)) * (.3 + .3 * smoothstep(0., 3., y));
         } else {
           float level = max(2.7, (top - ground) / max(1., floor((top - ground) / 3.15)));
           float cellW = 2.6 + fract(seed * 7.31) * 1.3, u = fract(vWall.x / cellW), v = fract((y - ground) / level);
           float id = fract(sin(dot(vec2(floor(vWall.x / cellW), floor((y - ground) / level)), vec2(12.9, 78.2)) + seed * 40.) * 43758.5);
           float narrow = mix(mix(.24, .33, fract(seed * 3.7)), .14, modern);
           float bottom = mix(.13, .08, modern), upper = mix(.76, .84, modern);
-          float glass = band(u, narrow, 1. - narrow) * band(v, bottom, upper);
+          float hole = band(u, narrow, 1. - narrow) * band(v, bottom, upper);
+          // The pane stands a hand's breadth inside the wall: from one side, the jamb hides part of it.
+          vec3 wallN = inverseTransformDirection(normalize(vNormal), viewMatrix), toEye = inverseTransformDirection(normalize(vViewPosition), viewMatrix);
+          float ahead = max(.28, dot(toEye, wallN));
+          vec2 slide = vec2(dot(toEye, vec3(-wallN.z, 0., wallN.x)), toEye.y) / ahead * .17 * (1. - modern * .5) * (1. - smoothstep(60., 160., vFar));
+          float glass = hole * band(u + slide.x / cellW, narrow, 1. - narrow) * band(v + slide.y / level, bottom, upper);
+          float jamb = hole - glass;
           float frame = band(u, narrow - .045, 1.045 - narrow) * band(v, bottom - .04, upper + .045);
           float blind = step(.57, id) * step(.76 - (id - .5) * .75, v) * (1. - modern);
+          mirror = glass * (1. - blind) * mix(.8, 1., modern);
+          float home = step(.7, fract(id * 17.3 + seed));
+          inside = mix(vec3(1., .5, .17), vec3(1., .74, .42), fract(id * 5.1)) * glass * home * mix(.6, .25, blind) * (.55 + .5 * fract(id * 31.7)) * (.75 + .35 * v);
           vec3 pane = mix(vec3(.095, .14, .17) + .08 * id, vec3(.48, .43, .34), blind);
           pane = mix(pane, vec3(.18, .27, .31) + .07 * id, modern);
           diffuseColor.rgb *= 1. - .1 * band(v, .93, 1.) * fade;
           diffuseColor.rgb *= 1. - .15 * frame * fade;
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25, frame * (1. - glass) * fade);
           diffuseColor.rgb = mix(diffuseColor.rgb, pane, glass * mix(.62, .94, fade));
+          diffuseColor.rgb *= 1. - .52 * jamb;
           // Sills, balcony slabs and fine iron rails add depth without new objects.
           float sill = band(u, narrow - .08, 1.08 - narrow) * band(v, bottom - .06, bottom - .015);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .67, sill * fade);
@@ -106,6 +140,17 @@ facade.onBeforeCompile = (s) => {
         diffuseColor.rgb *= .88 + .2 * weather - .09 * seam * (1. - smoothstep(100., 350., vFar));
         }
       }`)
+    .replace('#include <opaque_fragment>', `
+      if (mirror > .01) {
+        vec3 eye = normalize(vViewPosition);
+        float facing = max(dot(eye, normal), 0.);
+        vec3 bounce = inverseTransformDirection(reflect(-eye, normal), viewMatrix);
+        // Low rays meet the houses across the street, not the sky.
+        vec3 street = airHorizon * mix(.14, .22, airDay);
+        outgoingLight = mix(outgoingLight, mix(street, airTone(bounce), smoothstep(.02, .3, bounce.y)), mirror * (.1 + .75 * pow(1. - facing, 4.)));
+      }
+      outgoingLight += inside * airLamps * 1.5;
+      #include <opaque_fragment>`)
 }
 /** Streets: `lane` holds metres from the middle, metres along, half width and whether cars use it. */
 const asphalt = new T.MeshLambertMaterial({ vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })
@@ -160,7 +205,13 @@ flat.onBeforeCompile = (s) => {
 const greens: Record<Ground, number> = { park: 0x71894c, grass: 0x648e41, pitch: 0x4f8a56, water: 0x4c8d95 }
 
 const crown = new T.IcosahedronGeometry(1, 1), trunk = new T.CylinderGeometry(0.7, 1, 1, 5).translate(0, 0.5, 0)
-const leaf = new T.MeshLambertMaterial({ flatShading: true }), bark = new T.MeshLambertMaterial({ color: 0x6d573f })
+const leaf = new T.MeshLambertMaterial(), bark = new T.MeshLambertMaterial({ color: 0x6d573f })
+leaf.onBeforeCompile = (s) => {
+  s.uniforms.grain = grain
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeaf = position * 2.3 + instanceMatrix[3].xyz;')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf; uniform sampler2D grain;')
+    .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .58 + .85 * texture2D(grain, vLeaf.xy * .1 + vLeaf.zz * vec2(.071, -.063)).g;')
+}
 reveal(leaf)
 reveal(bark)
 {
@@ -172,7 +223,12 @@ reveal(bark)
     const k = seen.get(key)!
     p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k)
   }
+  // Rounded by its light, although it has few faces.
+  const n = crown.getAttribute('normal')
+  for (let i = 0; i < p.count; i++) { const l = Math.hypot(p.getX(i), p.getY(i) + 0.2, p.getZ(i)); n.setXYZ(i, p.getX(i) / l, (p.getY(i) + 0.2) / l, p.getZ(i) / l) }
 }
+/** Trees around the player that have leaves of their own, and the most of them at once. */
+const CLOSE = 260
 
 type Tile = { x: number; z: number; blocks: Block[]; streets: { street: Street; from: number; run: number }[]; grounds: { kind: Ground; ring: XY[] }[]; trees: XY[]; group?: T.Group; woods?: T.InstancedMesh[]; down: Set<number> }
 
@@ -183,8 +239,15 @@ export class CityView {
   private pose = new T.Matrix4()
   private pitches: { ring: XY[]; centre: XY }[]
   private river?: River
+  /** Metres of city that are built. What is well beyond is dropped. */
+  far = 1250
+  private close = new T.InstancedMesh(leafyCrown(), leafy, CLOSE)
+  private shown = new Map<string, { t: Tile; k: number }>()
+  private from = { x: Infinity, z: Infinity, reach: -1 }
   constructor(city: City, river?: River) {
     this.river = river
+    Object.assign(this.close, { count: 0, frustumCulled: false, castShadow: true, receiveShadow: true, customDepthMaterial: leafDepth })
+    this.close.setColorAt(0, tint.setHex(0xffffff))
     this.pitches = city.grounds.filter((g) => g.kind === 'pitch').map((g) => ({ ring: [...g.ring, g.ring[0]], centre: middle(g.ring) }))
     const at = (x: number, z: number) => {
       const i = Math.floor(x / TILE), j = Math.floor(z / TILE), key = i + ',' + j
@@ -208,19 +271,46 @@ export class CityView {
   }
   /** Build what is near a point: everything at once, or the closest missing tile. */
   update(x: number, z: number, all = false) {
-    let next: Tile | undefined, best = BUILD
+    let next: Tile | undefined, best = this.far
     for (const t of this.tiles.values()) {
       const d = Math.hypot(t.x - x, t.z - z)
       if (t.group) {
-        if (d > DROP) this.drop(t)
-        else for (const m of t.woods!) m.visible = d < WOODS
-      } else if (d < BUILD) {
+        if (d > this.far * 1.36) this.drop(t)
+        else { t.group.visible = d < this.far * 1.12; for (const m of t.woods!) m.visible = d < Math.min(WOODS, this.far * 0.6) }
+      } else if (d < this.far) {
         if (all) this.make(t, d < WOODS)
         else if (d < best) { best = d; next = t }
       }
     }
     if (next) this.make(next, best < WOODS)
     return !!next
+  }
+  /** Give the trees within `reach` a crown with leaves, in place of the simple one. */
+  foliage(x: number, z: number, reach: number) {
+    if (reach === this.from.reach && Math.hypot(x - this.from.x, z - this.from.z) < 10) return
+    this.from = { x, z, reach }
+    const next: { t: Tile; k: number; key: string; d: number }[] = []
+    if (reach) for (let i = Math.floor((x - reach) / TILE); i <= Math.floor((x + reach) / TILE); i++) for (let j = Math.floor((z - reach) / TILE); j <= Math.floor((z + reach) / TILE); j++) {
+      const key = i + ',' + j, t = this.tiles.get(key)
+      if (t?.woods?.length) t.trees.forEach((p, k) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < reach && !t.down.has(k)) next.push({ t, k, key: key + ':' + k, d }) })
+    }
+    next.sort((a, b) => a.d - b.d).splice(CLOSE)
+    const keep = new Set(next.map((n) => n.key))
+    for (const [key, { t, k }] of this.shown) if (!keep.has(key)) { if (t.woods?.length && !t.down.has(k)) this.crown(t, k, true); this.shown.delete(key) }
+    next.forEach(({ t, k, key }, i) => {
+      if (!this.shown.has(key)) { this.shown.set(key, { t, k }); this.crown(t, k, false) }
+      this.close.setMatrixAt(i, top(t.trees[k], this.river, this.pose))
+      this.close.setColorAt(i, hue(t.trees[k]))
+    })
+    this.close.count = next.length
+    this.close.instanceMatrix.needsUpdate = this.close.instanceColor!.needsUpdate = true
+  }
+  /** Crowns with leaves, which do not belong to any tile. */
+  get leaves() { return this.close }
+  private crown(t: Tile, k: number, on: boolean) {
+    const m = t.woods![0]
+    m.setMatrixAt(k, on ? top(t.trees[k], this.river, this.pose) : this.pose.makeScale(0, 0, 0))
+    m.instanceMatrix.needsUpdate = true
   }
   /** Trees do not stop a heavy machine. */
   fell(x: number, z: number, reach: number, y = 0) {
@@ -235,6 +325,7 @@ export class CityView {
         hit = true
       })
     }
+    if (hit) this.from.reach = -1
     return hit
   }
   private drop(t: Tile) {
@@ -244,6 +335,7 @@ export class CityView {
       else if (o instanceof T.Mesh) o.geometry.dispose()
     })
     t.group = t.woods = undefined
+    for (const [key, s] of this.shown) if (s.t === t) this.shown.delete(key)
   }
   private make(t: Tile, near: boolean) {
     const g = (t.group = new T.Group())
@@ -270,7 +362,7 @@ function blocks(list: Block[]) {
     // The shader counts floors from the foot of the wall.
     const { ring, height, seed, base = 0 } = block, tall = height - base
     const observed = roofCatalog.get(block)
-    const own = noise(seed), n = ring.length
+    const own = numberOf(block), n = ring.length
     tint.setHex(walls[Math.floor(own * walls.length)]).multiplyScalar(0.9 + noise(seed + 0.5) * 0.18)
     const cellW = 2.6 + (own * 7.31 % 1) * 1.3, parapet = tall > 7 && own > .6
     for (let i = 0; i < n; i++) {
@@ -448,14 +540,20 @@ function roads(list: Tile['streets'], river?: River) {
   return mesh
 }
 const leaves = [0x587a3d, 0x4e6c37, 0x6a8a45, 0x5f7d44, 0x748f4f]
+const hue = ([x, z]: XY) => tint.setHex(leaves[Math.floor(noise(x * 1.7 + z) * 5)])
+/** Place and size of a crown. */
+function top([x, z]: XY, river: River | undefined, m: T.Matrix4) {
+  const r = noise(x * 1.7 + z), h = 3.2 + r * 2.2, w = 1.7 + noise(x - z * 2.3) * 1.4
+  return m.makeRotationY(r * 6).scale(new T.Vector3(w, w * 0.95, w)).setPosition(x, (river?.ground(x, z) ?? 0) + h + w * 0.45, z)
+}
 function woods(list: XY[], down: Set<number>, river?: River) {
   if (!list.length) return []
   const tops = new T.InstancedMesh(crown, leaf, list.length), stems = new T.InstancedMesh(trunk, bark, list.length), m = new T.Matrix4()
   list.forEach(([x, z], i) => {
-    const y = river?.ground(x, z) ?? 0, r = noise(x * 1.7 + z), h = down.has(i) ? 0 : 3.2 + r * 2.2, w = down.has(i) ? 0 : 1.7 + noise(x - z * 2.3) * 1.4
+    const y = river?.ground(x, z) ?? 0, gone = down.has(i), h = gone ? 0 : 3.2 + noise(x * 1.7 + z) * 2.2
     stems.setMatrixAt(i, m.makeScale(0.17, h, 0.17).setPosition(x, y - 0.1, z))
-    tops.setMatrixAt(i, m.makeRotationY(r * 6).scale(new T.Vector3(w, w * 0.95, w)).setPosition(x, y + h + w * 0.45, z))
-    tops.setColorAt(i, tint.setHex(leaves[Math.floor(r * 5)]))
+    tops.setMatrixAt(i, gone ? m.makeScale(0, 0, 0) : top([x, z], river, m))
+    tops.setColorAt(i, hue([x, z]))
   })
   tops.castShadow = true
   return [tops, stems]

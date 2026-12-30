@@ -80,13 +80,28 @@ El Museu, el Palau y l'Àgora usan variantes ficticias de `HEAVY` con pluma más
 
 `src/view/crafts.ts` define los modelos con las herramientas de `src/view/kit.ts`, que funden las piezas por material y animan las orugas según el recorrido de cada lado. Son diseños propios con proporciones genéricas. `src/view/arsenal.ts` los dibuja una vez tras la pantalla de carga, para que elegir una máquina no detenga el juego, y `src/view/chase.ts` es su cámara. `Building.sync` reescribe solo las piezas que se mueven o acaban de cambiar.
 
+## Luz y acabado
+
+- `src/view/air.ts` calcula el cielo, el sol y las luces para cualquier hora, sin escena. Sus uniformes los comparten el cielo, el agua, los cristales de las fachadas y las farolas.
+- `src/view/sky.ts` los aplica y prepara el reflejo de los materiales brillantes a partir del mismo cielo, cada doce minutos de juego.
+- `src/view/finish.ts` es el acabado: sombras de contacto a media resolución desde la profundidad, halo en cinco tamaños, tono, color y grano. La escena se dibuja una sola vez y no hay dependencias nuevas.
+- `src/view/lamps.ts` coloca farolas en las calles cercanas. Su luz y la de los faros del tráfico son manchas aditivas sobre el suelo; solo los faros del jugador iluminan de verdad.
+- `src/view/occlusion.ts` deja sin dibujar los monumentos y plazas que tapan los edificios, con rayos a las esquinas de su caja; los trenes hacen lo mismo. La distancia de ciudad y la niebla dependen de la calidad.
+- `src/view/cast.ts` coloca a los personajes donde hay que ir, según `Career.host`, y los rótulos de los locales y negocios.
+- `src/view/balconies.ts` añade balcones, cornisas, toldos, contraventanas y aparatos de aire a las fachadas cercanas, con las mismas cuentas que el sombreador que las pinta de lejos (`layout.ts`). Las ventanas se ven hundidas en el muro por desplazamiento en el sombreador, sin geometría.
+- `src/view/leaves.ts` genera las hojas y su sombra. `CityView.foliage` da copas con hojas a los árboles cercanos y devuelve las sencillas al alejarse.
+- `src/view/quality.ts` define las tres calidades y decide cuándo cambiar en automático.
+
 ## Tráfico
 
 - `scripts/import-roads.ts` divide las calles en tramos entre cruces, aplica sentidos y giros prohibidos y conserva solo el mayor conjunto en el que desde cualquier tramo se llega a todos los demás.
 - `src/traffic/network.ts` crea los carriles, los recortes en los cruces, las trayectorias de giro y sus conflictos (por geometría), y calcula rutas con A*. Calcular paradas y conflictos de toda la ciudad lleva unos 10 s, así que lo hace el importador (`Network.detail()`) y el juego solo los lee (`Network.learn()`). Si se cambia la geometría de los carriles hay que volver a importar.
 - `src/traffic/traffic.ts` mueve los coches a 60 pasos por segundo, sin cuerpos de Rapier. Cada uno guarda la distancia, reserva su paso por el cruce y rodea lo que bloquea su carril si hay otro libre. Tras un golpe pasa a deslizarse como un obstáculo. Aparecen y se retiran fuera de la vista.
+- `src/traffic/police.ts` convierte una patrulla del tráfico en perseguidora: `Traffic.enlist` la saca de su carril y `discharge` la devuelve. De lejos sigue las calles legales hacia el último sitio donde se vio al jugador; de cerca va directa y frena a su lado. Las infracciones solo cuentan si una patrulla con línea de visión las ve.
 - `World.flow()` presenta al tráfico la máquina del jugador y aplica el choque. El turismo es una máquina más de `arsenal.ts`, con modo `road` y sin armas.
-- `src/view/cars.ts` dibuja todos los coches con 11 mallas instanciadas como máximo, las flechas de la ruta y la vista de depuración (F4).
+- `SIZES` reúne medidas, masa, aceleración y frecuencia de cada tipo. Los vehículos largos solo toman giros en los que caben (`roomy`) y no sueltan el cruce hasta que sale la cola. Un coche adelanta a otro más lento tras avisar con el intermitente, y nadie entra en un cruce al que el jugador va a llegar a la vez.
+- `src/traffic/signals.ts` agrupa los cruces de calles principales y calcula el color a partir de un reloj, sin guardar estado por semáforo. El rojo impide reservar el cruce; las reservas y la preferencia siguen actuando en verde. `src/view/signals.ts` dibuja postes y líneas de detención.
+- `src/view/cars.ts` dibuja todos los vehículos con 28 mallas instanciadas como máximo; las abolladuras y el quemado se calculan en el material con un atributo por instancia. También dibuja las flechas de la ruta y la vista de depuración (F4).
 
 ## Ferrocarril
 

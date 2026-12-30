@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { XY } from '../geo/projection.ts'
-import { toLocal } from '../mission/frame.ts'
+import { toComplex, toLocal } from '../mission/frame.ts'
 import { nordFrame } from '../mission/nord.ts'
 import { LOW, RING, SEATS, TALL, TORERO } from '../mission/quarter.ts'
 import { box, extrude, regular } from '../mission/solid.ts'
@@ -73,6 +73,8 @@ export class QuarterView {
     })
     return hit
   }
+  /** Lamp posts still standing, on the map. */
+  get lights(): XY[] { return this.props.slice(0, 2).flatMap((p) => p.list.filter((o) => !o.down).map((o) => toComplex(nordFrame, o.x, o.z))) }
   restore() {
     for (const p of this.props) { p.list.forEach((o, i) => { o.down = false; this.set(p, i) }); p.mesh.computeBoundingSphere() }
   }

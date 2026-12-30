@@ -11,7 +11,7 @@ test('default, unknown and retired URLs show the start screen; explicit ones cho
 })
 
 test('the start screen offers every landmark and hides the game until one is chosen', () => {
-  const nodes = Object.fromEntries(['scenarios', 'loading', 'view', 'places', 'driveIcon'].map((id) => [id, { hidden: true, innerHTML: '' }]))
+  const nodes = Object.fromEntries(['scenarios', 'loading', 'view', 'places', 'driveIcon', 'storyIcon', 'storyNote', 'storyAgain'].map((id) => [id, { hidden: true, innerHTML: '' }]))
   globalThis.document = { getElementById: (id) => nodes[id] }
   assert.equal(enter(''), undefined)
   assert.equal(nodes.scenarios.hidden, false)
@@ -20,6 +20,8 @@ test('the start screen offers every landmark and hides the game until one is cho
   assert.equal(PLACEMENTS[enter('?mission=museu')].id, 'museu')
   assert.equal(nodes.scenarios.hidden, true)
   assert.ok(!nodes.loading.hidden && !nodes.view.hidden)
+  assert.ok(nodes.storyAgain.hidden, 'no saved game, nothing to start again')
+  assert.equal(PLACEMENTS[enter('?story=1')].id, 'nord')
 })
 
 test('nothing of the first scenario is left in the page', () => {

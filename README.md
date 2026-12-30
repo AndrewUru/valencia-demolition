@@ -33,9 +33,31 @@ Los trenes circulan por el trazado real y paran en sus estaciones. Cerca de una 
 
 Al bajar, la máquina aparece en el carril más cercano a la salida. Los trenes frenan ante las máquinas y no se pueden atravesar ni destruir. Para empezar junto a la estación: `?mission=nord&vehicle=car`. Con `?mission=nord&trains=0` se arranca sin trenes en marcha; van entrando con el tiempo.
 
+## Modo historia: «Llegar sin nada»
+
+`?story=1`, o la primera tarjeta de la pantalla de inicio. Álex llega a la Estació del Nord con doce euros y un patinete, reparte para una casa de comidas de Russafa y acaba peleando la calle entera a una inmobiliaria. Son diez misiones, encargos sueltos entre ellas y negocios que dan ingresos. La partida se guarda en el navegador; `?story=new` la borra y empieza de nuevo. El guion está en [docs/HISTORIA.md](docs/HISTORIA.md).
+
+| Tecla | Acción |
+| --- | --- |
+| W/S, A/D, Espacio | Conducir y frenar |
+| J | Móvil: encargos, negocios y dejar la misión |
+| V | Cambiar entre patinete y turismo, parado |
+| Espacio o Intro | Seguir una conversación |
+
+Si una patrulla te ve saltarte un semáforo, correr 25 km/h por encima del límite o chocar, te sigue. Hay tres niveles de búsqueda. Se termina al pasar un rato sin que nadie te vea; en el cauce del Túria, bajo el nivel de las calles, no te ven.
+
+## Calidad gráfica y hora del día
+
+Se eligen en el menú de pausa (P) y se recuerdan en el navegador.
+
+- **Calidad:** Baja dibuja directamente; Media añade halos, tono y color; Alta añade sombras de contacto, más resolución y el doble de alcance para balcones y hojas. En Baja no hay balcones con volumen ni hojas sueltas. Automática empieza en Media y baja sola si el juego va lento.
+- **Hora:** mañana, tarde, atardecer, noche o que pase el tiempo, con un día de media hora. El modo historia empieza así.
+
+Para capturas y pruebas, la dirección admite `&hour=19.3` y `&quality=0`, `1` o `2`.
+
 ## Conducir entre el tráfico
 
-En la pantalla de inicio, «Cruzar la ciudad en coche» te deja al volante en la plaça de Santa Mònica, junto a las Torres de Serrans, con una ruta de 4,7 km hasta la Ciutat de les Arts. «Paseo corto» termina en el cauce del Túria, a 1,6 km. El turismo también se elige en el juego con V o 6, y la ruta a cualquier destino se marca con N o en el mapa.
+En la pantalla de inicio, «Cruzar la ciudad en coche» te deja al volante en la plaça de Santa Mònica, junto a las Torres de Serrans, con una ruta de 4,7 km hasta la Ciutat de les Arts. «Paseo corto» termina en el cauce del Túria, a 1,6 km. El turismo también se elige en el juego con V o 6, el patinete con 7, y la ruta a cualquier destino se marca con N o en el mapa.
 
 | Control | Acción |
 | --- | --- |
@@ -48,7 +70,7 @@ En la pantalla de inicio, «Cruzar la ciudad en coche» te deja al volante en la
 
 El jardín del Túria está 5 m por debajo de las calles y los puentes lo cruzan por encima. Se puede bajar con el turismo, el tanque o la torreta por las rampas señaladas con flechas claras en el mapa. La más cercana a la salida está frente a las Torres de Serrans, en la otra orilla. La grúa y la excavadora no bajan.
 
-Hay 8 coches alrededor del jugador en toda la ciudad. Para probar otra cantidad, hasta 60: `?mission=serrans&vehicle=car&traffic=40`.
+Hay 24 vehículos alrededor del jugador en toda la ciudad: utilitarios, berlinas, SUV, taxis, furgonetas, camiones, autobuses, motos y alguna patrulla. Para probar otra cantidad, hasta 60: `?mission=serrans&vehicle=car&traffic=40`. Los cruces principales tienen semáforos; `&lights=0` los quita.
 
 ## Probar la excavadora
 

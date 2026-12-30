@@ -1,5 +1,6 @@
 import { PLACEMENTS } from '../mission/landmarks.ts'
 import { icon } from './icons.ts'
+import { recall } from '../story/memory.ts'
 
 /** What the start screen says of each landmark. */
 const cards: Record<string, { zone: string; art: string }> = {
@@ -18,7 +19,7 @@ const cards: Record<string, { zone: string; art: string }> = {
 }
 /** An explicit URL chooses where to start; the default URL shows the city. */
 export function placeFrom(search: string) {
-  const id = new URLSearchParams(search).get('mission')
+  const asked = new URLSearchParams(search), id = asked.has('story') ? 'nord' : asked.get('mission')
   const index = id === 'arts' ? 0 : PLACEMENTS.findIndex((p) => p.id === id)
   return index < 0 ? undefined : index
 }
@@ -28,6 +29,13 @@ export function enter(search: string) {
   node('loading').hidden = node('view').hidden = index === undefined
   if (index === undefined) {
     node('driveIcon').innerHTML = icon('car')
+    node('storyIcon').innerHTML = icon('scooter')
+    const kept = recall()
+    if (kept) {
+      node('storyNote').textContent = 'Modo historia · continuar la partida'
+      node('storyAgain').hidden = false
+      node('storyAgain').onclick = (e) => { if (!confirm('¿Borrar la partida guardada y empezar de nuevo?')) e.preventDefault() }
+    }
     node('places').innerHTML = PLACEMENTS.map(({ id, name }) => {
       const { zone, art } = cards[id]
       return `<a class="place" href="?mission=${id}"><svg viewBox="0 0 100 50" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="${art}"/></svg><small>${zone}</small><b>${name}</b></a>`

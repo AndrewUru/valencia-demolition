@@ -14,6 +14,8 @@
       <h1 id="startTitle">Doce monumentos, una ciudad abierta.</h1>
       <p class="start-intro">Elige dónde empezar. Después conduce o vuela de un monumento a otro por las calles de València, sin cortes, o sube al metro, al tranvía, a Cercanías o al AVE.</p>
       <div class="start-drives">
+        <a class="start-drive start-story" href="?story=1"><span><small id="storyNote">Modo historia · diez misiones</small><b>Llegar sin nada</b><small>Un patinete, doce euros y toda València por delante.</small></span><i id="storyIcon"></i></a>
+        <a class="start-again" id="storyAgain" href="?story=new" hidden>Empezar la historia desde el principio</a>
         <a class="start-drive" href="?mission=serrans&amp;vehicle=car&amp;to=arts"><span><small>De Serrans a la Ciutat de les Arts · 4,7 km</small><b>Cruzar la ciudad en coche</b></span><i id="driveIcon"></i></a>
         <a class="start-drive" href="?mission=serrans&amp;vehicle=car"><span><small>De Serrans al cauce del Túria · 1,6 km</small><b>Paseo corto</b></span></a>
         <a class="start-drive" href="?mission=nord&amp;vehicle=car"><span><small>Estació del Nord · Plaça de Bous</small><b>Coger un tren</b></span></a>
@@ -104,6 +106,11 @@
     <h2>En pausa</h2>
     <p id="pauseText">Conduce con W/S y A/D. Gira la torreta con Q/E y sube o baja la bola con I/K. G coloca la grúa y apunta; cualquier mando manual cancela la ayuda.</p>
     <p class="mission-links"><button id="rebuildAll" class="mission-link">Reconstruir toda la ciudad</button><a class="mission-link" href="?">Elegir otro punto de partida</a></p>
+    <div class="settings">
+      <label>Calidad gráfica <select id="quality"><option value="auto">Automática</option><option value="0">Baja</option><option value="1">Media</option><option value="2">Alta</option></select></label>
+      <label>Hora del día <select id="clock"><option value="cycle">Pasa el tiempo</option><option value="morning">Mañana</option><option value="afternoon">Tarde</option><option value="sunset">Atardecer</option><option value="night">Noche</option></select></label>
+    </div>
+    <output id="pace"></output>
     <dl id="craneHelp">
       <dt>Golpear</dt><dd>Clic o Espacio</dd>
       <dt>Avanzar / retroceder</dt><dd>W / S</dd>
@@ -144,7 +151,7 @@
       <dt>Interior / exterior</dt><dd>C</dd>
     </dl>
     <dl>
-      <dt>Elegir máquina</dt><dd>V, o 1 a 6</dd>
+      <dt>Elegir máquina</dt><dd>V, o 1 a 7</dd>
       <dt>Mirar / zoom exterior</dt><dd>Arrastrar / rueda</dd>
       <dt>Marcha rápida</dt><dd>Mayús</dd>
       <dt>Mapa de la ciudad</dt><dd>M</dd>
