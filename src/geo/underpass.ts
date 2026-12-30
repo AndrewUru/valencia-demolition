@@ -2,14 +2,16 @@ import { clamp } from '../config.ts'
 import { Path } from '../traffic/network.ts'
 import type { City, Street } from './city.ts'
 import { Profile, type Knot } from './profile.ts'
-import { mix, type XY } from './projection.ts'
+import { dist, mix, type XY } from './projection.ts'
 import type { Link } from './roads.ts'
 import { RAIL, SLAB } from './river.ts'
 
 /** One carriageway below the streets, as written by `scripts/import-underpass.ts`. */
 export type BoreMap = {
-  /** Its number in the traffic network, and the ways of OpenStreetMap it is made of. */
+  /** Link at survey time and the ways of OpenStreetMap it is made of. */
   link: number; ways: number[]
+  /** Per direction, in km/h as in the road import. */
+  street: string; speed: number
   lanes: number; half: number
   /** Height limit on its signs, in metres, only if it is mapped. */
   limit?: number
@@ -97,9 +99,15 @@ export class Underpasses {
   }
   /** Tell each stretch of the network which road it runs along. */
   bind(links: Link[]) {
-    for (const b of this.bores) {
-      if (!links[b.map.link]) throw Error('Pasos inferiores sin su red: ejecuta npm run import:underpass')
-      links[b.map.link].bore = b
+    for (const [i, b] of this.bores.entries()) {
+      // Reimporting surface streets may shift the entire suffix. Never attach a
+      // height profile to a different street which now happens to have its ID.
+      const matches = (l?: Link) => l && l.line.length === b.map.line.length &&
+        l.line.every((p, j) => dist(p, b.map.line[j]) < 0.16) // roads rounded to a 20 cm grid
+      const id = matches(links[b.map.link]) ? b.map.link : links.length - this.bores.length + i
+      if (!matches(links[id])) throw Error('Pasos inferiores sin su red: ejecuta npm run import:underpass')
+      b.map.link = id
+      links[id].bore = b
     }
     return links
   }

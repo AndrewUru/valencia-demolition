@@ -1,4 +1,6 @@
 import type { XY } from '../geo/projection.ts'
+import type { Underpasses } from '../geo/underpass.ts'
+import type { Network } from '../traffic/network.ts'
 
 /** Destinations that are not landmarks, on the streets open to traffic. */
 export type Spot = { id: string; name: string; at: XY }
@@ -11,3 +13,16 @@ export const SPOTS: Spot[] = [
 export const CAR_START: XY = [-3156, -887]
 /** Cars around the player unless the address asks for another number. */
 export const CARS = 24
+
+/** Start on the right lane on level ground, a short approach before the descent.
+ * The streets above and the opposite carriageway can be closer in plan. */
+export function gransViesStart(passes: Underpasses, net: Network, toward: string | null) {
+  const index = toward === 'germanies' ? 0 : toward === 'ramon-y-cajal' ? 1 : -1
+  if (index < 0) return
+  const link = passes.map.passes.find((p) => p.id === 'grans-vies')?.bores[index]?.link
+  if (link === undefined) return
+  const lane = net.of[link]?.at(-1), bore = lane?.link.bore
+  if (!lane || !bore) return
+  const s = lane.path.near(...bore.place(bore.dug[0])).s
+  return lane.path.at(Math.max(0, s - 36))
+}

@@ -29,7 +29,7 @@ import { toComplex, toLocal } from './mission/frame.ts'
 import { MOATS, PITS, PLACEMENTS } from './mission/landmarks.ts'
 import { fronts, OBSTACLES, planted } from './mission/plaza.ts'
 import { QUARTER, QUARTER_OBSTACLES, vacate, within } from './mission/quarter.ts'
-import { CAR_START, CARS, SPOTS } from './mission/spots.ts'
+import { CAR_START, CARS, gransViesStart, SPOTS } from './mission/spots.ts'
 import { World } from './mission/world.ts'
 import type { Simulation, ToolId } from './physics/simulation.ts'
 import { attached } from './physics/structure.ts'
@@ -336,7 +336,10 @@ async function start() {
   const away = (i: number, x: number, z: number) => (i < PLACEMENTS.length ? world.distance(i, x, z) : Math.hypot(middles[i][0] - x, middles[i][1] - z))
   /** Leave the machine on the nearest lane, facing the right way. */
   function park(x: number, z: number) {
-    const { link, s } = net.nearest(x, z, undefined, 260), lane = net.of[link].at(-1)!, p = lane.path.at(Math.min(s, lane.path.length))
+    const { link, s } = net.nearest(x, z, undefined, 260), lane = net.of[link].at(-1)!
+    parkOnLane(lane.path.at(Math.min(s, lane.path.length)))
+  }
+  function parkOnLane(p: ReturnType<Path['at']>) {
     const [u, v] = toLocal(world.place, p.x, p.z)
     world.sim.place(u, v, Math.atan2(p.dz, -p.dx) - world.place.yaw)
   }
@@ -623,7 +626,14 @@ async function start() {
   if (tale) tale.show(0)
   else if (asked.get('vehicle') === 'car') {
     changeMachine('car')
-    if (PLACEMENTS[first].id === 'serrans') {
+    const toward = asked.get('grans-vies')
+    const entry = PLACEMENTS[first].id === 'nord' && gransViesStart(passes, net, toward)
+    if (entry) {
+      parkOnLane(entry)
+      settle()
+      destine(-1)
+      controls.notify(`Túnel de les Grans Vies · Hacia ${toward === 'germanies' ? 'Germanies' : 'Ramón y Cajal'}`, 4500)
+    } else if (PLACEMENTS[first].id === 'serrans') {
       park(...CAR_START)
       settle()
       const wish = SPOTS.findIndex((s) => s.id === asked.get('to'))

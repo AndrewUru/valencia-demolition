@@ -59,3 +59,37 @@
 .start-drive small { font-size: 12px; }
 .start-drive b { font-size: 20px; letter-spacing: -.02em; }
 .start-drive svg { width: 44px; }
+.start-tunnel {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 14px 18px;
+  color: #e7f2f7;
+  background: #1d3140;
+  border: 1px solid #456780;
+  border-radius: 8px;
+}
+.start-tunnel small { display: block; margin-top: 4px; color: #b7cfdd; }
+.start-tunnel a {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  color: inherit;
+  border: 1px solid #7697ad;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+}
+.start-tunnel a:hover { background: #34566e; }
+.start-tunnel a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+@media (max-width: 820px) {
+  .start-tunnel { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; }
+  .start-tunnel svg { display: none; }
+  .start-tunnel div { grid-column: 1 / -1; }
+  .start-tunnel a { padding-inline: 5px; font-size: 13px; }
+}

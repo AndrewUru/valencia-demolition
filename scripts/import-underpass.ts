@@ -3,15 +3,16 @@ import { parseArgs } from 'node:util'
 import { Profile, tagged, type Knot } from '../src/geo/profile.ts'
 import { dist, projection, type XY } from '../src/geo/projection.ts'
 import { SLAB } from '../src/geo/river.ts'
-import { packRoads, roadsFrom } from '../src/geo/roads.ts'
-import { Underpasses, type BoreMap, type UnderpassMap } from '../src/geo/underpass.ts'
-import { Network, Path } from '../src/traffic/network.ts'
+import { roadsFrom } from '../src/geo/roads.ts'
+import type { BoreMap, UnderpassMap } from '../src/geo/underpass.ts'
+import { Path } from '../src/traffic/network.ts'
+import { assembleRoads } from './road-network.ts'
 
 /**
  * Roads that pass below the streets. Their course, lanes, direction, height limit and
  * where they are covered come from OpenStreetMap; the slope of their open ramps, from the
  * terrain model of the IGN. They are added at the end of the traffic network, so every
- * other stretch keeps its number and its geometry. Run it again after `import:roads`.
+ * other stretch keeps its number and its geometry. Street imports reuse this survey.
  */
 const { values } = parseArgs({ options: {
   input: { type: 'string' }, terrain: { type: 'string' }, save: { type: 'string' }, retrieved: { type: 'string', default: new Date().toISOString().slice(0, 10) },
@@ -68,8 +69,7 @@ async function relief(points: XY[]) {
 }
 
 const roads = JSON.parse(await readFile(values.roads, 'utf8')), base: number = roads.base ?? roadsFrom(JSON.stringify(roads)).length
-const names: string[] = [...roads.names]
-const raw = roadsFrom(JSON.stringify(roads)).slice(0, base).map((l) => ({ ...l, name: names.indexOf(l.name), speed: Math.round(l.speed * 3.6), next: l.next.filter((n) => n < base) }))
+let nextLink = base
 const round = (v: number, k = 100) => Math.round(v * k) / k
 
 const map: UnderpassMap = {
@@ -118,22 +118,15 @@ for (const pass of PASSES) {
     const lanes = Math.max(...list.filter((_, i) => tagged(tags[i]).tunnel || tags[i].incline).map((id) => tagged(ways.get(id)!.tags!).lanes ?? 0))
     if (lanes < 1) throw Error('Sin número de carriles en el mapa')
     if (limits.length && -SLAB - ROOFED < Math.min(...limits)) throw Error('El gálibo no llega al señalizado')
-    // The network goes on where stretches of it start or end at the very same points.
-    const [a, b] = [line[0], line.at(-1)!], ends = (l: (typeof raw)[number]) => l.line.at(-1)!, feed = raw.filter((l) => dist(ends(l), a) < 0.5), next = raw.filter((l) => dist(l.line[0], b) < 0.5)
-    if (!feed.length || !next.length) throw Error('El paso no enlaza con la red')
-    const speeds = tags.map((t) => Number(t.maxspeed)).filter(Boolean), link = raw.length
-    const name = tags.map((t, i) => ({ n: t.name, l: i })).find((t) => t.n)!.n
-    raw.push({ id: link, name: names.includes(name) ? names.indexOf(name) : names.push(name) - 1, from: feed[0].to, to: next[0].from, lanes, both: false, speed: speeds.length ? Math.min(...speeds) : 50, rank: 4, next: next.map((l) => l.id), line })
-    for (const l of feed) l.next.push(link)
+    const speeds = tags.map((t) => Number(t.maxspeed)).filter(Boolean), link = nextLink++
+    const street = tags.find((t) => t.name)?.name ?? pass.name, speed = speeds.length ? Math.min(...speeds) : 50
     const kept = survey.filter(([d]) => d % 10 === 0)
-    bores.push({ link, ways: list, lanes, half: HALF, limit: limits.length ? Math.min(...limits) : undefined, line: line.map(([x, z]) => [round(x), round(z)]), knots, covered: [round(covered[0]), round(covered[1])], survey: kept })
-    console.log({ link, lanes, feed: feed.map((l) => l.id), next: next.map((l) => l.id), length: Math.round(path.length), covered: covered.map(Math.round), knots, steepest: round(profile.steepest, 1000), error: round(error), grid: ground.grid.map((v) => round(v)) })
+    bores.push({ link, ways: list, street, speed, lanes, half: HALF, limit: limits.length ? Math.min(...limits) : undefined, line: line.map(([x, z]) => [round(x), round(z)]), knots, covered: [round(covered[0]), round(covered[1])], survey: kept })
+    console.log({ link, street, speed, lanes, length: Math.round(path.length), covered: covered.map(Math.round), knots, steepest: round(profile.steepest, 1000), error: round(error), grid: ground.grid.map((v) => round(v)) })
   }
   map.passes.push({ id: pass.id, name: pass.name, bores })
 }
-const packed = packRoads(raw), text = { ...roads, names, links: packed, base }
-const links = new Underpasses(map).bind(roadsFrom(JSON.stringify(text)))
-text.detail = new Network(links).detail()
+const text = assembleRoads(roads, map)
 await writeFile(values.output, JSON.stringify(map) + '\n')
 await writeFile(values.roads, JSON.stringify(text) + '\n')
-console.log({ base, links: raw.length })
+console.log({ base, links: nextLink })

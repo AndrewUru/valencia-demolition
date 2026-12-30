@@ -75,9 +75,16 @@ Atribución: © colaboradores de OpenStreetMap (ODbL); obra derivada de MDT CC-B
 | `src/main.ts`, `index.html`, `package.json` | Montaje, atribución y orden de importación |
 | `tests/network.test.mjs`, `tests/support/*` | Las pruebas anteriores usan la red con túneles |
 
+## Recorrer el túnel
+
+En el menú de inicio elige el sentido de **Túnel de les Grans Vies**. También se puede abrir directamente con `?mission=nord&vehicle=car&grans-vies=germanies` o `?mission=nord&vehicle=car&grans-vies=ramon-y-cajal`. El coche aparece en el carril derecho antes de la rampa. Estas opciones pertenecen al modo libre.
+
 ## Volver a importar
 
-`npm run import:roads` borra los tramos del túnel. Después hay que ejecutar siempre `npm run import:underpass`. Este comando se puede repetir sin duplicar nada.
+- `npm run import:roads` integra las calzadas de `underpasses.json` al final de la red. Con un extracto local de calles (`--input`) tampoco hace falta descargar de nuevo el modelo de elevaciones.
+- `npm run import:underpass` actualiza los perfiles y las características de cada sentido. La velocidad se guarda en km/h junto al nombre de la calle.
+- Ambos comandos usan `scripts/road-network.ts` para enlazar las bocas y calcular los conflictos. Si una entrada o salida no tiene un cruce inequívoco, el proceso falla antes de escribir la red. Si cambia el número de calles, el juego comprueba el trazado antes de reasignar el perfil a su nuevo índice.
+- `node --test tests/road-import.test.mjs` reconstruye la red a partir de la superficie y comprueba la coincidencia con la versión guardada, la repetición sin duplicados y los errores de conexión.
 
 ## Limitaciones
 

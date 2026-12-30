@@ -8,6 +8,7 @@ import { carve, Underpasses } from '../src/geo/underpass.ts'
 import { railFrom } from '../src/geo/rail.ts'
 import { toLocal } from '../src/mission/frame.ts'
 import { PLACEMENTS } from '../src/mission/landmarks.ts'
+import { gransViesStart } from '../src/mission/spots.ts'
 import { World } from '../src/mission/world.ts'
 import { idle, CRAFTS } from '../src/physics/arsenal.ts'
 import { Railway } from '../src/rail/railway.ts'
@@ -100,6 +101,26 @@ test('two roads that cross at different levels do not meet, and at the same leve
   for (const c of [a, b]) traffic.pose(c)
   assert.ok(overlap(a, b) && apart(a.y, b.y))
 })
+test('both tunnel menu entries start on the correct right lane before the ramp and drive all the way through', () => using((world) => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  assert.equal(gransViesStart(passes, net, null), undefined)
+  assert.equal(gransViesStart(passes, net, 'unknown'), undefined)
+  world.swap('car')
+  for (const [toward, b] of [['germanies', west], ['ramon-y-cajal', east]]) {
+    assert.ok(page.includes(`?mission=nord&amp;vehicle=car&amp;grans-vies=${toward}`))
+    const p = gransViesStart(passes, net, toward)
+    const spot = b.locate(p.x, p.z)
+    assert.ok(spot && spot.w > 0 && spot.s < b.dug[0] - 25)
+    assert.equal(b.profile.y(spot.s), 0)
+    assert.ok(spot.dx * p.dx + spot.dz * p.dz > .99)
+    world.sim.arsenal.y = 0
+    world.sim.place(...toLocal(nord, p.x, p.z), Math.atan2(p.dz, -p.dx) - nord.yaw)
+    const lane = net.of[b.map.link].at(-1).path
+    let under = false
+    assert.ok(follow(world, lane, 60 * 90, 12, (d) => { if (d.y < -5 && world.below === b) under = true }))
+    assert.ok(under && Math.abs(world.driver.y) < .05)
+  }
+}))
 test('the player drives through both ways, down and up again, without a jump and seen by the traffic below', () => using((world) => {
   world.swap('car')
   world.traffic = new Traffic(net, 0)

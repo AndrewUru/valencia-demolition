@@ -9,6 +9,7 @@ import { toLocal } from '../src/mission/frame.ts'
 import { World } from '../src/mission/world.ts'
 import { Network } from '../src/traffic/network.ts'
 import { Town } from '../src/physics/town.ts'
+import { assembleRoads } from './road-network.ts'
 
 /**
  * Driving network of the city: one record for each direction of
@@ -236,8 +237,11 @@ for (;;) {
   out.forEach((i) => { open[i] = false })
   ;({ kept, links } = build())
 }
-const packed = packRoads(links), detail = new Network(roadsFrom(JSON.stringify({ names, links: packed }))).detail()
-const text = JSON.stringify({ source: '© OpenStreetMap contributors', license: 'https://opendatacommons.org/licenses/odbl/1-0/', names, links: packed, detail }) + '\n'
+// Join the checked-in profiles before writing anything, even for an offline --input.
+const roads = assembleRoads({
+  source: '© OpenStreetMap contributors', license: 'https://opendatacommons.org/licenses/odbl/1-0/', names, links: packRoads(links),
+}, JSON.parse(await read('underpasses.json')))
+const text = JSON.stringify(roads) + '\n'
 await writeFile(values.output, text)
 console.log({ ways: ways.length, crossings, stretches: outer.length, blocked: open.filter((o) => !o).length, ruined, against, cramped, kept: links.length, junctions: junctions.length, bans: bans.length, banned,
   metres: Math.round(kept.reduce((n, i) => n + length(outer[i].line), 0)), bytes: text.length })

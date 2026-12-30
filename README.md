@@ -67,6 +67,8 @@ Para probarlo, abre `?mission=nord&vehicle=car&quality=1&hour=19.35` y recorre l
 
 ## Conducir entre el tráfico
 
+En **Túnel de les Grans Vies** elige **Hacia Germanies** o **Hacia Ramón y Cajal**. Empiezas en el carril derecho, unos 36 m antes de la bajada. Sigue la calzada bajo las vías de la Estació del Nord hasta volver a la superficie. Puedes cambiar la hora desde la pausa con **P**.
+
 En la pantalla de inicio, «Cruzar la ciudad en coche» te deja al volante en la plaça de Santa Mònica, junto a las Torres de Serrans, con una ruta de 4,7 km hasta la Ciutat de les Arts. «Paseo corto» termina en el cauce del Túria, a 1,6 km. El turismo también se elige en el juego con V o 6, el patinete con 7, y la ruta a cualquier destino se marca con N o en el mapa.
 
 | Control | Acción |
@@ -165,8 +167,8 @@ Abre la URL que imprime Vite. Con las dependencias instaladas basta con el segun
 | `npm test` | Pruebas de física, monumentos, ciudad, trayectos, cámaras, maquinaria y controles |
 | `npm run test:memory` | Sesenta reconstrucciones de cada monumento, 720 mundos en total |
 | `npm run import:city` | Regenera `src/geo/city.json` desde OpenStreetMap |
-| `npm run import:roads` | Regenera la red de tráfico, `src/geo/roads.json`, desde OpenStreetMap. Después hay que ejecutar `import:underpass` |
-| `npm run import:underpass` | Añade a la red los túneles para coches, `src/geo/underpasses.json`, desde OpenStreetMap y el modelo del terreno del IGN |
+| `npm run import:roads` | Regenera la red de tráfico desde OpenStreetMap y conecta los túneles guardados en `src/geo/underpasses.json` |
+| `npm run import:underpass` | Actualiza los datos de los túneles desde OpenStreetMap y el modelo del terreno del IGN y reconstruye sus conexiones |
 | `npm run import:rail` | Regenera vías, líneas y estaciones, `src/geo/rail.json`, desde OpenStreetMap |
 | `npm run build` | Valida TypeScript y genera la versión web y el HTML autónomo en `dist` |
 | `npm run preview` | Sirve la compilación local |
