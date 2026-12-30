@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { compositeMist, Mist, mistFragment } from './mist.ts'
 
 const vertexShader = 'varying vec2 at; void main(){ at=uv; gl_Position=vec4(position.xy,0.,1.); }'
 const plain = (fragmentShader: string, uniforms: Record<string, T.IUniform>, more: T.ShaderMaterialParameters = {}) =>
@@ -16,6 +17,9 @@ export class Finish {
   private renderer: T.WebGLRenderer
   private scene?: T.WebGLRenderTarget
   private shade = target(T.UnsignedByteType)
+  private mist: Mist
+  private scatter: T.ShaderMaterial
+  private volume = target()
   private halo = Array.from({ length: STEPS }, () => target())
   private quad = new T.Mesh(new T.PlaneGeometry(2, 2))
   private stage = new T.Scene()
@@ -61,6 +65,7 @@ export class Finish {
   private last = plain(`
     varying vec2 at; uniform sampler2D map, halo, shade; uniform float contact, dark; uniform vec2 pixel;
     #include <common>
+    ${compositeMist}
     void main(){
       vec3 c=texture2D(map,at).rgb;
       if(contact>.5){
@@ -68,6 +73,7 @@ export class Finish {
         // Lights are not dimmed by what surrounds them.
         c*=mix(s*.25,1.,smoothstep(1.,2.,max(c.r,max(c.g,c.b))));
       }
+      if (mistOn > .5) c = fogged(c, at);
       c+=texture2D(halo,at).rgb*mix(.28,.8,dark);
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
@@ -82,8 +88,12 @@ export class Finish {
       #include <colorspace_fragment>
       gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
     }`, { map: { value: null }, halo: { value: null }, shade: { value: null }, contact: { value: 0 }, dark: { value: 0 }, pixel: { value: new T.Vector2() } }, { toneMapped: true })
-  constructor(renderer: T.WebGLRenderer) {
+  constructor(renderer: T.WebGLRenderer, sun: T.DirectionalLight, headlamp: T.SpotLight) {
     this.renderer = renderer
+    this.mist = new Mist(sun, headlamp)
+    this.scatter = plain(mistFragment, this.mist.uniforms)
+    this.mist.composite.mistMap.value = this.volume.texture
+    Object.assign(this.last.uniforms, this.mist.composite)
     this.add.blending = T.AdditiveBlending
     this.add.transparent = true
     this.quad.frustumCulled = false
@@ -97,6 +107,7 @@ export class Finish {
     this.scene?.dispose()
     this.scene = new T.WebGLRenderTarget(s.x, s.y, { type: T.HalfFloatType, samples, depthTexture: new T.DepthTexture(s.x, s.y) })
     this.shade.setSize(Math.ceil(s.x / 2), Math.ceil(s.y / 2))
+    this.volume.setSize(Math.ceil(s.x / 3), Math.ceil(s.y / 3))
     this.halo.forEach((h, i) => h.setSize(Math.max(1, Math.ceil(s.x / 2 ** (i + 1))), Math.max(1, Math.ceil(s.y / 2 ** (i + 1)))))
   }
   private pass(mat: T.ShaderMaterial, to: T.WebGLRenderTarget | null) {
@@ -105,11 +116,12 @@ export class Finish {
     this.renderer.render(this.stage, this.eye)
   }
   /** `dark` is how much of a night it is. */
-  render(scene: T.Scene, camera: T.PerspectiveCamera, samples: number, dark: number) {
+  render(scene: T.Scene, camera: T.PerspectiveCamera, samples: number, dark: number, steps: number) {
     this.fit(samples)
     const r = this.renderer, from = this.scene!, clear = r.autoClear
     r.setRenderTarget(from)
     r.render(scene, camera)
+    if (this.mist.prepare(scene, camera, from.depthTexture, steps, dark)) this.pass(this.scatter, this.volume)
     if (this.contact) {
       const u = this.corner.uniforms
       u.depth.value = from.depthTexture; u.lens.value.copy(camera.projectionMatrix); u.back.value.copy(camera.projectionMatrixInverse); u.pixel.value.set(1 / this.size.x, 1 / this.size.y)

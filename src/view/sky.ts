@@ -139,7 +139,7 @@ export function daylight(scene: T.Scene, north = 0) {
     return before.distanceTo(lit) > 0.0005
   }
   return {
-    follow, set,
+    follow, set, sun,
     /** The fog hides the edge of the city. */
     haze(far: number) { fog.near = far * 0.184; fog.far = far * 1.056 },
     around: (eye: T.Vector3) => { horizon.position.set(eye.x, 0, eye.z) },
