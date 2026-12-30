@@ -82,7 +82,7 @@ export const MISSIONS: Mission[] = [
   {
     id: 'ultimo-tren', title: 'Último tren', from: 'estacio', auto: true, reward: 20,
     intro: [
-      ['movil', '03:12 · «Lo del trabajo se ha caído. No vengas.» Lo lees cuando el tren ya ha llegado a València.'],
+      ['movil', '07:12 · «Lo del trabajo se ha caído. No vengas.» Lo lees cuando el tren ya ha llegado a València.'],
       ['alex', 'Doce euros, una mochila y el patinete de mi hermana. Perfecto.'],
       ['movil', 'Un cartel en la estación: «Se busca repartidor. Casa Amparo, Russafa. Pagamos hoy».'],
     ],
@@ -188,7 +188,7 @@ export const MISSIONS: Mission[] = [
     id: 'senuelo', title: 'El señuelo', from: 'nau', reward: 7000,
     intro: [
       ['vidal', 'Inspectora Vidal, delitos económicos. Sé lo del sobre. También sé quién paga a media comisaría del distrito.'],
-      ['vidal', 'Esta noche mueven los libros de cuentas. Necesito que esas patrullas miren hacia otro lado. Hacia usted.'],
+      ['vidal', 'Hoy mueven los libros de cuentas. Necesito que esas patrullas miren hacia otro lado. Hacia usted.'],
       ['alex', '¿Me está pidiendo que me persiga la policía?'],
       ['vidal', 'Le estoy pidiendo que no le cojan.'],
     ],

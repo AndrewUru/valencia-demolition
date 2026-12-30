@@ -1,6 +1,6 @@
 # Llegar sin nada
 
-Álex llega a València de madrugada: el trabajo que le habían prometido no existe. Tiene doce euros, una mochila y el patinete de su hermana. Un cartel en la estación le lleva a Casa Amparo, en Russafa, y de repartir cenas pasa a descubrir que el Grupo Ródenas quiere vaciar la calle entera.
+Álex llega a València a primera hora: el trabajo que le habían prometido no existe. Tiene doce euros, una mochila y el patinete de su hermana. Un cartel en la estación le lleva a Casa Amparo, en Russafa, y de repartir cenas pasa a descubrir que el Grupo Ródenas quiere vaciar la calle entera.
 
 Personajes, empresas y hechos son inventados. Las calles son reales; los negocios situados en ellas, no.
 
