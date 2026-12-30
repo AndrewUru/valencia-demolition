@@ -16,8 +16,8 @@ export function layout(b: Block) {
 }
 /** One piece on a wall: its place, its turn and its size along the wall. */
 export type Piece = { x: number; y: number; z: number; yaw: number; w: number; tone: number }
-export type Kind = 'balcony' | 'ledge' | 'awning' | 'blind' | 'cooler'
-export const KINDS: Kind[] = ['balcony', 'ledge', 'awning', 'blind', 'cooler']
+export type Kind = 'balcony' | 'slab' | 'ledge' | 'awning' | 'blind' | 'cooler'
+export const KINDS: Kind[] = ['balcony', 'slab', 'ledge', 'awning', 'blind', 'cooler']
 export const awnings = [0x2f6b52, 0x9c3b30, 0xd9c08a, 0x2d4f78, 0xc77b38, 0xe8e0cf], blinds = [0x5d7a52, 0x7a5c40, 0x4a6a7a, 0xb9ad94, 0x8a4038]
 
 /** What stands out of the walls of a block, for those that face open ground. */
@@ -39,7 +39,7 @@ export function pieces(b: Block, open: (x: number, z: number) => boolean) {
       if (t - half < 0.25 || t + half > long - 0.25) continue
       for (let f = 0; f < l.floors; f++) {
         const y = l.ground + f * l.level, id = noise(b.seed * 3.1 + i * 17 + c * 5.3 + f * 2.7)
-        if (l.balcony) out.balcony.push(at(t, y + 0.02 * l.level, (half + 0.1 * l.cell) * 2))
+        if (l.balcony) { const p = at(t, y + 0.02 * l.level, (half + 0.1 * l.cell) * 2); out.balcony.push(p); out.slab.push(p) }
         else if (!l.modern && id > 0.72) out.blind.push(at(t, y + 0.45 * l.level, half * 2, id * 97))
         if (!l.modern && id < 0.055) out.cooler.push(at(t + half + 0.32, y + 0.2 * l.level, 1))
       }

@@ -7,11 +7,14 @@ import { reveal } from './reveal.ts'
 
 /** Shapes one metre long, against a wall at z = 0 and coming out towards +z. */
 const shapes: Record<Kind, { max: number; draw: (kit: Kit) => void }> = {
+  // Bars are flat: seen from the street they cannot be told from round ones.
   balcony: { max: 2600, draw: (k) => {
-    k.chip(0xd6ccb9, 0, 0.05, 0.27, 1, 0.12, 0.54).chip(0x26282a, 0, 0.98, 0.5, 0.98, 0.04, 0.04).chip(0x26282a, 0, 0.16, 0.5, 0.98, 0.025, 0.025)
-    for (let i = 0; i <= 12; i++) k.chip(0x2b2d2f, -0.48 + i * 0.08, 0.56, 0.5, 0.009, 0.82, 0.018)
-    for (const e of [-0.485, 0.485]) { k.chip(0x26282a, e, 0.98, 0.25, 0.018, 0.04, 0.5); for (const z of [0.12, 0.25, 0.38]) k.chip(0x2b2d2f, e, 0.56, z, 0.009, 0.82, 0.018) }
+    const bar = (x: number, z: number, side: number) => k.add(new T.PlaneGeometry(0.016, 0.82), 0x2b2d2f, undefined, new T.Matrix4().makeRotationY((side * Math.PI) / 2).setPosition(x, 0.56, z))
+    k.chip(0x26282a, 0, 0.98, 0.5, 0.98, 0.04, 0.04).chip(0x26282a, 0, 0.16, 0.5, 0.98, 0.025, 0.025)
+    for (let i = 0; i <= 12; i++) bar(-0.48 + i * 0.08, 0.51, 0)
+    for (const e of [-1, 1]) { k.chip(0x26282a, e * 0.485, 0.98, 0.25, 0.018, 0.04, 0.5); for (const z of [0.12, 0.25, 0.38]) bar(e * 0.49, z, e) }
   } },
+  slab: { max: 2600, draw: (k) => { k.chip(0xd6ccb9, 0, 0.05, 0.27, 1, 0.12, 0.54) } },
   ledge: { max: 1100, draw: (k) => { k.chip(0xe4dccb, 0, 0.05, 0.11, 1, 0.1, 0.22).chip(0xd2c8b4, 0, -0.05, 0.06, 1, 0.1, 0.12) } },
   awning: { max: 260, draw: (k) => {
     k.chip(0xffffff, 0, -0.02, 0.5, 1, 0.03, 1.12, undefined, 0, 0)
@@ -45,7 +48,7 @@ export class BalconiesView {
       const m = (this.meshes[kind] = new T.InstancedMesh((holder.children[0] as T.Mesh).geometry, skin, shapes[kind].max))
       m.count = 0
       m.frustumCulled = false
-      m.castShadow = kind !== 'blind'
+      m.castShadow = kind !== 'blind' && kind !== 'balcony'
       m.receiveShadow = true
       m.setColorAt(0, new T.Color(0xffffff))
       this.group.add(m)

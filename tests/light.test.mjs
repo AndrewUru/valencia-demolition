@@ -50,4 +50,7 @@ test('it goes up with plenty to spare, stays put in between, and ignores pauses'
   for (let i = 0; i < 50; i++) assert.ok(!fair.frame(2))
   assert.equal(fair.level, 1)
   assert.ok(LEVELS[0].ratio < LEVELS[2].ratio)
+  const phone = new Pace(0)
+  assert.equal(run(phone, 60, 20), 1)
+  assert.equal(phone.level, 1)
 })

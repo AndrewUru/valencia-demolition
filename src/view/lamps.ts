@@ -34,7 +34,7 @@ export class LampsView {
     this.net = net
     this.clear = clear
     const kit = new Kit(matt), holder = new T.Group(), steel = 0x4b5457
-    kit.rod(steel, [0, -0.05, 0], [0, 6.6, 0], 0.085, matt, 0.05, 8).rod(steel, [0, -0.05, 0], [0, 0.7, 0], 0.12, matt, 0.1, 8).rod(steel, [0, 6.5, 0], [0, 6.85, 1.35], 0.04, matt, 0.035, 6).block(steel, 0, 6.88, 1.6, 0.6, 0.09, 0.28)
+    kit.rod(steel, [0, -0.05, 0], [0, 6.6, 0], 0.085, matt, 0.05, 6).rod(steel, [0, -0.05, 0], [0, 0.7, 0], 0.12, matt, 0.1, 6).rod(steel, [0, 6.5, 0], [0, 6.85, 1.35], 0.04, matt, 0.035, 4).chip(steel, 0, 6.88, 1.6, 0.6, 0.09, 0.28)
     kit.build(holder)
     this.posts = new T.InstancedMesh((holder.children[0] as T.Mesh).geometry, matt, MAX)
     this.posts.castShadow = true

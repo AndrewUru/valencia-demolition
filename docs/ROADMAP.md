@@ -30,4 +30,4 @@
 - En algunos nudos de calles muy juntas, dos vehículos del tráfico pueden rozarse. Los sitios encontrados están en [rendimiento](PERFORMANCE.md).
 - Los escombros no cortan el paso a los coches del tráfico. El turismo del jugador no muestra daños.
 - En el modo libre, saltarse un semáforo no tiene consecuencias.
-- Los negocios de la historia dan dinero y título, pero no se ven en la ciudad. Los personajes solo aparecen en los diálogos.
+- Los personajes esperan en la acera, pero no caminan ni se apartan. De los negocios se ven los rótulos y los vehículos de reparto con tu color.

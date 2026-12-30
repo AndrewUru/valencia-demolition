@@ -5,6 +5,8 @@ import { PLACEMENTS } from '../src/mission/landmarks.ts'
 import { CityView } from '../src/view/city.ts'
 import { layout, pieces } from '../src/view/layout.ts'
 import { SIZES } from '../src/traffic/traffic.ts'
+import { Town } from '../src/physics/town.ts'
+import { Occlusion } from '../src/view/occlusion.ts'
 import { city } from './support/city.mjs'
 
 // The rest paints its textures on a canvas, which here does nothing.
@@ -76,4 +78,19 @@ test('car bodies are closed, finite and no larger than what the traffic takes th
     assert.ok(size.x < SIZES[kind].length + 0.12 && size.x > SIZES[kind].length - 0.1, `${kind} ${size.x}`)
     assert.ok(size.z < SIZES[kind].width + 0.5 && size.y > 1 && box.min.y > -0.1, `${kind} ${size.z} ${size.y} ${box.min.y}`)
   }
+})
+
+test('what the houses hide is left out, and comes back as soon as it can be seen', () => {
+  const town = new Town({ blocks: city.blocks, bounds: city.bounds }), hidden = new Occlusion((a, d, m) => town.ray(a, d, m)), thing = new T.Object3D()
+  const box = new T.Box3(new T.Vector3(X - 40, 0, Z - 40), new T.Vector3(X + 40, 40, Z + 40))
+  hidden.add([thing], box, () => 1200)
+  // A narrow street of Russafa, then the square itself, then from the air, and at last too far away.
+  for (const [x, y, z, seen] of [[-1797, 3, 455, false], [X + 60, 3, Z, true], [-1797, 3, 455, false], [-1797, 260, 455, true], [X + 3000, 400, Z, false]]) {
+    hidden.update(new T.Vector3(x, y, z), true)
+    assert.equal(thing.visible, seen, [x, y, z].join())
+  }
+  // It takes two looks to hide it.
+  hidden.update(new T.Vector3(X, 3, Z)); assert.ok(thing.visible)
+  hidden.update(new T.Vector3(-1797, 3, 455)); assert.ok(thing.visible)
+  hidden.update(new T.Vector3(-1797, 3, 455)); assert.ok(!thing.visible)
 })

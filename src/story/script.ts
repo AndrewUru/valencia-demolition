@@ -38,6 +38,8 @@ export const PLACES = {
   albereda: { name: "Passeig de l'Albereda · Ciutat de les Arts", street: "Passeig de l'Albereda", near: [109, -283] },
 } as const satisfies Record<string, { name: string; street: string; near: readonly [number, number] }>
 export type PlaceId = keyof typeof PLACES
+/** Who receives in each place, if that person has something to say there. */
+export const RESIDENTS: Partial<Record<PlaceId, Exclude<Who, 'alex' | 'movil'>>> = { amparo: 'amparo', taller: 'didac', colon: 'rita', notaria: 'vidal', nau: 'vidal', torre: 'rodenas' }
 
 export type Stage = {
   /** What to do, as shown on the card. */

@@ -1,6 +1,6 @@
 import { clamp, random } from '../config.ts'
 import type { XY } from '../geo/projection.ts'
-import { GOODS, MISSIONS, PLACES, TITLES, type GoodId, type Line, type Mission, type PlaceId, type Stage } from './script.ts'
+import { GOODS, MISSIONS, PLACES, RESIDENTS, TITLES, type GoodId, type Line, type Mission, type PlaceId, type Stage, type Who } from './script.ts'
 
 /** What the story needs from the city. */
 export type City = { at: (id: PlaceId) => XY; way: (from: XY, to: XY) => number }
@@ -52,6 +52,15 @@ export class Career {
     const id = this.task ? this.stage!.to : this.next?.from
     return id && { name: PLACES[id].name, at: this.city.at(id) }
   }
+  /** Who is waiting where the player has to go: whoever speaks first on getting there. */
+  get host(): Exclude<Who, 'alex' | 'movil'> | undefined {
+    const t = this.task, s = this.stage, last = !!t && t.stage === t.mission.stages.length - 1
+    const lines = t ? s!.say ?? (last ? t.mission.outro : []) : this.next?.auto ? [] : this.next?.intro ?? []
+    const speak = lines.map(([who]) => who), at = this.meeting, local = at && RESIDENTS[at]
+    return local && speak.includes(local) ? local : speak.find((who): who is Exclude<Who, 'alex' | 'movil'> => who !== 'alex' && who !== 'movil')
+  }
+  /** Place of that meeting. */
+  get meeting(): PlaceId | undefined { return this.task ? this.stage!.to : this.next?.from }
   get income() { let n = 0; for (const id of this.owned) n += GOODS[id].income ?? 0; return n }
   get worth() { let n = this.money; for (const id of this.owned) n += GOODS[id].price; return n }
   get title() { return TITLES.filter(([least]) => this.worth >= least).at(-1)?.[1] ?? TITLES[0][1] }

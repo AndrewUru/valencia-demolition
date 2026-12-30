@@ -188,7 +188,7 @@ function battered(from: T.MeshStandardMaterial) {
   return mat
 }
 
-const MAX = 64
+const MAX = 64, WORN = 16
 const flat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
 const bulb = (hex: number) => shine(new T.MeshBasicMaterial({ color: hex, toneMapped: false }))
 type Set3 = { meshes: T.InstancedMesh[]; dents: T.InstancedBufferAttribute }
@@ -196,6 +196,8 @@ type Set3 = { meshes: T.InstancedMesh[]; dents: T.InstancedBufferAttribute }
 export class CarsView {
   readonly group = new T.Group()
   private kinds = new Map<Kind, Set3>()
+  /** The same, with panels cut into small pieces, for the few that have been hit. */
+  private worn = new Map<Kind, Set3>()
   private blobs = new T.InstancedMesh(flat, shadow, MAX)
   private lights = new T.InstancedMesh(new T.BoxGeometry(0.05, 0.12, 0.26), bulb(0xff2a18), MAX * 2)
   private blinkers = new T.InstancedMesh(new T.BoxGeometry(0.1, 0.12, 0.14), bulb(0xff9a14), MAX * 4)
@@ -222,12 +224,16 @@ export class CarsView {
       kit.build(holder, false)
       const parts = holder.children as T.Mesh[], pick = (test: (m: T.Material) => boolean) => parts.filter((m) => test(m.material as T.Material)).map((m) => m.geometry)
       // Glass keeps its shine; everything that is not painted shares one material.
-      const list: [T.BufferGeometry[], T.Material][] = [[pick((m) => m === paint).map(fine), skins.paint], [pick((m) => m === pane), skins.pane], [pick((m) => m !== paint && m !== pane), skins.matt]]
-      const dents = new T.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute
-      const meshes = list.filter(([g]) => g.length).map(([parts, m]) => { const g = mergeGeometries(parts)!; g.setAttribute('dent', dents); return add(new T.InstancedMesh(g, m, MAX)) })
-      meshes[0].setColorAt(0, this.tint)
-      meshes[0].receiveShadow = true
-      this.kinds.set(kind, { meshes, dents })
+      const list: [T.BufferGeometry[], T.Material][] = [[pick((m) => m === paint), skins.paint], [pick((m) => m === pane), skins.pane], [pick((m) => m !== paint && m !== pane), skins.matt]]
+      const fleet = (most: number, cut: boolean): Set3 => {
+        const dents = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute
+        const meshes = list.filter(([g]) => g.length).map(([parts, m], i) => { const g = mergeGeometries(cut && !i ? parts.map(fine) : parts.map((p) => p.clone()))!; g.setAttribute('dent', dents); return add(new T.InstancedMesh(g, m, most)) })
+        meshes[0].setColorAt(0, this.tint)
+        meshes[0].receiveShadow = true
+        return { meshes, dents }
+      }
+      this.kinds.set(kind, fleet(MAX, false))
+      this.worn.set(kind, fleet(WORN, true))
     }
     this.wheels = add(new T.InstancedMesh(whole(wheel), matt, MAX * 4))
     this.riders = add(new T.InstancedMesh(whole(rider), matt, MAX))
@@ -238,20 +244,22 @@ export class CarsView {
     add(this.beacons)
     add(this.fronts); add(this.tails); add(this.beams)
     this.beams.renderOrder = 4
-    this.all = [...[...this.kinds.values()].flatMap((k) => k.meshes), this.wheels, this.riders, this.blobs, this.lights, this.blinkers, this.beacons, this.fronts, this.tails, this.beams]
+    this.all = [...[...this.kinds.values(), ...this.worn.values()].flatMap((k) => k.meshes), this.wheels, this.riders, this.blobs, this.lights, this.blinkers, this.beacons, this.fronts, this.tails, this.beams]
   }
+  /** Vans and motorbikes that work for the player wear his colour. */
+  livery = { vans: false, bikes: false }
   sync(traffic: Traffic, now = performance.now()) {
     for (const m of this.all) m.count = 0
     const night = air.airLamps.value > 0.25
     const { lean, local, pose, body } = this, put = (m: T.InstancedMesh, base: T.Matrix4) => m.setMatrixAt(m.count++, local.premultiply(base))
     for (const c of traffic.cars.slice(0, MAX)) {
-      const { meshes, dents } = this.kinds.get(c.kind)!, look = LOOKS[c.kind], i = meshes[0].count, half = c.length / 2, bike = c.kind === 'moto'
+      const hit = c.dent && this.worn.get(c.kind)!, { meshes, dents } = hit && hit.meshes[0].count < WORN ? hit : this.kinds.get(c.kind)!, look = LOOKS[c.kind], i = meshes[0].count, half = c.length / 2, bike = c.kind === 'moto'
       pose.makeRotationY(c.heading).setPosition(c.x, 0, c.z)
       // A motorbike that has been hit lies on its side.
       const down = bike && c.wreck
       body.makeRotationFromEuler(lean.set(down ? 1.42 : c.roll, 0, c.pitch)).setPosition(0, down ? 0.2 : 0, 0).premultiply(pose)
       for (const m of meshes) { m.setMatrixAt(i, body); m.count++ }
-      meshes[0].setColorAt(i, this.tint.setHex(c.paint))
+      meshes[0].setColorAt(i, this.tint.setHex((c.kind === 'van' && this.livery.vans && c.id % 3) || (bike && this.livery.bikes && c.id % 2) ? 0xf0a800 : c.paint))
       dents.setXYZW(i, c.dent?.x ?? 0, c.dent?.z ?? 0, bike ? 0 : c.dent?.depth ?? 0, c.burnt)
       local.makeScale(c.length * 1.25, 1, c.half * 3).setPosition(0, 0.03, 0)
       put(this.blobs, pose)
@@ -284,7 +292,7 @@ export class CarsView {
         local.makeTranslation(x * (half - (x > 0 ? 0.02 : 0.1)), look.side[0] + (x > 0 ? look.brake[0] - look.side[0] - 0.14 : 0), e * (c.half - look.side[1])); put(this.blinkers, body)
       }
     }
-    for (const { dents } of this.kinds.values()) dents.needsUpdate = true
+    for (const { dents, meshes } of [...this.kinds.values(), ...this.worn.values()]) if (meshes[0].count) dents.needsUpdate = true
     for (const m of this.all) {
       m.instanceMatrix.needsUpdate = true
       if (m.instanceColor) m.instanceColor.needsUpdate = true

@@ -70,6 +70,8 @@ import { air, HOURS, setGlow } from './view/air.ts'
 import { BalconiesView } from './view/balconies.ts'
 import { blow } from './view/leaves.ts'
 import { Finish } from './view/finish.ts'
+import { CastView } from './view/cast.ts'
+import { Occlusion } from './view/occlusion.ts'
 import { Headlamp, LampsView } from './view/lamps.ts'
 import { LEVELS, Pace, type Level } from './view/quality.ts'
 import { daylight } from './view/sky.ts'
@@ -161,11 +163,16 @@ async function start() {
   lamps.others = () => [...plaza.lights, ...quarter.lights]
   const balconies = new BalconiesView(city.blocks, (x, z) => world.town.height(x, z) === 0)
   scene.add(balconies.group)
+  // Landmarks and squares, which are the dearest to draw, are left out while the houses hide them.
+  const hidden = new Occlusion((a, d, max) => world.town.ray(a, d, max))
+  scene.updateMatrixWorld(true)
+  frames.forEach((f) => hidden.add([f], new T.Box3().setFromObject(f), () => level().far * 1.25))
+  for (const g of [plaza.group, quarter.group]) hidden.add([g], new T.Box3().setFromObject(g), () => level().far)
   /** Detail that only the surroundings of the player have. */
   const detail = (x: number, z: number) => { const q = level(); balconies.update(x, z, q.relief); streets.foliage(x, z, q.leaves) }
 
   // Quality and hour of the day.
-  const finish = new Finish(renderer), pace = new Pace(), chosen = prefs()
+  const finish = new Finish(renderer), pace = new Pace(matchMedia('(pointer: coarse)').matches ? 0 : 1), chosen = prefs()
   let picked = asked.get('quality') ?? chosen.quality ?? 'auto', clock = asked.has('story') ? chosen.storyTime ?? 'cycle' : chosen.time ?? 'afternoon'
   if (!['0', '1', '2'].includes(picked)) picked = 'auto'
   const fixed = Number(asked.get('hour') ?? NaN), saved = chosen.hour
@@ -177,6 +184,8 @@ async function start() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.ratio) * (picked === 'auto' ? pace.scale : 1))
     renderer.setSize(innerWidth, innerHeight, false)
     sky.shadows(q.shadow)
+    sky.haze(q.far)
+    streets.far = q.far
     renderer.shadowMap.needsUpdate = true
     finish.contact = q.contact
     setGlow(q.finish ? 2.6 : 1)
@@ -249,7 +258,7 @@ async function start() {
     sky.around(lens.position)
     streetDetail.update(lens.position.x, lens.position.z)
     scenery.root.visible = Math.hypot(x - 80, z + 60) < 2100
-    frames.forEach((f, i) => { f.visible = world.distance(i, lens.position.x, lens.position.z) < 1500 })
+    hidden.update(lens.position, moving)
   }
   /** Trees give way to whichever machine is working. */
   let cleared = ''
@@ -512,6 +521,12 @@ async function start() {
       return l < 0.1 || world.town.ray({ x: ax, y: 1.4, z: az }, { x: (bx - ax) / l, y: 0, z: (bz - az) / l }, l) === undefined
     }
     const police = new Police(traffic, net, sight)
+    const cast = new CastView(career, {
+      net, at: city.at,
+      free: (x, z) => firm(x, z) && !world.town.push(x, z, 0.5),
+      wall: (x, z, dx, dz) => { const d = world.town.ray({ x, y: 3.4, z }, { x: dx, y: 0, z: dz }, 22); return d },
+    })
+    scene.add(cast.group)
     const panel = new StoryPanel(career, {
       errand: () => { if (!career.errand(player())) controls.notify('Ahora no hay encargos por aquí') },
       bought: () => { audio.chime(true); tune(); keep() },
@@ -577,6 +592,8 @@ async function start() {
       crash: 0,
       show(dt: number) {
         panel.sync(dt, police)
+        cast.update(world.driver.x, world.driver.z, dt)
+        cars.livery = { vans: career.owned.has('fleet'), bikes: career.owned.has('rider') }
         map.patrols = [...police.units.keys()].filter((c) => c.steer && police.level)
       },
     }
@@ -614,7 +631,7 @@ async function start() {
     tick(0)
     orbit.update(0, 0, sim.excavator, sim.standingEdge, sim.crane, false)
     shoot()
-    arsenal.prepare(sim.arsenal, scene, renderer, lens)
+    arsenal.prepare(sim.arsenal, renderer, draw)
   }
   document.addEventListener('visibilitychange', () => {
     last = performance.now()
@@ -749,6 +766,7 @@ async function start() {
     machine.show(sim.tool === 'crane')
     travel(-1, at, `Has bajado en ${name}`)
   }
+  const sighted = (p: Point) => hidden.sees(lens.position, p)
   const nord = PLACEMENTS.findIndex((p) => p.id === 'nord')
   const front = new T.Vector3(), up = new T.Vector3(0, 1, 0)
   /** The trip: the machine waits where it was left while the train crosses the city. */
@@ -783,11 +801,11 @@ async function start() {
     if (!r.deep) {
       if (Math.hypot(x - eyeAt.x, z - eyeAt.z) > 20 || blink) { blink = Number(streets.update(x, z)); eyeAt.x = x; eyeAt.z = z }
       surround(x, z)
-      if (sky.follow(aim.x, aim.z) || shade++ % 5 === 0) renderer.shadowMap.needsUpdate = true
+      if (sky.follow(aim.x, aim.z) || shade++ % level().pulse === 0) renderer.shadowMap.needsUpdate = true
       scenery.flow(dt)
       trains.near(railway, net.around(x, z, 420), x, z)
     }
-    trains.sync(railway, x, z, dt)
+    trains.sync(railway, x, z, dt, sighted)
     cars.sync(traffic, now)
     posts?.update(x, z)
     if (!r.deep) { lamps.update(x, z); detail(x, z); blow(dt) }
@@ -871,7 +889,7 @@ async function start() {
       const busy = e.active ? e.toolSpeed > 0 || e.angular !== 0 || e.speed !== 0
         : c.speed !== 0 || c.angular !== 0 || drive.turn || drive.lift || c.aiming || c.timer || Math.hypot(speed.x, speed.y, speed.z) > 0.002
       // Close to the work every frame counts. On the road, or with machines that never rest, a few times a second.
-      if (moving || (pilot || !near ? shade++ % 5 === 0 : busy || sim.contacts)) renderer.shadowMap.needsUpdate = true
+      if (moving || (pilot || !near ? shade++ % level().pulse === 0 : busy || sim.contacts)) renderer.shadowMap.needsUpdate = true
       if (sim.contacts || moving) buildings[world.current].sync(sim, false)
       effects.update(steps * g.step, view.height)
       moving = false
@@ -910,7 +928,7 @@ async function start() {
     headlamp.aim(x, y, z, heading, a.craft?.wheels ? (a.craft.wheels.leans ? 90 : 260) : a.craft?.mode === 'hover' ? 0 : 200)
     if (picked === 'auto' && pace.frame(real)) adopt()
     trains.near(railway, net.around(x, z, 420), x, z)
-    trains.sync(railway, lens.position.x, lens.position.z, dt)
+    trains.sync(railway, lens.position.x, lens.position.z, dt, sighted)
     arrows.update(now)
     debug.sync(traffic, x, z)
     if (now - checked > 700) {

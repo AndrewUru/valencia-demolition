@@ -33,7 +33,7 @@ const roofAtlas = { value: roofTexture }
 
 const TILE = 240
 /** Distances at which a tile is built, drops its trees and is discarded. Fog hides the edge. */
-const BUILD = 1250, WOODS = 620, DROP = 1700
+const WOODS = 620
 
 const walls = [0xe3d3b4, 0xd9c19a, 0xe9e0cd, 0xd2b48f, 0xc98f6b, 0xdccfb8, 0xb8795a, 0xe6dac2, 0xcfc6b5, 0xd8b98d, 0xc7b8a1, 0xeee7d8]
 const roofs = [0xb7aea0, 0xa8543c, 0xb56a4c, 0xc2b9aa, 0x9f9a90, 0xb2604a]
@@ -239,6 +239,8 @@ export class CityView {
   private pose = new T.Matrix4()
   private pitches: { ring: XY[]; centre: XY }[]
   private river?: River
+  /** Metres of city that are built. What is well beyond is dropped. */
+  far = 1250
   private close = new T.InstancedMesh(leafyCrown(), leafy, CLOSE)
   private shown = new Map<string, { t: Tile; k: number }>()
   private from = { x: Infinity, z: Infinity, reach: -1 }
@@ -269,13 +271,13 @@ export class CityView {
   }
   /** Build what is near a point: everything at once, or the closest missing tile. */
   update(x: number, z: number, all = false) {
-    let next: Tile | undefined, best = BUILD
+    let next: Tile | undefined, best = this.far
     for (const t of this.tiles.values()) {
       const d = Math.hypot(t.x - x, t.z - z)
       if (t.group) {
-        if (d > DROP) this.drop(t)
-        else for (const m of t.woods!) m.visible = d < WOODS
-      } else if (d < BUILD) {
+        if (d > this.far * 1.36) this.drop(t)
+        else { t.group.visible = d < this.far * 1.12; for (const m of t.woods!) m.visible = d < Math.min(WOODS, this.far * 0.6) }
+      } else if (d < this.far) {
         if (all) this.make(t, d < WOODS)
         else if (d < best) { best = d; next = t }
       }

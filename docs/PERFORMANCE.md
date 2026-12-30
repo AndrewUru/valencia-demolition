@@ -1,5 +1,19 @@
 # Rendimiento y validación
 
+## Aligerado · 30 de diciembre de 2026
+
+Medido con el patinete en el carrer de Russafa, en vertical (393 × 780), contando sin sombras. Son triángulos y llamadas, no FPS: la gráfica de este servidor es simulada.
+
+| Calidad | Antes | Después |
+| --- | --- | --- |
+| Baja | 720 214 triángulos, 257 llamadas | 189 773 y 105 |
+| Media | 807 566 triángulos, 263 llamadas | unos 267 000 y 135 |
+
+- Lo que más pesaba estaba tapado por edificios: monumentos, la plaza de l'Ajuntament y trenes. En lugares abiertos la mejora es menor.
+- La carrocería subdividida se usa solo en los coches abollados. Balcones y farolas tienen menos caras.
+- El dibujo previo a la partida usa el mismo camino que el juego, así que se compilan menos programas gráficos: de 187 a 137 en Baja y de 236 a 177 en Media.
+- En pantallas táctiles la calidad automática empieza en Baja y sube si sobra velocidad.
+
 ## Hojas, balcones y carrocerías · 30 de diciembre de 2026
 
 - Alcance alrededor del jugador: en Media, balcones a 65 m y hojas a 60 m; en Alta, 120 y 110 m; en Baja, nada. Son seis mallas instanciadas en total, con topes de 2600 balcones y 260 copas.

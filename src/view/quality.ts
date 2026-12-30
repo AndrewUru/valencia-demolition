@@ -1,8 +1,8 @@
-/** What each quality costs. `ratio` is the most pixels drawn per point of the screen; `relief` and `leaves`, metres around the player with balconies and with leafy trees. */
+/** What each quality costs. `ratio` is the most pixels drawn per point of the screen; `relief` and `leaves`, metres around the player with balconies and with leafy trees; `far`, metres of city; `pulse`, images between two of the shadows. */
 export const LEVELS = [
-  { name: 'Baja', ratio: 1, shadow: 2048, finish: false, contact: false, samples: 0, relief: 0, leaves: 0 },
-  { name: 'Media', ratio: 1.25, shadow: 4096, finish: true, contact: false, samples: 2, relief: 65, leaves: 60 },
-  { name: 'Alta', ratio: 1.5, shadow: 4096, finish: true, contact: true, samples: 4, relief: 120, leaves: 110 },
+  { name: 'Baja', ratio: 1, shadow: 2048, finish: false, contact: false, samples: 0, relief: 0, leaves: 0, far: 760, pulse: 9 },
+  { name: 'Media', ratio: 1.25, shadow: 4096, finish: true, contact: false, samples: 2, relief: 65, leaves: 60, far: 1050, pulse: 5 },
+  { name: 'Alta', ratio: 1.5, shadow: 4096, finish: true, contact: true, samples: 4, relief: 120, leaves: 110, far: 1250, pulse: 5 },
 ] as const
 export type Level = 0 | 1 | 2
 
@@ -12,7 +12,7 @@ export type Level = 0 | 1 | 2
  * still draws fewer pixels.
  */
 export class Pace {
-  level: Level = 1
+  level: Level
   /** Extra reduction of the resolution, for the slowest computers. */
   scale = 1
   private time = 0
@@ -20,6 +20,8 @@ export class Pace {
   private slow = 0
   private quick = 0
   private fallen = false
+  /** Phones start with the lowest one and go up if they can. */
+  constructor(level: Level = 1) { this.level = level }
   /** `dt` in seconds. Returns true when the quality has changed. */
   frame(dt: number) {
     // Loading or another window: it says nothing about the drawing.
