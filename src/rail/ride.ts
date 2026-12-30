@@ -9,6 +9,7 @@ const REACH = { tram: 32, metro: 45, cercanias: 80, ave: 80 } as const
 export function boardable(rail: Railway, entrances: XY[], at: XY, hall: boolean): { name: string; calls: Call[] } | undefined {
   const door = entrances.some((e) => dist(e, at) < 36)
   const near = rail.calls(at, 260).filter(({ route, stop, d }) => {
+    if (rail.shut && route.system === 'cercanias' && rail.leaving(route)) return false
     if (route.y(route.stops[stop].s - route.length / 2) < -3) return door
     return d < REACH[route.system] || (hall && route.system === 'cercanias' && !route.stops[stop].name.includes('Isidre'))
   }).sort((a, b) => a.d - b.d)
@@ -29,16 +30,19 @@ export class Ride {
   get last() { return this.route.stops.length - 1 }
   /** Station at which the train stands or towards which it runs. */
   get next() { return this.route.stops[this.train.at && this.train.next === this.from ? Math.min(this.from + 1, this.last) : Math.min(this.train.next, this.last)] }
+  /** Beyond its last station the train runs off the map. */
+  get bound() { return !!this.train.at && this.train.next === this.last && this.from === this.last || this.train.next > this.last }
   get deep() { return this.route.y(this.train.s) < -4.4 }
-  /** Index of the station where to get off right now, if any. */
+  /** Index of the station where to get off right now, if any; one more than the last at the edge of the map. */
   arrived(rail: Railway): number | undefined {
     const t = this.train
     if (t.route !== this.route || !rail.trains.includes(t)) return this.last
+    if (t.s > this.route.path.length - 40 && t.next > this.last) return this.last + 1
     if (t.dwell > 0 && t.at && t.next !== this.from && (this.leaving || t.next === this.last)) return t.next
   }
   /** Place on the street for a station: the closest entrance, or the platform itself. */
   static exit(route: Route, stop: number, entrances: XY[]): XY {
-    const s = route.stops[stop].s - route.length / 2, p = route.path.at(s), at: XY = [p.x, p.z]
+    const s = (route.stops[stop]?.s ?? route.path.length - 60) - route.length / 2, p = route.path.at(s), at: XY = [p.x, p.z]
     if (route.y(s) > -3) return at
     return entrances.reduce((a, b) => (dist(b, at) < dist(a, at) ? b : a), entrances[0] ?? at)
   }

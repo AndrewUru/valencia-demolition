@@ -138,6 +138,7 @@ test('the ruined terminus takes no more trains', () => {
   const had = new Set(inside().map((t) => t.id))
   run(r, 400)
   assert.ok(inside().every((t) => had.has(t.id)))
+  assert.ok(!boardable(r, map.entrances, toComplex(nordFrame, -100, 0), false)?.calls.some((c) => c.route.system === 'cercanias'))
 })
 test('get on before the station, cross the city and get off at the next stop', () => {
   const r = fresh(), front = toComplex(nordFrame, 41, 0), found = boardable(r, map.entrances, front, true)
@@ -154,6 +155,15 @@ test('get on before the station, cross the city and get off at the next stop', (
   assert.equal(call.route.stops[stop].name, next)
   const exit = Ride.exit(call.route, stop, map.entrances), p = call.route.path.at(call.route.stops[stop].s)
   assert.ok(Math.hypot(exit[0] - p.x, exit[1] - p.z) < 260)
+})
+test('a line without more stations carries on to the edge of the map', () => {
+  const r = fresh(), route = r.routes.find((l) => l.ref === 'C-1' && l.starts), ride = board(r, { route, stop: 0 })
+  assert.ok(ride.bound)
+  let stop
+  for (let t = 0; t < 400 && stop === undefined; t += 0.1) { r.step(0.1); stop = ride.arrived(r) }
+  assert.equal(stop, route.stops.length)
+  const out = Ride.exit(route, stop, map.entrances)
+  assert.ok(net.nearest(...out, undefined, 260).d < 260)
 })
 test('every line can be boarded at its first station on the map', () => {
   const r = fresh()

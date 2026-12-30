@@ -118,3 +118,11 @@ Abre el HTML autónomo, pulsa F3 y comprueba los contadores de geometrías, text
 - La plaza añade unos 88 000 triángulos y 24 llamadas de dibujo en la vista inicial. Los chorros se calculan en la gráfica. Solo proyecta sombra el cuerpo de los edificios, no los huecos ni los balcones, y los barrotes se ocultan a más de 150 m.
 - Chrome sin ventana, 1366 × 768, con otra carga en la gráfica, alternando la plaza visible y oculta: 39,4 y 41,0 FPS en una tanda; 32,3 y 38,2 en otra. Antes de quitar las sombras del relieve eran 39,9 y 50,6. No se ha medido con el equipo libre.
 - Suite repartida en seis grupos: 152 de 153. La única fallida comparaba las cubiertas con alturas ya corregidas; se cambió para usar el mapa original y pasa. Después se separaron las sombras y se añadió una prueba; se repitieron las de Ajuntament, cubiertas y ciudad, 18/18.
+
+## Estació del Nord, Plaça de Bous y ferrocarril · 29 de diciembre de 2026
+
+- Estació: 168 piezas y unos 62 000 triángulos. Plaza de toros: 168 piezas y unos 103 000. La grúa guiada derriba las dos por completo entre los edificios del mapa, en unos 360 y 420 s de juego; quedan menos de 8 piezas sueltas en su sitio.
+- Chrome sin ventana, 1366 × 768, alternando cada 2,5 s. En la estación, 49,3 FPS con todo, 53,2 sin vías ni trenes y 56,6 quitando además la explanada. En el Ajuntament, 53,2 y 54,5 con y sin ferrocarril. Es una sola tanda por sitio.
+- Simular una hora con unos 65 trenes lleva 14 s en Node, incluida la búsqueda de solapes: ninguno se queda atascado y todos los recorridos dan servicio. Crear la red cuesta unos 0,24 s.
+- Bajo tierra, los túneles de distinto nivel se cruzan en planta y en las rampas pueden acercarse a menos de 3 m en vertical. No se ve durante el viaje.
+- Suite completa: 178/178, repartida en grupos.

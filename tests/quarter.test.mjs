@@ -8,8 +8,8 @@ import { toComplex } from '../src/mission/frame.ts'
 import { PLACEMENTS } from '../src/mission/landmarks.ts'
 import { NORD, nordFrame, vault } from '../src/mission/nord.ts'
 import { LOW, QUARTER, RING, SEATS, TALL, TORERO, within } from '../src/mission/quarter.ts'
-import { Simulation } from '../src/physics/simulation.ts'
 import { QuarterView } from '../src/view/quarter.ts'
+import { World } from '../src/mission/world.ts'
 import { bounds, demolish } from './support/models.mjs'
 import { city, quarter } from './support/city.mjs'
 import { net, town } from './support/traffic.mjs'
@@ -37,8 +37,9 @@ test('the bullring has 48 sides, 384 arches and a ring of 52 m', () => {
     assert.ok(r > BOUS.ring, `part ${p.id} over the sand`)
   }
 })
+// With the neighbours of the real map around, which leave the crane little room.
 for (const id of ['nord', 'bous']) test(`${id}: the crane alone clears it and little stays up`, () => {
-  const sim = new Simulation(PLACEMENTS.find((p) => p.id === id).site)
+  const { sim } = new World(town, 0, PLACEMENTS.filter((p) => p.id === id))
   try {
     demolish(sim, 60 * 520)
     assert.equal(sim.structure.progress, 100)

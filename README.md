@@ -2,11 +2,11 @@
 <img width="1672" height="941" alt="Excavadora y bola de demolición en Valencia" src="https://github.com/user-attachments/assets/ec3e4038-324e-4abc-9928-873bb7083d1f" />
 
 
-Versión 0.4.0 · Ciudad abierta. Diez monumentos demolibles de València en un único mundo, unidos por las calles reales de OpenStreetMap. Las cinco máquinas pasan de uno a otro conduciendo o volando, sin cargas ni cortes.
+Versión 0.4.0 · Ciudad abierta. Doce monumentos demolibles de València en un único mundo, unidos por las calles reales de OpenStreetMap. Las cinco máquinas pasan de uno a otro conduciendo o volando, sin cargas ni cortes.
 
-**Monumentos:** Hemisfèric, Pont de l'Assut de l'Or, Pont de Montolivet, Museu de les Ciències, Palau de les Arts, Àgora (CaixaForum), Ajuntament, Torres de Serrans, Mestalla y Nou Mestalla. Los modelos combinan medidas publicadas y perfiles estimados; no son réplicas exactas. Los edificios corrientes son sólidos, frenan máquinas y disparos, pero no se pueden derribar.
+**Monumentos:** Hemisfèric, Pont de l'Assut de l'Or, Pont de Montolivet, Museu de les Ciències, Palau de les Arts, Àgora (CaixaForum), Ajuntament, Estació del Nord, Plaça de Bous, Torres de Serrans, Mestalla y Nou Mestalla. Los modelos combinan medidas publicadas y perfiles estimados; no son réplicas exactas. Los edificios corrientes son sólidos, frenan máquinas y disparos, pero no se pueden derribar.
 
-La pantalla de inicio permite elegir por dónde empezar. Enlace directo: `?mission=` y el identificador `hemisferic`, `assut`, `montolivet`, `museu`, `palau`, `agora`, `ajuntament`, `serrans`, `mestalla` o `nou-mestalla`. Consulta [la ciudad y sus datos](docs/CIUDAD.md) y las [referencias arquitectónicas](docs/REFERENCIAS_ARQUITECTURA.md).
+La pantalla de inicio permite elegir por dónde empezar. Enlace directo: `?mission=` y el identificador `hemisferic`, `assut`, `montolivet`, `museu`, `palau`, `agora`, `ajuntament`, `nord`, `bous`, `serrans`, `mestalla` o `nou-mestalla`. Consulta [la ciudad y sus datos](docs/CIUDAD.md) y las [referencias arquitectónicas](docs/REFERENCIAS_ARQUITECTURA.md).
 
 ## Moverse por la ciudad
 
@@ -18,6 +18,20 @@ La pantalla de inicio permite elegir por dónde empezar. Enlace directo: `?missi
 | B | Viaje rápido al destino marcado |
 
 El destino se señala con una columna de luz, una línea en el minimapa y la distancia. El progreso se cuenta por monumento y para toda la ciudad. **R** reconstruye el monumento más cercano; el menú de pausa, la ciudad entera. No hay guardado entre recargas.
+
+## Metro, tranvía, Cercanías y AVE
+
+Los trenes circulan por el trazado real y paran en sus estaciones. Cerca de una boca de metro, una parada o una estación aparece el nombre a la izquierda.
+
+| Control | Acción |
+| --- | --- |
+| X | Ver los próximos trenes y subir; a bordo, pedir la próxima parada |
+| 1–0 | Elegir un tren de la lista |
+| Espacio, mantenido | Ir más deprisa |
+| C | Cambiar entre la cabina y el exterior |
+| Ratón | Mirar a los lados desde la cabina |
+
+Al bajar, la máquina aparece en el carril más cercano a la salida. Los trenes frenan ante las máquinas y no se pueden atravesar ni destruir. Para empezar junto a la estación: `?mission=nord&vehicle=car`. Con `?mission=nord&trains=0` se arranca sin trenes en marcha; van entrando con el tiempo.
 
 ## Conducir entre el tráfico
 
@@ -117,9 +131,10 @@ Abre la URL que imprime Vite. Con las dependencias instaladas basta con el segun
 | Comando | Resultado |
 | --- | --- |
 | `npm test` | Pruebas de física, monumentos, ciudad, trayectos, cámaras, maquinaria y controles |
-| `npm run test:memory` | Sesenta reconstrucciones de cada monumento, 600 mundos en total |
+| `npm run test:memory` | Sesenta reconstrucciones de cada monumento, 720 mundos en total |
 | `npm run import:city` | Regenera `src/geo/city.json` desde OpenStreetMap |
 | `npm run import:roads` | Regenera la red de tráfico, `src/geo/roads.json`, desde OpenStreetMap |
+| `npm run import:rail` | Regenera vías, líneas y estaciones, `src/geo/rail.json`, desde OpenStreetMap |
 | `npm run build` | Valida TypeScript y genera la versión web y el HTML autónomo en `dist` |
 | `npm run preview` | Sirve la compilación local |
 

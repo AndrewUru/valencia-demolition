@@ -98,8 +98,8 @@ function arena(): Part[] {
   return m.parts
 }
 export const bousSite: Site = {
-  // Short boom: the crane works from the carrer de Xàtiva, with buildings at its back.
-  rig: { ...HEAVY, top: 40, reach: 18, machineX: 27, startX: 27, travel: 44, minCable: 14, maxCable: 37.5, startCable: 30, chassis: 1.5 },
+  // Short boom: the crane works from the carrer de Xàtiva, with buildings at its back and on both flanks.
+  rig: { ...HEAVY, top: 40, reach: 18, machineX: 27, startX: 27, travel: 33, minCable: 14, maxCable: 37.5, startCable: 30, chassis: 1.5 },
   digger: { x: 12, z: 0 },
   shock: 8,
   view: { distance: 96, height: 15, ahead: 40, roof: 24, halfWidth: 48, azimuth: 1.1 },

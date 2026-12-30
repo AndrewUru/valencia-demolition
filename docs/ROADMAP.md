@@ -9,11 +9,12 @@
 | 5 | Prototipo de tráfico en Serrans: red de carriles, 8 coches, turismo conducible y ruta hasta el cauce | Hecho; pendiente de prueba del jugador |
 | 6 | Tráfico en el resto de la ciudad y conducción de Serrans a la Ciutat de les Arts | Hecho; pendiente de prueba del jugador |
 | 7 | Túria con desnivel: jardín bajo las calles, puentes, muros y bajadas para vehículos | Hecho; pendiente de prueba del jugador |
+| 7b | Estació del Nord, Plaça de Bous y red ferroviaria: metro, tranvía, Cercanías y AVE, con viajes a bordo | Hecho; pendiente de prueba del jugador |
 | 8 | Policía y tres niveles de búsqueda | Siguiente |
 | 9 | Primera misión completa, con inicio, objetivo, éxito, fallo y reinicio | Propuesto |
 | 10 | Peatones y vida urbana | Propuesto |
 | 11 | Progresión, garajes y guardado | Propuesto |
-| 12 | Más monumentos: Torres de Quart, Plaça de Bous, Mercat Central, Estació del Nord, Micalet, Umbracle y Oceanogràfic | Propuesto |
+| 12 | Más monumentos: Torres de Quart, Mercat Central, Micalet, Umbracle y Oceanogràfic | Propuesto |
 | 13 | Modo multijugador tipo arena | Propuesto, sin confirmar |
 | 14 | Iluminación avanzada, repeticiones y partidas guardadas | Propuesto |
 
@@ -22,6 +23,9 @@
 - Los edificios corrientes no se pueden derribar.
 - Solo el cauce del Túria tiene desnivel, entre el Pont del Nou d'Octubre y la Ciutat de les Arts, donde el lecho sube hasta la cota de las calles. El resto del terreno es plano.
 - La grúa y la excavadora no pueden bajar al cauce.
+- Los trenes no se dañan ni descarrilan, y los escombros los atraviesan. Con la Estació del Nord dañada, Cercanías deja de entrar en ella.
+- En las bocas de túnel el tren baja dentro de una rampa cubierta; el suelo no está perforado. Bajo tierra solo se ve el túnel de la línea en la que se viaja.
+- Las líneas terminan donde acaba el mapa: Cercanías y AVE tienen una sola parada en cada trayecto.
 - No se ha probado en un dispositivo táctil real.
 - El rendimiento solo se ha medido en un equipo, con otros programas abiertos.
 - Fuera del cauce, los cruces a distinto nivel se representan al mismo nivel: los coches los cruzan de frente, sin puente ni túnel.

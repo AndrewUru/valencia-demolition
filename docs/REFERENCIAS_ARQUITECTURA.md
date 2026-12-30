@@ -231,6 +231,33 @@ Son estimados los espesores ocultos, el interior de las bóvedas, la posición e
 
 En el juego los fosos detienen a los vehículos y reciben los escombros. Al ceder, parte de las hiladas se deshace para que las torres no queden en pie una vez sueltas.
 
+## Estació del Nord
+
+Fuentes: [ficha municipal](https://www.valencia.es/documents/20142/629631/3.04++ESTACION+DEL+NORTE_firmado.pdf/7352fe48-7254-7e00-2e8d-ae139ade0794) y alzado y sección originales de Demetrio Ribes, en dominio público en Wikimedia Commons. Las fotografías de Commons y la ortofoto PNOA (CC BY 4.0, scne.es) solo se han usado para contrastar.
+
+| Dato | Valor en el modelo | Procedencia |
+| --- | --- | --- |
+| Hangar | 192,4 × 45,7 m | OpenStreetMap. La ficha publica 196 × 45 |
+| Arcos | 12 m en los arranques y 22 m en la clave | Publicado |
+| Número de arcos | 14, uno cada 14,7 m | Estimado |
+| Fachada | 72,3 m de torre a torre | OpenStreetMap |
+| Cornisa, torres y águila | 13,4, 22,6 y 22,3 m | Medidas sobre el alzado, con un margen de 1 m |
+
+Son estimados los huecos, los edificios laterales y los colores. La cerámica, los mosaicos y las naranjas están simplificados; no se han modelado el rótulo ni el interior del vestíbulo.
+
+## Plaça de Bous
+
+Fuentes: [ficha municipal](https://www.valencia.es/documents/20142/629631/2.02+PLAZA+DE+TOROS_firmado.pdf/75cf25b4-b85f-b6b5-ae00-c21f22621d91), [Visit València](https://www.visitvalencia.com/que-hacer-valencia/cultura-valenciana/monumentos-en-valencia/plaza-toros) y [guía de Barceló](https://www.barcelo.com/guia-turismo/es/espana/valencia/que-ver/plaza-de-toros-de-valencia/).
+
+| Dato | Valor en el modelo | Procedencia |
+| --- | --- | --- |
+| Lados, arcos y ruedo | 48, 384 y 52 m | Publicado |
+| Diámetro exterior | 97,6 m | OpenStreetMap, coincide con la ortofoto y con los 98 m de Barceló. La ficha da 108, que no caben en el solar |
+| Altura | 17,6 m | La ficha dice más de 17 |
+| Alturas de planta, gradas, palcos y cubierta | — | Estimadas sobre fotografías |
+
+El entorno añade el pavimento de la explanada, dos farolas monumentales, la estatua de un torero y siete fachadas de la zona, entre ellas La Unió i el Fènix, el antic Cine Capitol y la Casa Judía. Los contornos son de OpenStreetMap; las alturas, los huecos, las posiciones del mobiliario y la figura, estimados.
+
 ## Mestalla
 
 Planta y rampas de OpenStreetMap; [campo de 105 × 68 m](https://football.fandom.com/wiki/Mestalla_Stadium). La altura de 37 m, las gradas, la cubierta y los colores de asientos son estimados: no se ha encontrado una altura publicada.

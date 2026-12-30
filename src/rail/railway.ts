@@ -189,7 +189,8 @@ export class Railway {
     for (let s = Math.max(0, r.path.length - 400); s < r.path.length; s += 4) { const p = r.path.at(s); if (Math.hypot(p.x - this.terminus.at[0], p.z - this.terminus.at[1]) < this.terminus.radius) return s }
     return Infinity
   }
-  private leaving(r: Route) { const p = r.path.at(0); return Math.hypot(p.x - this.terminus.at[0], p.z - this.terminus.at[1]) < this.terminus.radius + 20 }
+  /** Whether a route sets out from the terminus. */
+  leaving(r: Route) { const p = r.path.at(0); return Math.hypot(p.x - this.terminus.at[0], p.z - this.terminus.at[1]) < this.terminus.radius + 20 }
   private add(r: Route, s: number, dwell = 0) {
     if (this.shut && this.leaving(r)) return
     const next = r.stops.findIndex((p) => p.s > s - 0.5), t: Train = { id: 0, route: r, s, v: 0, limit: s, next: next < 0 ? r.stops.length : next, dwell, stuck: 0, over: false, coaches: [] }

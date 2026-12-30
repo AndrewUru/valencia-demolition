@@ -567,14 +567,14 @@ async function start() {
     destine(-1)
   }
   function getOff(stop: number) {
-    const { route } = ride!, { name } = route.stops[stop], at = name === 'Estació del Nord' ? toComplex(PLACEMENTS[nord], 48, 0) : Ride.exit(route, stop, railMap.entrances)
+    const { route } = ride!, name = route.stops[stop]?.name, at = name === 'Estació del Nord' ? toComplex(PLACEMENTS[nord], 48, 0) : Ride.exit(route, stop, railMap.entrances)
     ride = undefined
     controls.riding = false
     lens.layers.set(0)
     tunnel.show()
     panel.ride()
     machine.show(sim.tool === 'crane')
-    travel(-1, at, `Has bajado en ${name}`)
+    travel(-1, at, name ? `Has bajado en ${name}` : 'Fin del mapa: aquí termina el viaje')
   }
   const nord = PLACEMENTS.findIndex((p) => p.id === 'nord')
   const front = new T.Vector3(), up = new T.Vector3(0, 1, 0)

@@ -43,12 +43,13 @@ export class RidePanel {
     node('hud').classList.toggle('riding', !!ride)
     node('ride').hidden = !ride
     if (!ride) { this.shown = ''; return }
-    const { train: t, route: r } = ride, state = [t.at, ride.next.name, ride.leaving, Math.round(t.v * 3.6)].join()
+    const { train: t, route: r } = ride, state = [t.at, ride.next.name, ride.bound, ride.leaving, Math.round(t.v * 3.6)].join()
     if (state === this.shown) return
     this.shown = state
     node('rideLine').innerHTML = badge(r.system, r.ref, r.color) + `<span>${text(r.to)}</span>`
-    node('rideStop').textContent = t.at ? t.at : `Próxima: ${ride.next.name}`
+    node('rideStop').textContent = t.at ? t.at : ride.bound ? 'Sin más paradas en el mapa' : `Próxima: ${ride.next.name}`
     node('rideSpeed').textContent = `${Math.round(t.v * 3.6)} km/h`
+    node('alight').hidden = ride.bound
     node('alightName').textContent = ride.leaving ? 'Bajarás en la próxima' : ride.next === r.stops[ride.last] ? 'Última parada en el mapa' : 'Bajar en la próxima'
     node('alight').setAttribute('aria-pressed', String(ride.leaving))
   }

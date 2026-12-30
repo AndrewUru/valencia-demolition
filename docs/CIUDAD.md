@@ -64,6 +64,18 @@ En la Ciutat de les Arts el lecho sube hasta la cota de las calles, porque el re
 
 Las texturas fotográficas de césped, asfalto y pavimento proceden de [ambientCG Grass001](https://ambientcg.com/view?id=Grass001), [Asphalt001](https://ambientcg.com/view?id=Asphalt001) y [PavingStones036](https://ambientcg.com/view?id=PavingStones036), publicadas con licencia CC0 1.0. Se han reducido a 512 × 512 y se incluyen en el juego autónomo. Son materiales genéricos, no fotografías georreferenciadas de las calles de València.
 
+## Red ferroviaria
+
+`src/geo/rail.json` contiene 312 vías, 36 recorridos, 80 andenes y 84 bocas de metro. Se genera con `npm run import:rail`.
+
+- **De OpenStreetMap:** trazado de las vías, tramos subterráneos y su nivel relativo, ancho ibérico o estándar, recorrido y paradas de cada línea, andenes y bocas. Están L1, L2, L3, L5, L7 y L9; los tranvías L4, L6 y L10; Cercanías C-1, C-2, C-3, C-5 y C-6; y el AVE entre Joaquín Sorolla y Madrid.
+- **Publicado:** las longitudes de los trenes que sirven de modelo: Civia de cinco coches, unos 98 m; [serie 4300 de FGV](https://es-academic.com/dic.nsf/eswiki/1080149), 60,5 × 2,55 m; una composición AVE, 200 m.
+- **Estimado:** la profundidad de los túneles (11, 17 y 23 m según el nivel), las velocidades máximas en la ciudad, los postes, la altura de los andenes y la orientación de las bocas, que sigue la calle más próxima.
+- **Inventado para el juego:** frecuencias y tiempos de parada (metro y tranvía cada 5 min, Cercanías cada 4, AVE cada 7), el interior de túneles y estaciones, la decoración de los trenes y las barreras y semáforos de los cruces. No es un horario real.
+- **Simplificado:** el corredor de C-3, C-5 y C-6 aparece en el mapa con una sola vía común, así que los trenes se turnan. Los cruces a distinto nivel con calles son cruces a nivel.
+
+Los bloques del mapa que ocupaban la Estació del Nord y la Plaça de Bous se retiran al cargar (`src/mission/quarter.ts`); `city.json` no cambia.
+
 ## Red de tráfico
 
 `src/geo/roads.json` cubre la misma zona que el mapa: 526 km de calles, contando cada sentido por separado, en 6 627 tramos. Se genera con `npm run import:roads`, que también guarda las líneas de parada y los conflictos entre giros ya calculados.

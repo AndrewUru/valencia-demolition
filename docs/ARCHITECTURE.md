@@ -87,3 +87,12 @@ El Museu, el Palau y l'Àgora usan variantes ficticias de `HEAVY` con pluma más
 - `src/traffic/traffic.ts` mueve los coches a 60 pasos por segundo, sin cuerpos de Rapier. Cada uno guarda la distancia, reserva su paso por el cruce y rodea lo que bloquea su carril si hay otro libre. Tras un golpe pasa a deslizarse como un obstáculo. Aparecen y se retiran fuera de la vista.
 - `World.flow()` presenta al tráfico la máquina del jugador y aplica el choque. El turismo es una máquina más de `arsenal.ts`, con modo `road` y sin armas.
 - `src/view/cars.ts` dibuja todos los coches con 11 mallas instanciadas como máximo, las flechas de la ruta y la vista de depuración (F4).
+
+## Ferrocarril
+
+- `scripts/import-rail.ts` une los tramos de cada relación de OpenStreetMap y guarda, para cada recorrido, qué parte de cada vía usa. Esas posiciones se miden sobre la propia vía: así dos líneas que la comparten hablan del mismo punto.
+- `src/rail/route.ts` calcula el perfil de profundidad, las paradas y lo que un tren debe reservar: vías, nudos, cruces y tramos de vía única usados en ambos sentidos.
+- `src/rail/railway.ts` decide diez veces por segundo y mueve los trenes en cada paso. Un tren solo avanza por lo que ha reservado y puede frenar siempre antes del final de su reserva. Un tramo único que acaba en una terminal admite un tren cada vez. Lo que lleve 150 s parado se retira cuando nadie lo ve.
+- `Railway.closing` indica a `Traffic` los pasos cerrados y `Railway.walls` entrega a `Town.movers` los coches cercanos como muros. Los trenes reciben como obstáculos la máquina y los turismos.
+- `src/rail/ride.ts` contiene el viaje. Subir adelanta la simulación ferroviaria hasta que el tren elegido está en el andén. Mientras dura, la máquina y las ruinas quedan en pausa.
+- `src/view/rail.ts` dibuja las vías en celdas de 320 m, con balasto, traviesas y raíles en el material, y los trenes en dos mallas instanciadas por tipo. `src/view/tunnel.ts` crea el túnel de la línea en curso en una capa de cámara propia, de modo que bajo tierra no se dibuja la ciudad.
