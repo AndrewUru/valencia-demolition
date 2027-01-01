@@ -10,6 +10,8 @@ import { hazard } from './surfaces.ts'
 /** Original designs with generic proportions; they do not copy any real vehicle. */
 export type Model = {
   root: T.Group
+  /** The player's car shares its lights with the traffic batches. */
+  readonly braking?: boolean
   /** Turns with the barrel, then rises with it. */
   turret: T.Group
   gun: T.Group
@@ -427,16 +429,14 @@ function car(): Model {
     k.build(spin, false)
     return { steer, spin, front: x < 0 }
   }))
-  const lights = new Kit(lamp)
-  for (const e of both) lights.chip(0xff2a18, SIZES.saloon.length / 2 + 0.01, 0.78, e * (z - 0.14), 0.05, 0.12, 0.26, lamp)
-  const brakes = group(root), turret = group(root)
-  lights.build(brakes, false)
-  let before = 0
+  const turret = group(root)
+  let before = 0, braking = true
   return {
     root, turret, gun: group(turret),
+    get braking() { return braking },
     animate: (a, _, dt) => {
       for (const w of wheels) { w.spin.rotation.z = a.leftTrack / WHEEL; if (w.front) w.steer.rotation.y = a.wheel }
-      if (dt > 0) { brakes.visible = Math.abs(a.speed) < 0.1 || Math.abs(a.speed) < Math.abs(before) - 3 * dt; before = a.speed }
+      if (dt > 0) { braking = Math.abs(a.speed) < 0.1 || Math.abs(a.speed) < Math.abs(before) - 3 * dt; before = a.speed }
     },
   }
 }

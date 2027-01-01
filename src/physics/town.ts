@@ -1,4 +1,5 @@
 import type { Block, City } from '../geo/city.ts'
+import type { Flyover } from '../geo/flyover.ts'
 import type { River } from '../geo/river.ts'
 import type { XY } from '../geo/projection.ts'
 import type { Underpasses } from '../geo/underpass.ts'
@@ -13,13 +14,15 @@ export class Town {
   readonly river?: River
   /** Roads that go below the streets, if there are any. */
   readonly passes?: Underpasses
+  readonly bridge?: Flyover
   /** Trains near the machine: walls that move. */
   movers: Block[] = []
-  constructor({ blocks, bounds, river, passes }: Pick<City, 'blocks' | 'bounds'> & { river?: River; passes?: Underpasses }) {
+  constructor({ blocks, bounds, river, passes, bridge }: Pick<City, 'blocks' | 'bounds'> & { river?: River; passes?: Underpasses; bridge?: Flyover }) {
     this.river = river
     this.passes = passes
+    this.bridge = bridge
     this.bounds = bounds
-    for (const b of blocks) {
+    for (const b of bridge ? blocks.concat(bridge.columns) : blocks) {
       const xs = b.ring.map((p) => p[0]), zs = b.ring.map((p) => p[1])
       for (let i = this.cell(Math.min(...xs)); i <= this.cell(Math.max(...xs)); i++)
         for (let j = this.cell(Math.min(...zs)); j <= this.cell(Math.max(...zs)); j++) {
@@ -31,7 +34,8 @@ export class Town {
   }
   private cell(v: number) { return Math.floor(v / CELL) }
   private key(i: number, j: number) { return (i + 5000) * 10000 + j + 5000 }
-  private near(x: number, z: number, r: number) {
+  /** Static blocks in the grid cells touched by a search area. */
+  near(x: number, z: number, r: number) {
     const found = new Set<Block>()
     for (let i = this.cell(x - r); i <= this.cell(x + r); i++)
       for (let j = this.cell(z - r); j <= this.cell(z + r); j++)
@@ -42,7 +46,7 @@ export class Town {
   height(x: number, z: number, from = Infinity) {
     const road = this.passes?.height(x, z, from)
     if (road !== undefined) return road
-    let top = this.river?.height(x, z, from) ?? 0
+    let top = this.bridge?.height(x, z, from) ?? this.river?.height(x, z, from) ?? 0
     for (const b of this.cells.get(this.key(this.cell(x), this.cell(z))) ?? [])
       if (b.height > top && b.height <= from && inside(b.ring, x, z)) top = b.height
     return top
@@ -61,6 +65,8 @@ export class Town {
       if (kept) [x, z] = kept
       const beside = this.passes?.push(x, z, radius, low - 0.5)
       if (beside) [x, z] = beside
+      const rail = this.bridge?.push(x, z, radius, low - 0.5)
+      if (rail) [x, z] = rail
       for (const b of [...this.near(x, z, radius), ...this.movers]) {
         if (b.height <= low) continue
         const n = b.ring.length
@@ -87,6 +93,8 @@ export class Town {
     const deep = this.passes?.ray(from, dir, max), foot = deep !== undefined && from.y < 0 ? 0 : -Infinity
     const ground = deep ?? (this.river ? this.river.ray(from, dir, max) : dir.y < 0 && from.y >= 0 ? -from.y / dir.y : undefined)
     if (ground !== undefined && ground < best) { best = ground; hit = true }
+    const deck = this.bridge?.ray(from, dir, best)
+    if (deck !== undefined && deck < best) { best = deck; hit = true }
     const seen = new Set<Block>()
     let i = this.cell(from.x), j = this.cell(from.z)
     const si = Math.sign(dir.x), sj = Math.sign(dir.z)

@@ -44,7 +44,13 @@ test('no surface line runs through a building', () => {
   for (const l of new Railway(map).routes) for (let s = 0; s < l.path.length; s += 3) {
     if (l.y(s) < 0) continue
     const p = l.path.at(s)
-    assert.ok(town.height(p.x, p.z, 60) <= 0.5, `${l.ref} at ${p.x | 0}, ${p.z | 0}`)
+    const roof = town.bridge?.roof(p.x, p.z, 0), where = `${l.ref} at ${p.x | 0}, ${p.z | 0}`
+    // A deck may span a track. The full space for the train and catenary must stay free.
+    if (roof !== undefined) {
+      assert.ok(roof > 6.3, where)
+      assert.equal(town.height(p.x, p.z, 60), town.bridge.level(p.x, p.z), where)
+    }
+    assert.ok(town.height(p.x, p.z, roof === undefined ? 60 : roof) <= 0.5, where)
   }
 })
 test('forty minutes of service: trains never touch, never lock up, and every line keeps calling', () => {

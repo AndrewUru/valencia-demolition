@@ -16,7 +16,7 @@ node scripts/import-city.ts --input extracto.json # usa un extracto ya descargad
 - **De OpenStreetMap:** contorno de 21 419 edificios, trazado de 6 277 tramos de calle, 5 514 zonas verdes, pistas y láminas de agua, y 44 251 árboles.
 - **Altura:** 12 084 edificios tienen altura o número de plantas en el mapa. En los otros 9 335 se estima a partir de los vecinos.
 - **Estimado:** fachadas, perfiles tridimensionales de cubiertas, anchura de muchas calles y forma de los árboles. Las fachadas no representan las reales. El color y el patrón visto desde arriba de casi todas las cubiertas ordinarias se obtienen del PNOA, como se explica a continuación.
-- El terreno es plano salvo el cauce del Túria, que está 5 m por debajo de las calles. El único túnel para coches es el [Túnel de les Grans Vies](INFRAESTRUCTURA.md), a −5,5 m; no hay otros pasos elevados.
+- El terreno es plano salvo el cauce del Túria, que está 5 m por debajo de las calles. El único túnel para coches es el [Túnel de les Grans Vies](INFRAESTRUCTURA.md), a −5,5 m. El paso elevado de Giorgeta conecta con Peris i Valero a una altura estimada de 8,4 m sobre las vías.
 
 ## Comportamiento
 
@@ -83,7 +83,7 @@ Los bloques del mapa que ocupaban la Estació del Nord y la Plaça de Bous se re
 - **De OpenStreetMap:** trazado, sentidos únicos, número de carriles cuando consta, límite de velocidad cuando consta y giros prohibidos.
 - **Estimado:** el número de carriles y el límite donde faltan, la anchura de carril (3,3 m), la línea de parada, las trayectorias dentro de los cruces y la preferencia (calle de mayor categoría y, a igualdad, quien viene por la derecha).
 - **Fuera de la red:** calles peatonales y residenciales de prioridad peatonal, accesos restringidos, tramos cartografiados bajo un edificio y callejones sin salida. También los tramos que atraviesan un monumento, los giros que cortarían la esquina de un edificio y, donde dos calzadas de sentido contrario quedan una sobre otra, la de menor categoría.
-- **Simplificado.** Fuera del cauce y del túnel de les Grans Vies, los pasos a distinto nivel se representan como cruces en los que solo se puede seguir recto.
+- **Simplificado.** Fuera del cauce, de Grans Vies y del paso elevado de Giorgeta, los pasos a distinto nivel se representan como cruces en los que solo se puede seguir recto.
 - No hay carriles bus. Los semáforos están en 176 cruces de calles principales elegidos por la forma de la red: son estimados, no un inventario municipal. Sus postes son visuales y no frenan a las máquinas. Los pasos de peatones del piloto de Serrans son decoración estimada.
 
 ## Aceras y detalle viario de Serrans

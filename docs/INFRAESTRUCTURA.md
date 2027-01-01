@@ -1,6 +1,6 @@
 # Infraestructura a varios niveles
 
-Fase 1: auditoría de puentes y túneles, sistema de perfiles de altura y primer túnel transitable, el **Túnel de les Grans Vies**, que pasa bajo las vías de la Estació del Nord. Estado del 30 de diciembre de 2026.
+En la primera fase se incorporaron los perfiles de altura y el **Túnel de les Grans Vies**. La segunda fase eleva las dos calzadas de **Giorgeta – Peris i Valero** sobre el ferrocarril y el tráfico local.
 
 ## Auditoría
 
@@ -20,7 +20,7 @@ La consulta del 30 de diciembre de 2026 devuelve unos 45 tramos de túnel que no
 | Guillem de Castro, Peset Aleixandre, Corts Valencianes, Pérez Galdós, General Avilés, Tirso de Molina, Menéndez Pidal, Passeig de la Petxina, Primat Reig, Avinguda del Cid, Avinguda de Catalunya | Ausentes |
 | Túneles de la zona de la Ciutat de les Arts y Montolivet | Ausentes |
 | Mauro Guillén y Gómez Ferrer (`layer=-1`, a cielo abierto) | Ausentes |
-| Paso elevado de Giorgeta – Peris i Valero (`layer=1`) | En el juego es un cruce a nivel |
+| Paso elevado de Giorgeta – Peris i Valero (`layer=1`) | Transitable en los dos sentidos |
 
 La etiqueta `width` no aparece en ninguno. `incline` solo está en las rampas de las Grans Vies, y `maxheight=4` en varios.
 
@@ -79,6 +79,16 @@ Atribución: © colaboradores de OpenStreetMap (ODbL); obra derivada de MDT CC-B
 
 En el menú de inicio elige el sentido de **Túnel de les Grans Vies**. También se puede abrir directamente con `?mission=nord&vehicle=car&grans-vies=germanies` o `?mission=nord&vehicle=car&grans-vies=ramon-y-cajal`. El coche aparece en el carril derecho antes de la rampa. Estas opciones pertenecen al modo libre.
 
+## Paso elevado de Giorgeta
+
+En el menú de inicio elige **Hacia Peris i Valero** desde el oeste o **Hacia Giorgeta** desde el este. Los enlaces directos son `?mission=nord&vehicle=car&giorgeta=peris` y `?mission=nord&vehicle=car&giorgeta=giorgeta`. Los dos dejan el coche al pie de la rampa en modo libre.
+
+- La planta se toma de las dos calzadas de OpenStreetMap ya incluidas en el juego. La [reseña histórica con las dimensiones publicadas en 1972](https://valenciablancoynegro.blogspot.com/2023/04/el-paso-elevado-peris-y-valero-giorgeta.html) indica 620 m de longitud total, 350 m de rampas en conjunto y 18 m de ancho. En el modelo se ensanchan los accesos para acomodar los carriles del mapa.
+- Se han estimado la altura de 8,4 m, dos rampas iguales de 175 m, el espesor de 1,05 m y la colocación de las once pilas. El gálibo de la losa sobre las rutas ferroviarias es de 7,35 m en el modelo. Las luminarias, las barreras y los acabados son de diseño propio.
+- `src/geo/flyover.ts` identifica los extremos por coordenadas y recorre los enlaces existentes. El mismo perfil guía a vehículos, cámara, proyectiles y malla. El cruce en planta conserva su índice en la red, pero los giros separados en altura dejan de bloquearse mutuamente. La representación plana de esas calzadas se retira de la escena.
+- No hay un paso de importación adicional. Si cambian las conexiones o la ubicación de los extremos, se omite la elevación y falla la prueba de continuidad. Al actualizar la cartografía conviene revisar también la distancia entre pilas, vías y calles laterales.
+- `node --test tests/flyover.test.mjs` prueba la conducción desde ambos accesos, los vehículos autónomos, las dos alturas, las colisiones, las rutas, las vías, los efectos y la geometría. `tests/rail.test.mjs` comprueba el espacio de paso por debajo del tablero en todas las líneas de superficie.
+
 ## Volver a importar
 
 - `npm run import:roads` integra las calzadas de `underpasses.json` al final de la red. Con un extracto local de calles (`--input`) tampoco hace falta descargar de nuevo el modelo de elevaciones.
@@ -89,13 +99,12 @@ En el menú de inicio elige el sentido de **Túnel de les Grans Vies**. También
 ## Limitaciones
 
 - Los demás túneles y pasos elevados de la tabla siguen sin existir o a nivel.
-- Las conexiones entre vías siempre están a cota 0. Un ramal dentro de un túnel necesitaría ampliar el sistema.
-- La grúa y la excavadora no pueden usarse dentro: trabajan con suelo plano.
+- Los enlaces internos del paso elevado siguen su perfil. Las bocas del túnel conectan a nivel de calle y todavía no hay ramales subterráneos.
+- La grúa y la excavadora requieren suelo plano y se usan a nivel de calle.
 - Desde el túnel no se puede dañar nada de la superficie.
 - No se ha encontrado una fuente pública con la sección interior del túnel. Las medidas estimadas deben corregirse si aparece.
-- `Profile` está probado con cotas positivas, pero todavía no hay ningún paso elevado que lo use.
 
-## Validación
+## Validación inicial del túnel
 
 - `npm test`: 233 de 233 pruebas (219 anteriores y 14 nuevas), ejecutadas en cuatro grupos simultáneos. TypeScript y `npm run build`, correctos.
 - Las pruebas nuevas cubren los cruces a distinta altura, la continuidad de las rampas, la conducción completa por los dos sentidos, los choques con muros y coches, el tráfico simultáneo en los dos niveles, las rutas, los trenes que pasan por encima y la red anterior.

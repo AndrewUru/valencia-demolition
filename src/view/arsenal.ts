@@ -22,6 +22,7 @@ const MAX = 96
 export class ArsenalView {
   private models = new Map<CraftId, Model>()
   private current?: Model
+  get car() { return this.current?.braking === undefined ? undefined : this.current }
   private blob = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadow)
   private shots = new T.InstancedMesh(tube, glow, MAX)
   /** Light at the muzzle for the first instants of each shot. */

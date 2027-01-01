@@ -45,7 +45,7 @@ export class Chase {
   }
   /** Lowest roof over the machine or over the way to the camera. */
   private lid(a: Arsenal, fx: number, fz: number, d: number) {
-    if (!this.roof || a.y > -1) return
+    if (!this.roof) return
     const found = [0, 0.5, 1].map((t) => this.roof!({ x: a.x - fx * d * t, y: a.y + 1, z: a.z - fz * d * t })).filter((v) => v !== undefined)
     return found.length ? Math.min(...found) : undefined
   }
