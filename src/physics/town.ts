@@ -34,7 +34,8 @@ export class Town {
   }
   private cell(v: number) { return Math.floor(v / CELL) }
   private key(i: number, j: number) { return (i + 5000) * 10000 + j + 5000 }
-  private near(x: number, z: number, r: number) {
+  /** Static blocks in the grid cells touched by a search area. */
+  near(x: number, z: number, r: number) {
     const found = new Set<Block>()
     for (let i = this.cell(x - r); i <= this.cell(x + r); i++)
       for (let j = this.cell(z - r); j <= this.cell(z + r); j++)

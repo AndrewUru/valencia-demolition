@@ -40,6 +40,7 @@ function pool() {
 
 export class FlyoverView {
   readonly group = new T.Group()
+  readonly heads: T.InstancedMesh
   private detail = new Batch()
   private lamps = new T.MeshBasicMaterial({ toneMapped: false })
   private pools = pool()
@@ -117,7 +118,7 @@ export class FlyoverView {
         if (s < b.railStart || s + 8 > b.end) continue
         trim.beam(steel, at(s, e * a, 0.84), at(s, e * a, 1.16), 0.095, paint)
         trim.beam(steel, at(s, e * a, 1.16), at(s + 8, e * c, 1.16), 0.09, paint)
-        trim.box(0xffbb57, ...at(s, e * (a - 0.18), 0.59), 0.13, 0.17, 0.13, this.lamps)
+        trim.box(0xffbb57, ...at(s, e * (a - 0.18), 0.59), 0.13, 0.17, 0.13, paint)
       }
     }
     const plane = new T.PlaneGeometry(19, 8).rotateX(-Math.PI / 2)
@@ -134,6 +135,7 @@ export class FlyoverView {
       }
     }
     this.group.add(deck.mesh(), supports.build(), trim.build(false))
+    this.heads = trim.group.children.find((o): o is T.InstancedMesh => o instanceof T.InstancedMesh && o.material === this.lamps)!
   }
   update(x: number, z: number, lamps: number, fine: boolean) {
     const p = this.bridge.axis.at(this.bridge.axis.length / 2), d = Math.hypot(p.x - x, p.z - z)

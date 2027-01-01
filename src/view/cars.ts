@@ -2,13 +2,15 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModifier.js'
 import type { XY } from '../geo/projection.ts'
+import type { Town } from '../physics/town.ts'
 import { isTurn, spaced, type Network, type Turn } from '../traffic/network.ts'
 import { SIZES, type Kind, type Traffic } from '../traffic/traffic.ts'
 import { air, shine } from './air.ts'
-import { stain } from './lamps.ts'
+import { lampPower, lightHeight, lightRoad, stain } from './lamps.ts'
 import type { V3 } from './batch.ts'
-import { both, Kit, loft, matt, metal, mirrored, pane, prism } from './kit.ts'
+import { both, Kit, loft, matt, metal, mirrored, pane as windowMaterial, prism } from './kit.ts'
 import { shadow } from './surfaces.ts'
+import { polish, reflections } from './reflections.ts'
 
 /** Generic bodies looking along -x; they do not copy any real model. */
 type Shape = { hood: number; tail: number; roof: number; belt: number; front: [number, number]; rear: [number, number]; axle: number }
@@ -22,7 +24,8 @@ const shapes: Record<Body, Shape> = {
   van: { hood: 0.86, tail: 1.05, roof: 1.98, belt: 1.12, front: [-1.95, -1.3], rear: [2.52, 2.42], axle: 1.6 },
 }
 export const WHEEL = 0.325
-const paint = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.25 })
+const paint = polish(new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.31, metalness: 0.27, clearcoat: 0.64, clearcoatRoughness: 0.16 }), false)
+const pane = polish(windowMaterial.clone(), true)
 const dark = 0x1a1d1f, glass = 0x26343b
 
 /** Body without wheels. Painted parts take `color`. */
@@ -183,13 +186,54 @@ function battered(from: T.MeshStandardMaterial) {
       .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb * (1. - min(.45, vCrushed)), vec3(.02, .018, .017), min(1., vBurnt * 1.15));')
       // Crumpled metal shows its facets.
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n if (vCrushed > .015) normal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .97, smoothstep(.1,.85,vBurnt));')
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      #ifdef USE_CLEARCOAT
+        material.clearcoat *= 1.-smoothstep(.05,.85,vBurnt+vCrushed);
+      #endif`)
   }
   mat.customProgramCacheKey = () => 'battered'
   return mat
 }
 
-const MAX = 64, WORN = 16
+const MAX = 64, WORN = 16, BULBS = (MAX + 1) * 2
+const beamShape = `
+  float x = clamp((1.-at.x)*.5, 0., 1.);
+  float lateral = abs(at.y)/(.115+.885*x);
+  float core = exp(-7.*lateral*lateral);
+  float fringe = 1.-smoothstep(.18,1.,lateral);
+  k = smoothstep(.0,.11,x)*pow(1.-x,1.55)*(.62*core+.38*fringe);`
+const rearShape = `
+  float x = clamp((1.+at.x)*.5, 0., 1.);
+  float width = .30+.7*x;
+  k = smoothstep(.0,.17,x)*pow(1.-x,2.)*exp(-4.*at.y*at.y/(width*width));`
 const flat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+/** Four samples across the length of a pool follow the change of grade at a crest.
+ * Each pair of vertices shares its height correction, in world metres. */
+class BeamPool extends T.InstancedMesh {
+  private rise = new T.InstancedBufferAttribute(new Float32Array(BULBS * 4), 4).setUsage(T.DynamicDrawUsage)
+  private span: number
+  private brightness = new T.Color()
+  constructor(length: number, width: number, shape: string, tint: number, power: number) {
+    super(new T.PlaneGeometry(length, width, 3).rotateX(-Math.PI / 2), stain(shape, tint, power, true), BULBS)
+    this.span = length
+    this.geometry.setAttribute('roadRise', this.rise)
+  }
+  project(pose: T.Matrix4, road: ReturnType<typeof lightRoad>, power: number) {
+    const i = this.count++, m = pose.elements
+    this.setMatrixAt(i, pose)
+    this.setColorAt(i, this.brightness.setScalar(power))
+    for (let j = 0; j < 4; j++) {
+      const d = (j / 3 - 0.5) * this.span
+      // The flyover's stripes stand 68 mm above the driving profile.
+      const lift = road && 'slab' in road ? 0.1 : 0.05
+      this.rise.array[4 * i + j] = road
+        ? lightHeight(road, m[12] + d * m[0], m[14] + d * m[2]) + lift - (m[13] + d * m[1])
+        : 0
+    }
+    if (!i) this.rise.needsUpdate = true
+  }
+}
 const bulb = (hex: number) => shine(new T.MeshBasicMaterial({ color: hex, toneMapped: false }))
 type Set3 = { meshes: T.InstancedMesh[]; dents: T.InstancedBufferAttribute }
 /** Every vehicle in the streets, with a handful of draw calls. */
@@ -199,12 +243,13 @@ export class CarsView {
   /** The same, with panels cut into small pieces, for the few that have been hit. */
   private worn = new Map<Kind, Set3>()
   private blobs = new T.InstancedMesh(flat, shadow, MAX)
-  private lights = new T.InstancedMesh(new T.BoxGeometry(0.05, 0.12, 0.26), bulb(0xff2a18), MAX * 2)
+  private lights = new T.InstancedMesh(new T.BoxGeometry(0.05, 0.12, 0.26), bulb(0xff2a18), BULBS)
   private blinkers = new T.InstancedMesh(new T.BoxGeometry(0.1, 0.12, 0.14), bulb(0xff9a14), MAX * 4)
   /** After dark: headlights, tail lights and the light they throw ahead. */
-  private fronts = new T.InstancedMesh(new T.BoxGeometry(0.05, 0.13, 0.3), bulb(0xfff0d0), MAX * 2)
-  private tails = new T.InstancedMesh(new T.BoxGeometry(0.04, 0.1, 0.24), shine(new T.MeshBasicMaterial({ color: 0x8c0c08, toneMapped: false })), MAX * 2)
-  private beams = new T.InstancedMesh(new T.PlaneGeometry(15, 7).rotateX(-Math.PI / 2), stain('float x=(1.-at.x)*.5; k=smoothstep(.0,.12,x)*pow(1.-x,1.5)*pow(max(0.,1.-abs(at.y)/(.35+.65*x)),1.4);', 0xffe2b0, 0.55), MAX)
+  private fronts = new T.InstancedMesh(new T.BoxGeometry(0.05, 0.13, 0.3), bulb(0xfff2d8), BULBS)
+  private tails = new T.InstancedMesh(new T.BoxGeometry(0.04, 0.1, 0.24), bulb(0x9e100a), BULBS)
+  private beams = new BeamPool(15, 6, beamShape, 0xffebc8, 0.48)
+  private reds = new BeamPool(3.4, 2.4, rearShape, 0xff2414, 0.37)
   /** Light bars of the patrols in pursuit. */
   private beacons = new T.InstancedMesh(new T.BoxGeometry(0.27, 0.13, 0.46), bulb(0x2f7dff), 16)
   private wheels: T.InstancedMesh
@@ -215,9 +260,11 @@ export class CarsView {
   private local = new T.Matrix4()
   private lean = new T.Euler()
   private tint = new T.Color()
-  constructor() {
+  private town?: Town
+  constructor(town?: Town) {
+    this.town = town
     const add = (m: T.InstancedMesh) => { m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(m); return m }
-    const skins = { paint: battered(paint), pane: battered(pane), matt: battered(matt) }
+    const skins = { paint: polish(battered(paint), false, true), pane: polish(battered(pane), true, true), matt: battered(matt) }
     for (const kind of Object.keys(LOOKS) as Kind[]) {
       const kit = new Kit(matt), holder = new T.Group()
       model(kit, kind)
@@ -242,16 +289,53 @@ export class CarsView {
     add(this.lights)
     add(this.blinkers)
     add(this.beacons)
-    add(this.fronts); add(this.tails); add(this.beams)
-    this.beams.renderOrder = 4
-    this.all = [...[...this.kinds.values(), ...this.worn.values()].flatMap((k) => k.meshes), this.wheels, this.riders, this.blobs, this.lights, this.blinkers, this.beacons, this.fronts, this.tails, this.beams]
+    add(this.fronts); add(this.tails); add(this.beams); add(this.reds)
+    this.beams.renderOrder = this.reds.renderOrder = 4
+    this.all = [...[...this.kinds.values(), ...this.worn.values()].flatMap((k) => k.meshes), this.wheels, this.riders, this.blobs, this.lights, this.blinkers, this.beacons, this.fronts, this.tails, this.beams, this.reds]
   }
   /** Vans and motorbikes that work for the player wear his colour. */
   livery = { vans: false, bikes: false }
-  sync(traffic: Traffic, now = performance.now()) {
+  /** One short list per frame, shared by every car including the one being driven. */
+  reflect(posts: T.InstancedMesh | undefined, k = air.airLamps.value) {
+    if (posts) reflections.lights(posts, 0, 23, 6*k, 3.75*k, 1.65*k)
+    reflections.lights(this.fronts, -1, 17, 3*k, 2.7*k, 2.15*k)
+    reflections.lights(this.tails, 1, 5, .45*k, .014*k, .005*k)
+    reflections.lights(this.lights, 1, 8, 2.3, .054, .019)
+    reflections.lights(this.beacons, 0, 14, .16, 1.1, 6.5)
+  }
+  sync(traffic: Traffic, now = performance.now(), player?: { root: T.Group; braking?: boolean }) {
     for (const m of this.all) m.count = 0
-    const night = air.airLamps.value > 0.25
     const { lean, local, pose, body } = this, put = (m: T.InstancedMesh, base: T.Matrix4) => m.setMatrixAt(m.count++, local.premultiply(base))
+    // Bulbs follow the suspension. Their pools stay on the road, even from the driver's seat.
+    const lamps = (kind: Kind, half: number, width: number, braking: boolean, visible = true) => {
+      const m = pose.elements, road = lightRoad(this.town, m[12], m[13], m[14])
+      const power = lampPower(road, m[12], m[14]), night = power > 0.03
+      if (!night && !braking) return
+      const bike = kind === 'moto', look = LOOKS[kind]
+      for (const e of bike ? [1] : both) {
+        const front = bike ? 0 : e * (width - 0.33), rear = bike ? 0 : e * (width - look.brake[1])
+        if (visible) {
+          local.makeTranslation(half + 0.012, look.brake[0], rear)
+          put(braking ? this.lights : this.tails, body)
+          if (night) {
+            local.makeTranslation(bike ? -0.5 : -half - 0.015, bike ? 0.88 : look.side[0], front)
+            put(this.fronts, body)
+          }
+        }
+        if (!night) continue
+        this.beams.project(local.makeTranslation(-half - 7.4, 0.05, front).premultiply(pose), road, power)
+        this.reds.project(local.makeTranslation(half + 1.45, 0.05, rear).premultiply(pose), road, power * (braking ? 1 : 0.16))
+      }
+    }
+    if (player) {
+      player.root.updateWorldMatrix(true, false)
+      body.copy(player.root.matrixWorld)
+      const m = body.elements
+      pose.makeRotationY(Math.atan2(-m[2], m[0])).setPosition(m[12], m[13], m[14])
+      // The longitudinal axis carries pitch but not body roll.
+      pose.multiply(local.makeRotationZ(Math.atan2(m[1], Math.hypot(m[0], m[2]))))
+      lamps('saloon', SIZES.saloon.length / 2, SIZES.saloon.width / 2, !!player.braking, player.root.visible)
+    }
     for (const c of traffic.cars.slice(0, MAX)) {
       const hit = c.dent && this.worn.get(c.kind)!, { meshes, dents } = hit && hit.meshes[0].count < WORN ? hit : this.kinds.get(c.kind)!, look = LOOKS[c.kind], i = meshes[0].count, half = c.length / 2, bike = c.kind === 'moto'
       pose.makeRotationY(c.heading).setPosition(c.x, c.y, c.z)
@@ -276,16 +360,8 @@ export class CarsView {
         }
       })
       lean.order = 'XYZ'
-      if (c.braking) for (const e of bike ? [1] : both) { local.makeTranslation(half + 0.012, look.brake[0], bike ? 0 : e * (c.half - look.brake[1])); put(this.lights, body) }
+      if (!c.wreck) lamps(c.kind, half, c.half, c.braking)
       if (bike && !down) this.riders.setMatrixAt(this.riders.count++, body)
-      if (night && !c.wreck) {
-        for (const e of bike ? [1] : both) {
-          local.makeTranslation(bike ? -0.5 : -half - 0.015, bike ? 0.88 : look.side[0], bike ? 0 : e * (c.half - 0.3)); put(this.fronts, body)
-          if (!c.braking) { local.makeTranslation(half + 0.012, look.brake[0], bike ? 0 : e * (c.half - look.brake[1])); put(this.tails, body) }
-        }
-        // The plane looks along its length: its far end goes ahead.
-        local.makeTranslation(-half - 7, 0.05, 0); put(this.beams, pose)
-      }
       // Each side flashes twice in turn.
       if (c.kind === 'police' && c.steer && !c.wreck && this.beacons.count < 16 && now % 130 < 80) { local.makeTranslation(0.25, 1.85, now % 520 < 260 ? 0.38 : -0.38); put(this.beacons, body) }
       const warn = c.wreck && !bike && c.burnt < 0.3

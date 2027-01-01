@@ -2,7 +2,7 @@
 <img width="1672" height="941" alt="Excavadora y bola de demolición en Valencia" src="https://github.com/user-attachments/assets/ec3e4038-324e-4abc-9928-873bb7083d1f" />
 
 
-Versión 0.4.0 · Ciudad abierta. Doce monumentos demolibles de València en un único mundo, unidos por las calles reales de OpenStreetMap. Las cinco máquinas pasan de uno a otro conduciendo o volando, sin cargas ni cortes.
+Versión 0.5.0 · Ciudad abierta. Doce monumentos demolibles de València en un único mundo, unidos por las calles reales de OpenStreetMap. Las máquinas pasan de uno a otro conduciendo o volando, sin cargas ni cortes.
 
 **Monumentos:** Hemisfèric, Pont de l'Assut de l'Or, Pont de Montolivet, Museu de les Ciències, Palau de les Arts, Àgora (CaixaForum), Ajuntament, Estació del Nord, Plaça de Bous, Torres de Serrans, Mestalla y Nou Mestalla. Los modelos combinan medidas publicadas y perfiles estimados; no son réplicas exactas. Los edificios corrientes son sólidos, frenan máquinas y disparos, pero no se pueden derribar.
 
@@ -64,6 +64,15 @@ La niebla volumétrica aprovecha las sombras del sol y el cono de los faros. Se 
 Álex y los cinco personajes de la historia comparten un esqueleto de 15 huesos en las tres calidades. Al girar el patinete, los brazos siguen los puños del manillar. Quien espera al jugador en una misión levanta el brazo para saludar.
 
 Para probarlo, abre `?mission=nord&vehicle=car&quality=1&hour=19.35` y recorre las calles de Russafa. Con **7** pasas al patinete. Para comprobar los faros y los rótulos de noche, vuelve a entrar con `&hour=23`.
+
+### Faros y reflejos
+
+La pintura y los cristales reflejan las fachadas próximas, los faros, los pilotos de freno y los destellos de las patrullas. Se usa el contorno de los edificios para estimar la fachada que se vería en el reflejo. Las ventanas son una aproximación. La calidad Media tiene en cuenta hasta seis luces y seis paredes cercanas y la Alta hasta doce de cada tipo. En Baja se omite este cálculo y se conservan los haces de luz.
+
+Los faros siguen las rampas del puente y del túnel. Durante el día se encienden al acercarse a una boca y se apagan al salir. Para recorrer ambas zonas de noche en calidad Media, abre uno de estos enlaces en el juego.
+
+- `?mission=nord&vehicle=car&giorgeta=peris&hour=23&quality=1`
+- `?mission=nord&vehicle=car&grans-vies=germanies&hour=23&quality=1`
 
 ## Conducir entre el tráfico
 

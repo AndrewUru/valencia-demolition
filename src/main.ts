@@ -75,7 +75,8 @@ import { blow } from './view/leaves.ts'
 import { Finish } from './view/finish.ts'
 import { CastView } from './view/cast.ts'
 import { Occlusion } from './view/occlusion.ts'
-import { Headlamp, LampsView } from './view/lamps.ts'
+import { Headlamp, lampPower, LampsView, lightRoad } from './view/lamps.ts'
+import { reflections } from './view/reflections.ts'
 import { LEVELS, Pace, type Level } from './view/quality.ts'
 import { daylight, EXPOSURE } from './view/sky.ts'
 import { FlyoverView } from './view/flyover.ts'
@@ -160,13 +161,13 @@ async function start() {
   const effects = new Effects(scene, 2.6)
   effects.ground = (x, z, from = 0.5) => net.bridge?.height(x, z, from) ?? passes.height(x, z, Math.min(0.5, from)) ?? river.height(x, z, 0.5)
   const beacon = new Beacon(scene)
-  const cars = new CarsView(), arrows = new Guide(), debug = new RoadsDebug(net)
+  const cars = new CarsView(world.town), arrows = new Guide(), debug = new RoadsDebug(net)
   scene.add(cars.group, arrows.mesh, debug.group)
   // Posts stand on firm ground, away from walls, rails and every lane.
   const firm = (x: number, z: number) => world.town.height(x, z) === 0 && !tracked(x, z) && ![...net.around(x, z, 3)].some((l) => l.path.near(x, z).d < 2.1)
   const posts = traffic.signals && new SignalsView(signals, net, firm)
   if (posts) scene.add(posts.group)
-  const lamps = new LampsView(net, firm), headlamp = new Headlamp(scene)
+  const lamps = new LampsView(net, firm), headlamp = new Headlamp(scene, world.town)
   scene.add(lamps.group, streets.leaves)
   lamps.others = () => [...plaza.lights, ...quarter.lights]
   const balconies = new BalconiesView(city.blocks, (x, z) => world.town.height(x, z) === 0)
@@ -204,9 +205,19 @@ async function start() {
     if (clock === 'cycle' && !Number.isFinite(fixed)) hour = (hour + dt / 75) % 24
     if (sky.set(hour, renderer)) renderer.shadowMap.needsUpdate = true
   }
-  function draw() {
+  function draw(centre: { x: number; y: number; z: number } = world.driver) {
     renderer.info.reset()
     const q = level()
+    const { x, y, z } = centre
+    const budget = lens.layers.isEnabled(0) ? q.reflections : 0
+    const road = budget ? lightRoad(world.town, x, y, z) : undefined
+    const bore = road && 'roofed' in road && road.roofed(road.axis.near(x, z).s) ? road : undefined
+    reflections.begin(facing, x, z, budget, y, bore)
+    if (budget) {
+      if (bore) for (const tubes of roadsBelow.tubes.get(bore) ?? []) reflections.lights(tubes, 0, 17, 5, 4.3, 3.1)
+      const posts = bore ? undefined : road && road === net.bridge ? roadsAbove?.heads : lamps.heads
+      cars.reflect(posts, lampPower(road, x, z))
+    }
     if (q.finish) finish.render(scene, lens, q.samples, air.airLamps.value, q.mist)
     else renderer.render(scene, lens)
   }
@@ -663,11 +674,11 @@ async function start() {
     const { x, z } = world.driver
     streets.update(x, z, true)
     traffic.fill(x, z)
+    tick(0)
     cars.sync(traffic)
     posts?.update(x, z)
     lamps.update(x, z)
     detail(x, z)
-    tick(0)
     orbit.update(0, 0, sim.excavator, sim.standingEdge, sim.crane, false)
     shoot()
     arsenal.prepare(sim.arsenal, renderer, draw)
@@ -850,7 +861,7 @@ async function start() {
     posts?.update(x, z)
     if (!r.deep) { lamps.update(x, z); detail(x, z); blow(dt) }
     panel.ride(r)
-    draw()
+    draw(lens.position)
     count++; time += real
     if (time >= 0.55) { fps = Math.round(count / time); el('fps').textContent = String(fps); time = count = 0 }
   }
@@ -959,14 +970,14 @@ async function start() {
     orbit.update(dt, effects.shake, e, sim.standingEdge, c, !near)
     shoot()
     beacon.update(now, lens.position)
-    cars.sync(traffic, now)
+    tick(dt)
+    cars.sync(traffic, now, a.craft?.id === 'car' ? arsenal.car : undefined)
     posts?.update(x, z)
     lamps.update(x, z)
     detail(x, z)
     blow(dt)
-    tick(dt)
     sky.dim(roadsBelow.adapt(lens.position, dt), renderer)
-    headlamp.aim(x, y, z, heading, a.craft?.wheels ? (a.craft.wheels.leans ? 90 : 260) : a.craft?.mode === 'hover' ? 0 : 200)
+    headlamp.aim(x, y, z, heading, a.craft?.wheels ? (a.craft.wheels.leans ? 90 : 260) : a.craft?.mode === 'hover' ? 0 : 200, a.craft?.id === 'car', a.craft ? a.tilt : 0)
     if (picked === 'auto' && pace.frame(real)) adopt()
     trains.near(railway, net.around(x, z, 420), x, z)
     trains.sync(railway, lens.position.x, lens.position.z, dt, sighted)

@@ -19,18 +19,19 @@
 | 14 | Iluminación: hora del día, reflejos, acabado y calidad ajustable | Hecho; pendiente de medir en el equipo del jugador |
 | 15 | Fachadas con relieve, árboles con hojas y coches curvos | Hecho; pendiente de medir en el equipo del jugador |
 | 16 | Repeticiones | Propuesto |
+| 17 | Paso elevado de Giorgeta, reflejos de coches y faros en pendientes | Integrados en 0.5.0. Pendiente medir el rendimiento en dispositivos reales |
 
 ## Límites conocidos
 
 - Los edificios corrientes no se pueden derribar.
-- Solo el cauce del Túria tiene desnivel, entre el Pont del Nou d'Octubre y la Ciutat de les Arts, donde el lecho sube hasta la cota de las calles. El resto del terreno es plano.
+- El cauce del Túria, el Túnel de les Grans Vies y el paso elevado de Giorgeta tienen desnivel. El resto del terreno es plano.
 - La grúa y la excavadora no pueden bajar al cauce.
 - Los trenes no se dañan ni descarrilan, y los escombros los atraviesan. Con la Estació del Nord dañada, Cercanías deja de entrar en ella.
 - En las bocas de túnel el tren baja dentro de una rampa cubierta; el suelo no está perforado. Bajo tierra solo se ve el túnel de la línea en la que se viaja.
 - Las líneas terminan donde acaba el mapa: Cercanías y AVE tienen una sola parada en cada trayecto.
 - No se ha probado en un dispositivo táctil real.
 - El rendimiento solo se ha medido en un equipo, con otros programas abiertos.
-- Fuera del cauce y del Túnel de les Grans Vies, los cruces a distinto nivel se representan al mismo nivel: los coches los cruzan de frente. Los que faltan están en [INFRAESTRUCTURA.md](INFRAESTRUCTURA.md).
+- Los demás pasos a distinto nivel siguen pendientes. Se recogen en [INFRAESTRUCTURA.md](INFRAESTRUCTURA.md).
 - En algunos nudos de calles muy juntas, dos vehículos del tráfico pueden rozarse. Los sitios encontrados están en [rendimiento](PERFORMANCE.md).
 - Los escombros no cortan el paso a los coches del tráfico. El turismo del jugador no muestra daños.
 - En el modo libre, saltarse un semáforo no tiene consecuencias.

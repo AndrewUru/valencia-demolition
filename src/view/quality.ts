@@ -1,8 +1,8 @@
 /** What each quality costs. `ratio` is the most pixels drawn per point of the screen; `relief` and `leaves`, metres around the player with balconies and with leafy trees; `far`, metres of city; `pulse`, images between two of the shadows. */
 export const LEVELS = [
-  { name: 'Baja', ratio: 1, shadow: 2048, finish: false, contact: false, samples: 0, mist: 0, relief: 0, leaves: 0, far: 760, pulse: 9 },
-  { name: 'Media', ratio: 1.25, shadow: 4096, finish: true, contact: false, samples: 2, mist: 10, relief: 65, leaves: 60, far: 1050, pulse: 5 },
-  { name: 'Alta', ratio: 1.5, shadow: 4096, finish: true, contact: true, samples: 4, mist: 20, relief: 120, leaves: 110, far: 1250, pulse: 5 },
+  { name: 'Baja', ratio: 1, shadow: 2048, finish: false, contact: false, samples: 0, mist: 0, reflections: 0, relief: 0, leaves: 0, far: 760, pulse: 9 },
+  { name: 'Media', ratio: 1.25, shadow: 4096, finish: true, contact: false, samples: 2, mist: 10, reflections: 6, relief: 65, leaves: 60, far: 1050, pulse: 5 },
+  { name: 'Alta', ratio: 1.5, shadow: 4096, finish: true, contact: true, samples: 4, mist: 20, reflections: 12, relief: 120, leaves: 110, far: 1250, pulse: 5 },
 ] as const
 export type Level = 0 | 1 | 2
 

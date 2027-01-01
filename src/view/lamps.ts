@@ -1,18 +1,66 @@
 import * as T from 'three'
+import type { Flyover } from '../geo/flyover.ts'
 import type { XY } from '../geo/projection.ts'
+import type { Bore } from '../geo/underpass.ts'
+import type { Town } from '../physics/town.ts'
 import type { Network } from '../traffic/network.ts'
 import { air, shine } from './air.ts'
 import { Kit, matt } from './kit.ts'
 import { Flags } from './flags.ts'
 
 const MAX = 300, REACH = 270
+type Road = Bore | Flyover
+/** Use the road under the wheels, not a street crossing the same point in plan.
+ * The first and last metres are flat and let the beams see a ramp before the car reaches it. */
+export function lightRoad(town: Town | undefined, x: number, y: number, z: number) {
+  const bridge = town?.bridge, on = bridge?.locate(x, z)
+  if (on && Math.abs(y - on.y) < 0.45) return bridge
+  for (const b of town?.passes?.bores ?? []) {
+    const p = b.locate(x, z)
+    if (p && Math.abs(y - b.profile.y(p.s)) < 0.45) return b
+  }
+}
+
+/** Sample the same profile even when the light reaches the outer edge of a bend. */
+export function lightHeight(road: Road, x: number, z: number) {
+  return road.profile.y(road.axis.near(x, z).s)
+}
+
+/** Switch the headlamps on before entering the covered section, even at noon. */
+export function lampPower(road: Road | undefined, x: number, z: number) {
+  const dusk = air.airLamps.value
+  if (!road || !('roofed' in road) || dusk >= 1) return dusk
+  const s = road.axis.near(x, z).s, [a, b] = road.map.covered
+  return Math.max(dusk, T.MathUtils.smoothstep(Math.min(s - a, b - s), -18, 0))
+}
+
 /** Light on the ground that needs no light of its own: a soft stain that brightens what is under it. */
-export const stain = (shape: string, tint: number, power: number) => new T.ShaderMaterial({
+export const stain = (shape: string, tint: number, power: number, vehicle = false) => new T.ShaderMaterial({
+  defines: vehicle ? { ROAD_BEAM: 1 } : {},
   transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
   uniforms: { airLamps: air.airLamps, tint: { value: new T.Color(tint).multiplyScalar(power) } },
-  vertexShader: 'varying vec2 at; varying float far; void main(){ at=uv*2.-1.; vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); far=-p.z; gl_Position=projectionMatrix*p; }',
-  fragmentShader: `varying vec2 at; varying float far; uniform float airLamps; uniform vec3 tint;
-    void main(){ float k; ${shape} gl_FragColor=vec4(tint*k*airLamps*(1.-smoothstep(170.,270.,far)),1.);
+  vertexShader: `varying vec2 at; varying float far; uniform vec3 tint; varying vec3 lightColor;
+    #ifdef ROAD_BEAM
+      attribute vec4 roadRise;
+    #endif
+    void main(){
+      lightColor = tint;
+      #ifdef USE_INSTANCING_COLOR
+        lightColor *= instanceColor;
+      #endif
+      at=uv*2.-1.;
+      vec4 world = instanceMatrix*vec4(position,1.);
+      #ifdef ROAD_BEAM
+        world.y += roadRise[int(uv.x*3.+.5)];
+      #endif
+      vec4 p=modelViewMatrix*world; far=-p.z; gl_Position=projectionMatrix*p;
+    }`,
+  fragmentShader: `varying vec2 at; varying float far; uniform float airLamps; varying vec3 lightColor;
+    void main(){ float k; ${shape}
+      #ifndef ROAD_BEAM
+        k *= airLamps;
+      #endif
+      gl_FragColor=vec4(lightColor*k*(1.-smoothstep(170.,270.,far)),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
@@ -25,7 +73,7 @@ export class LampsView {
   readonly flags = new Flags()
   private spots = new Map<number, Spot[]>()
   private posts: T.InstancedMesh
-  private heads = new T.InstancedMesh(new T.BoxGeometry(0.5, 0.05, 0.2), shine(new T.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false })), MAX)
+  readonly heads = new T.InstancedMesh(new T.BoxGeometry(0.5, 0.05, 0.2), shine(new T.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false })), MAX)
   private pools = new T.InstancedMesh(new T.PlaneGeometry(26, 21).rotateX(-Math.PI / 2), stain('float r=length(at); k=pow(max(0.,1.-r),1.6)*(1.-smoothstep(.85,1.,r));', 0xffc078, 0.5), MAX)
   private net: Network
   private clear: (x: number, z: number) => boolean
@@ -92,12 +140,19 @@ export class LampsView {
 /** Headlights of the player, the only ones that really light what is in front. */
 export class Headlamp {
   readonly light = new T.SpotLight(0xffecc8, 0, 62, 0.62, 0.75, 1.3)
-  constructor(scene: T.Scene) { scene.add(this.light, this.light.target) }
-  aim(x: number, y: number, z: number, heading: number, power: number) {
+  private town?: Town
+  constructor(scene: T.Scene, town?: Town) {
+    this.town = town
+    scene.add(this.light, this.light.target)
+  }
+  aim(x: number, y: number, z: number, heading: number, power: number, car = false, slope = 0) {
     const fx = -Math.cos(heading), fz = Math.sin(heading)
-    this.light.intensity = air.airLamps.value * power
-    this.light.position.set(x + fx * 1.2, y + 1.15, z + fz * 1.2)
-    this.light.target.position.set(x + fx * 22, y - 0.6, z + fz * 22)
+    const road = lightRoad(this.town, x, y, z)
+    this.light.intensity = lampPower(road, x, z) * power
+    const floor = (d: number) => road ? lightHeight(road, x + fx * d, z + fz * d) : y + d * Math.tan(slope)
+    const reach = car ? 2.32 : 1.2
+    this.light.position.set(x + fx * reach, floor(reach) + (car ? 0.63 : 1.15), z + fz * reach)
+    this.light.target.position.set(x + fx * 22, floor(22) - 0.6, z + fz * 22)
     this.light.target.updateMatrixWorld()
   }
 }

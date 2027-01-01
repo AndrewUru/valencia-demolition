@@ -115,6 +115,7 @@ export function depthOf(b: Bore, s: number) {
 /** Every road below the streets: ramps between walls, roofed stretch, lamps, reflectors and signs. */
 export class UnderpassView {
   readonly group = new T.Group()
+  readonly tubes = new Map<Bore, T.InstancedMesh[]>()
   private pieces: { things: T.Object3D; at: XY; far: number }[] = []
   private passes: Underpasses
   private inside = 0
@@ -192,6 +193,11 @@ export class UnderpassView {
         if (hex !== undefined) m.setColorAt(i, tint.setHex(hex))
       })
       m.name = 'fittings'
+      if (mat === tube) {
+        const row = this.tubes.get(b) ?? []
+        row.push(m)
+        this.tubes.set(b, row)
+      }
       m.computeBoundingSphere()
       this.group.add(m)
       this.pieces.push({ things: m, at: at((from + to) / 2, 0), far: FINE })
